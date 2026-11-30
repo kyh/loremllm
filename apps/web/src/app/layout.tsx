@@ -79,11 +79,7 @@ export const viewport: Viewport = {
   themeColor: "#17181b",
 };
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const RootLayout = (props: LayoutProps) => (
+const RootLayout = (props: LayoutProps<"/">) => (
   <html lang="en" className="dark" suppressHydrationWarning>
     <body
       className={cn(

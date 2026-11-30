@@ -1,3 +1,16 @@
+import type {
+  BreadcrumbList,
+  Graph,
+  Organization,
+  QuantitativeValue,
+  SoftwareApplication,
+  SoftwareSourceCode,
+  TechArticle,
+  VideoObject,
+  WebPage,
+  WebSite,
+} from "schema-dts";
+
 import { ogVideo, siteConfig } from "@/lib/site-config";
 
 import { absoluteUrl } from "./markdown";
@@ -6,28 +19,14 @@ import { siteSummary } from "./site-overview";
 
 import type { ProsePage } from "./site-pages";
 
-/**
- * A JSON-LD document: plain JSON, no wider than JSON actually is. `undefined`
- * is included because `JSON.stringify` drops those properties.
- */
-export type JsonLdValue =
-  | string
-  | number
-  | boolean
-  | null
-  | undefined
-  | JsonLdValue[]
-  | { [key: string]: JsonLdValue };
-
-export interface JsonLdNode {
-  [key: string]: JsonLdValue;
-}
-
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;
 const APPLICATION_ID = `${siteConfig.url}/#application`;
 const VIDEO_ID = `${siteConfig.url}/#video`;
 const TRANSPORT_ID = `${siteConfig.url}/docs#transport`;
+
+const pixels = (value: number) =>
+  ({ "@type": "QuantitativeValue", unitCode: "E37", value }) satisfies QuantitativeValue;
 
 /**
  * `Organization` is the identity every other node points back at. There is
@@ -65,16 +64,16 @@ export const buildOrganization = () =>
     image: `${siteConfig.url}/og.jpg`,
     logo: {
       "@type": "ImageObject",
-      height: 96,
+      height: pixels(96),
       url: `${siteConfig.url}/favicon/favicon-96x96.png`,
-      width: 96,
+      width: pixels(96),
     },
     name: siteConfig.name,
     sameAs: siteConfig.sameAs,
     url: siteConfig.url,
-  }) satisfies JsonLdNode;
+  }) satisfies Organization;
 
-export const buildWebSite = () =>
+const buildWebSite = () =>
   ({
     "@id": WEBSITE_ID,
     "@type": "WebSite",
@@ -83,15 +82,14 @@ export const buildWebSite = () =>
     name: siteConfig.name,
     publisher: { "@id": ORGANIZATION_ID },
     url: siteConfig.url,
-  }) satisfies JsonLdNode;
+  }) satisfies WebSite;
 
-export const buildSoftwareApplication = () =>
+const buildSoftwareApplication = () =>
   ({
     "@id": APPLICATION_ID,
     "@type": "SoftwareApplication",
     applicationCategory: "DeveloperApplication",
     applicationSubCategory: "LLM response mocking",
-    codeRepository: siteConfig.repository,
     description: siteSummary,
     featureList: [
       "Collections of input/output pairs matched by embedding similarity",
@@ -112,24 +110,23 @@ export const buildSoftwareApplication = () =>
     operatingSystem: "Any",
     publisher: { "@id": ORGANIZATION_ID },
     url: siteConfig.url,
-  }) satisfies JsonLdNode;
+  }) satisfies SoftwareApplication;
 
-/** The home page's og:video, a capture of the real chat demo (`scripts/og-video.ts`). */
-export const buildVideoObject = () =>
+const buildVideoObject = () =>
   ({
     "@id": VIDEO_ID,
     "@type": "VideoObject",
     contentUrl: ogVideo.url,
     description: ogVideo.description,
     duration: ogVideo.duration,
-    height: ogVideo.height,
+    height: pixels(ogVideo.height),
     name: ogVideo.name,
     publisher: { "@id": ORGANIZATION_ID },
     thumbnailUrl: ogVideo.poster,
     uploadDate: ogVideo.uploadDate,
     url: ogVideo.url,
-    width: ogVideo.width,
-  }) satisfies JsonLdNode;
+    width: pixels(ogVideo.width),
+  }) satisfies VideoObject;
 
 export const buildHomeGraph = () =>
   ({
@@ -140,11 +137,11 @@ export const buildHomeGraph = () =>
       { ...buildSoftwareApplication(), subjectOf: { "@id": VIDEO_ID } },
       buildVideoObject(),
     ],
-  }) satisfies JsonLdNode;
+  }) satisfies Graph;
 
 const prosePageImageUrl = (page: ProsePage) => absoluteUrl(prosePageImagePath(page));
 
-export const buildBreadcrumbList = (page: ProsePage) =>
+const buildBreadcrumbList = (page: ProsePage) =>
   ({
     "@id": `${absoluteUrl(page.path)}#breadcrumb`,
     "@type": "BreadcrumbList",
@@ -152,9 +149,9 @@ export const buildBreadcrumbList = (page: ProsePage) =>
       { "@type": "ListItem", item: absoluteUrl("/"), name: siteConfig.name, position: 1 },
       { "@type": "ListItem", item: absoluteUrl(page.path), name: page.title, position: 2 },
     ],
-  }) satisfies JsonLdNode;
+  }) satisfies BreadcrumbList;
 
-export const buildWebPage = (page: ProsePage) =>
+const buildWebPage = (page: ProsePage) =>
   ({
     "@id": `${absoluteUrl(page.path)}#webpage`,
     "@type": "WebPage",
@@ -167,15 +164,14 @@ export const buildWebPage = (page: ProsePage) =>
     name: page.title,
     primaryImageOfPage: {
       "@type": "ImageObject",
-      height: 630,
+      height: pixels(630),
       url: prosePageImageUrl(page),
-      width: 1200,
+      width: pixels(1200),
     },
     url: absoluteUrl(page.path),
-  }) satisfies JsonLdNode;
+  }) satisfies WebPage;
 
-/** `@loremllm/ai-sdk`, the npm package the docs document. It has no page of its own. */
-export const buildTransportSourceCode = () =>
+const buildTransportSourceCode = () =>
   ({
     "@id": TRANSPORT_ID,
     "@type": "SoftwareSourceCode",
@@ -189,9 +185,9 @@ export const buildTransportSourceCode = () =>
     publisher: { "@id": ORGANIZATION_ID },
     runtimePlatform: "JavaScript",
     url: siteConfig.npmPackage,
-  }) satisfies JsonLdNode;
+  }) satisfies SoftwareSourceCode;
 
-export const buildTechArticle = (page: ProsePage) =>
+const buildTechArticle = (page: ProsePage) =>
   ({
     "@id": `${absoluteUrl(page.path)}#article`,
     "@type": "TechArticle",
@@ -207,7 +203,12 @@ export const buildTechArticle = (page: ProsePage) =>
     proficiencyLevel: "Beginner",
     publisher: { "@id": ORGANIZATION_ID },
     url: absoluteUrl(page.path),
-  }) satisfies JsonLdNode;
+  }) satisfies TechArticle;
+
+const buildArticleNodes = (page: ProsePage) =>
+  page.structuredDataType === "TechArticle"
+    ? [buildTechArticle(page), buildTransportSourceCode()]
+    : [];
 
 export const buildProsePageGraph = (page: ProsePage) =>
   ({
@@ -216,15 +217,12 @@ export const buildProsePageGraph = (page: ProsePage) =>
       buildOrganization(),
       buildWebPage(page),
       buildBreadcrumbList(page),
-      ...(page.structuredDataType === "TechArticle"
-        ? [buildTechArticle(page), buildTransportSourceCode()]
-        : []),
+      ...buildArticleNodes(page),
     ],
-  }) satisfies JsonLdNode;
+  }) satisfies Graph;
 
 /**
  * `JSON.stringify` output is dropped into a `<script>` body, so any `<` that
  * could start a `</script>` is escaped. `<` parses back to `<`.
  */
-export const serializeJsonLd = (node: JsonLdNode) =>
-  JSON.stringify(node).replaceAll("<", "\\u003c");
+export const serializeJsonLd = (graph: Graph) => JSON.stringify(graph).replaceAll("<", "\\u003c");

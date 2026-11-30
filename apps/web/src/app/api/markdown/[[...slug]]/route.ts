@@ -7,10 +7,6 @@ import {
 import { findPageByPath } from "@/lib/agent/site-pages";
 import { getLLMText, source } from "@/lib/source";
 
-interface MarkdownParams {
-  params: Promise<{ slug?: string[] }>;
-}
-
 const buildBody = async (segments: string[]) => {
   if (segments.length === 0) {
     return { body: renderHomeMarkdown(), status: 200 };
@@ -34,7 +30,10 @@ const buildBody = async (segments: string[]) => {
   return { body: renderNotFoundMarkdown(pathname), status: 404 };
 };
 
-export const GET = async (_request: Request, { params }: MarkdownParams) => {
+export const GET = async (
+  _request: Request,
+  { params }: RouteContext<"/api/markdown/[[...slug]]">,
+) => {
   const { slug = [] } = await params;
   const { body, status } = await buildBody(slug);
 

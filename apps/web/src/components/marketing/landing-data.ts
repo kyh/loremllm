@@ -3,7 +3,7 @@ import { siteConfig } from "@/lib/site-config";
 
 export type CoverMotif = "stack" | "wave" | "branch" | "loop" | "grid" | "split";
 
-export interface Fact {
+interface Fact {
   label: string;
   value: string;
 }

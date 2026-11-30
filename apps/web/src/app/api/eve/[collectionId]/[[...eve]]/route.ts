@@ -1,12 +1,11 @@
 import { createStaticEveHandler } from "@loremllm/eve";
 
-import { createDbEveSessionStore } from "../../eve-session-store";
+import { createEveSessionStore } from "@repo/service/eve/eve-session-store";
 
-interface RouteContext {
-  params: Promise<{ collectionId: string }>;
-}
-
-const handleEveRequest = async (request: Request, context: RouteContext) => {
+const handleEveRequest = async (
+  request: Request,
+  context: RouteContext<"/api/eve/[collectionId]/[[...eve]]">,
+) => {
   const { collectionId } = await context.params;
 
   const handler = createStaticEveHandler({
@@ -36,7 +35,7 @@ const handleEveRequest = async (request: Request, context: RouteContext) => {
 
       yield { text: bestMatch.output, type: "text" };
     },
-    sessionStore: createDbEveSessionStore(collectionId),
+    sessionStore: createEveSessionStore(collectionId),
   });
 
   return await handler(request);

@@ -9,7 +9,7 @@ import { renderProseOgImage } from "./prose-og-image";
  */
 export const generateStaticParams = () => prosePages.map((page) => ({ slug: page.path.slice(1) }));
 
-export const GET = async (_request: Request, { params }: { params: Promise<{ slug: string }> }) => {
+export const GET = async (_request: Request, { params }: RouteContext<"/api/og/[slug]">) => {
   const { slug } = await params;
   const page = prosePages.find((candidate) => candidate.path === `/${slug}`);
 

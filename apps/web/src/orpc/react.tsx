@@ -19,16 +19,14 @@ const getQueryClient = () => {
   return (clientQueryClientSingleton ??= createQueryClient());
 };
 
-const getBaseUrl = () => {
-  if (typeof window !== "undefined") {
-    return window.location.origin;
+const getBrowserOrigin = () => {
+  if (typeof window === "undefined") {
+    throw new TypeError(
+      "The browser RPC link does not run on the server: prefetch this query in the page (@/orpc/server).",
+    );
   }
 
-  if (process.env.VERCEL_URL !== undefined && process.env.VERCEL_URL !== "") {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-
-  return `http://localhost:${process.env.PORT ?? 3000}`;
+  return window.location.origin;
 };
 
 const link = new RPCLink({
@@ -46,7 +44,7 @@ const link = new RPCLink({
       }
     },
   ],
-  origin: () => getBaseUrl(),
+  origin: getBrowserOrigin,
   url: "/api/orpc",
 });
 

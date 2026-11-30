@@ -186,7 +186,7 @@ const ProseBlockView = ({ block }: { block: ProseBlock }) => {
 
 export const ProsePageView = ({ page }: { page: ProsePage }) => (
   <MarketingShell>
-    <JsonLd node={buildProsePageGraph(page)} />
+    <JsonLd graph={buildProsePageGraph(page)} />
     <div className={wrapperClass}>
       <header className="pt-32 pb-12">
         <h1 className="text-foreground text-4xl font-medium tracking-tight text-balance md:text-5xl lg:text-6xl">

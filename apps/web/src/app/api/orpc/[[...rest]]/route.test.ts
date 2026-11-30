@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { NextRequest } from "next/server";
 
-import { POST } from "./route";
+import * as route from "./route";
+
+const { POST } = route;
 
 const url = "https://app.kyh.io/api/orpc/organization/get";
 
@@ -34,5 +36,15 @@ describe("rpc endpoint", () => {
 
     assert.strictEqual(response.status, 401);
     assert.match(await response.text(), /UNAUTHORIZED/u);
+  });
+
+  test("exports POST alone, so Next answers 405 to the GET a cross-site navigation can send", () => {
+    assert.deepStrictEqual(Object.keys(route), ["POST"]);
+  });
+
+  test("serves no CORS headers, so a credentialed cross-origin fetch cannot read it", async () => {
+    const response = await post({});
+
+    assert.strictEqual(response.headers.get("access-control-allow-origin"), null);
   });
 });

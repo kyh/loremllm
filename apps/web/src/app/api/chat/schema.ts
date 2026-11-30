@@ -4,12 +4,7 @@ const jsonValue = z.json();
 
 export type JsonBody = z.infer<typeof jsonValue>;
 
-/**
- * Schema for lorem ipsum generation parameters. All fields are optional and
- * have sensible defaults so the lorem endpoint can be called with an empty
- * body.
- */
-export const LoremParamsSchema = z.object({
+const LoremParamsSchema = z.object({
   count: z.number().min(1).optional().default(1),
   paragraphLowerBound: z.number().min(1).optional().default(3),
   paragraphUpperBound: z.number().min(1).optional().default(7),
@@ -33,15 +28,13 @@ export const LoremRequestSchema = LoremParamsSchema.extend({
   messages: z.array(jsonValue).optional(),
 });
 
-export type LoremParams = z.infer<typeof LoremParamsSchema>;
+type MarkdownRequest = z.infer<typeof MarkdownRequestSchema>;
 
-export type MarkdownRequest = z.infer<typeof MarkdownRequestSchema>;
+type ChatRequest = z.infer<typeof ChatRequestSchema>;
 
-export type ChatRequest = z.infer<typeof ChatRequestSchema>;
+type LoremRequest = z.infer<typeof LoremRequestSchema>;
 
-export type LoremRequest = z.infer<typeof LoremRequestSchema>;
-
-export type ParsedRequestPayload =
+type ParsedRequestPayload =
   | { type: "markdown"; data: MarkdownRequest }
   | { type: "chat"; data: ChatRequest }
   | { type: "lorem"; data: LoremRequest };

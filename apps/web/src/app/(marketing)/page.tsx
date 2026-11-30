@@ -31,7 +31,7 @@ export const metadata: Metadata = {
 
 const Page = () => (
   <MarketingShell>
-    <JsonLd node={buildHomeGraph()} />
+    <JsonLd graph={buildHomeGraph()} />
     <HomeOutline />
     <Hero />
     <Scenarios />

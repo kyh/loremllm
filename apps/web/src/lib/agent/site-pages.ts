@@ -1042,12 +1042,7 @@ export const termsPage: ProsePage = {
 /** Prose pages, in the order they should appear in a sitemap or llms.txt. */
 export const prosePages: ProsePage[] = [docsPage, aboutPage, contactPage, privacyPage, termsPage];
 
-/**
- * Routes that render HTML but carry no prose worth a full Markdown page. They
- * still need *a* Markdown representation: a URL that answers 200 to a browser
- * and 404 to an agent would be a lie about what exists.
- */
-export const utilityPages: ProsePage[] = [
+const utilityPages: ProsePage[] = [
   {
     blocks: [
       {

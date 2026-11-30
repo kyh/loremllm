@@ -118,6 +118,24 @@ const signIn = async () => {
   cookie = cookies.map((value) => value.split(";")[0]).join("; ");
 };
 
+const SECURITY_HEADERS = {
+  "content-security-policy": "frame-ancestors 'none'",
+  "permissions-policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  "referrer-policy": "strict-origin-when-cross-origin",
+  "x-content-type-options": "nosniff",
+  "x-frame-options": "DENY",
+};
+
+const assertSecurityHeaders = (path: string, response: Response) => {
+  for (const [name, expected] of Object.entries(SECURITY_HEADERS)) {
+    const sent = response.headers.get(name);
+
+    if (sent !== expected) {
+      fail(`${path} sent ${name}: ${sent ?? "<none>"}, not ${expected}`);
+    }
+  }
+};
+
 const step = async <T>(label: string, run: () => Promise<T>) => {
   const startedAt = performance.now();
   let result: T;
@@ -142,6 +160,16 @@ const main = async () => {
   console.log(`\n  Smoke test → ${BASE_URL}\n`);
 
   await step("server is live (/api/health)", waitForServer);
+  await step("the home page carries the security headers", async () => {
+    const response = await fetch(url("/"), { signal: deadline() });
+
+    if (response.status !== 200) {
+      fail(`/ answered ${await describeResponse(response)}`);
+    }
+
+    assertSecurityHeaders("/", response);
+  });
+
   await step(`signed in as ${EMAIL}`, signIn);
 
   await step("read the seeded Demo collection", async () => {
@@ -196,6 +224,8 @@ const main = async () => {
     if (response.status !== 200) {
       fail(`/dashboard answered ${await describeResponse(response)}, not the signed-in page`);
     }
+
+    assertSecurityHeaders("/dashboard", response);
   });
 
   console.log(`\n  ${styleText("green", "Smoke test passed.")}\n`);
