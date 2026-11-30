@@ -1,6 +1,5 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
-  "prompt": "This repo is built to be driven by coding agents — read AGENTS.md first. If .env is missing, copy .env.example, set BETTER_AUTH_SECRET, then run `pnpm -F db db`, `pnpm db:push`, `pnpm db:seed`. The `turso` CLI must be on PATH (brew install tursodatabase/tap/turso).",
   "permissions": {
     "allow": [
       "Bash(pnpm verify:*)",
@@ -13,7 +12,14 @@
       "Bash(pnpm bootstrap:*)",
       "Bash(pnpm dev:*)"
     ],
-    "deny": ["Bash(*push-remote*)", "Bash(*push:remote*)", "Read(.env.production*)"]
+    "deny": [
+      "Bash(*:remote*)",
+      "Bash(*push-remote*)",
+      "Bash(*.env.production*)",
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(.env.production*)"
+    ]
   },
   "hooks": {
     "SessionStart": [

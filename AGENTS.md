@@ -45,20 +45,22 @@ curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
 Static gate (mirrors `.github/workflows/ci.yml`, which also runs `pnpm build` — run before every commit):
 
 ```sh
-pnpm verify     # typecheck · lint · format · test
+pnpm verify     # typecheck · lint · format · knip · test
 ```
 
-CI's `smoke` job is the runtime gate: it starts libSQL, runs `pnpm db:push` and `pnpm db:seed` on a fresh database, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret.
+CI's `smoke` job is the runtime gate: it starts libSQL, runs `pnpm db:push` on a fresh database, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`.
 
-`pnpm test` runs Node's built-in test runner (`node --import tsx --test`) over `packages/ai-sdk`, `packages/eve`, `apps/web`'s `lib` helpers, `/api/orpc` Origin check and query-client serializer, and a few `packages/service` guards (auth schema, session cookie, `sendEmail`'s modes, `slugify`, which middleware runs before input validation, the active-organization fallback, and who may query a private collection) — nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (`node --test`; through `tsx` in `apps/web` only) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `apps/web`'s `lib` helpers, `/api/orpc` Origin check, `/api/chat` CORS and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping, who may query a private collection, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+
+The database suites need a real libSQL server with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of that database before each test, so it must never be the dev one: start a second server, then `TEST_TURSO_DATABASE_URL=<its url> pnpm -F @repo/db push:test` and `TEST_TURSO_DATABASE_URL=<its url> pnpm test`. Unset, a plain `pnpm test` reports those suites skipped; CI sets it (a libSQL service container in the `ci` job) and fails rather than skip.
 
 **Lint is a clean gate.** `oxlint.config.ts` extends the ultracite presets (`ultracite/oxlint/core`, `react`, `anti-slop`, `landmines`, with `next` scoped to `apps/web`); every rule is an error and `lint` fails on the first one. Landmines means:
 
 - **No prose comments.** What survives is directives (`oxlint-disable…`), a single-line `// WARNING:` on a dangerous recurring footgun, and TSDoc on exported API (the published `@loremllm/*` packages keep their own). Rationale goes in the commit, or here when it is a decision.
 - **No explicit return types.** Pin a contract with `satisfies` or a typed const (`const handler: StaticEveHandler = …; return handler;`). In the published packages, check that `pnpm -F @loremllm/ai-sdk -F @loremllm/eve build` emits the same `dist/*.d.ts` signatures: an inferred type can silently change the published API.
-- **Tests use real implementations**: no module mocks, `mock.fn(impl)`, stubbed globals or fake responses; spies only observe (`mock.method(console, "info")`, `mock.fn()`). No fixed sleeps: await the operation. Test files are `<subject>.test.ts` beside their subject, and a package declares explicit `exports`, never a `./*` → `./src/*` wildcard.
+- **Tests use real implementations**: no module mocks, `mock.fn(impl)`, stubbed globals, stubbed queries or fake responses; spies only observe (`mock.method(console, "info")`, `mock.fn()`). No fixed sleeps: await the operation. Test files are `<subject>.test.ts` beside their subject, shared helpers are `src/test-support/<name>.test-utils.ts`, and a package declares explicit `exports`, never a `./*` → `./src/*` wildcard. A test that touches the database gates its suite with `{ skip: dbSuiteSkip }`, calls `resetDatabaseBeforeEach()` in it, inserts its rows through Drizzle (`test-support/organization.test-utils.ts`) and asserts on what comes back and what is stored. See the `practices-testing` skill.
 
-No rule is turned off, and lint is type-aware (`options.typeAware`, run by the `oxlint-tsgolint` devDependency), so every file it reads must sit in a tsconfig: the published packages' tests and `packages/db/drizzle.config.ts` are typechecked for that reason. Sequential awaits are a recursive function or `for await`, never an `await` in a loop (`eachInOrder` in `packages/ai-sdk/src/shared.ts` streams chunks in order). Fix the code rather than adding an `oxlint-disable` comment; when a rule is genuinely wrong for a line, disable that line with a `-- reason`.
+The config adds to the presets: type assertions are banned outright (`as const` and `satisfies` remain; the preset's safety-comment rule is off because every assertion it would comment on is already an error), a `switch` over a union is exhaustive or has a `default`, relative imports carry `.ts` where Node runs the source, and the package walls below are `no-restricted-imports`. Strictness (`denyWarnings`, `reportUnusedDisableDirectives`, `typeAware`) lives in the config's `options`, so `pnpm lint`, `lint:fix` and the editor agree. Lint is type-aware (run by the `oxlint-tsgolint` devDependency), so every file it reads must sit in a tsconfig: the published packages' tests and `packages/db/drizzle.config.ts` are typechecked for that reason. What each addition follows is in the `practices-tooling` skill. Sequential awaits are a recursive function or `for await`, never an `await` in a loop (`eachInOrder` in `packages/ai-sdk/src/shared.ts` streams chunks in order). Fix the code rather than adding an `oxlint-disable` comment; when a rule is genuinely wrong for a line, disable that line with a `-- reason`.
 
 Runtime — drive the real web UI with [agent-browser](https://github.com/vercel-labs/agent-browser):
 
@@ -109,7 +111,7 @@ With the var set, the shipped "Continue with Github" button routes through a dev
 
 Pure HTTP: `POST /api/auth/sign-in/social {"provider":"github"}` returns the authorize URL directly — the same flow the button triggers.
 
-If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next dev -p 3011`). `baseUrl` is derived from it, and it feeds better-auth's trusted origins — a mismatch breaks sign-in and every other `/api/auth/*` call.
+If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next dev -p 3011`). The auth URL is derived from it (`packages/service/src/auth/app-url.ts`: `BETTER_AUTH_URL` when set, else the Vercel deployment's URL, else `http://localhost:$PORT`), and it feeds better-auth's trusted origins — a mismatch breaks sign-in and every other `/api/auth/*` call.
 
 ## Platform matrix
 
@@ -131,7 +133,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **DB**: Drizzle ORM, Turso/libSQL
 - **AI**: Vercel AI SDK (ai package)
 - **Styling**: Tailwind CSS v4
-- **Testing**: node:test (`node --import tsx --test`)
+- **Testing**: node:test (`node --test`; `tsx` only in `apps/web`)
 
 ## Structure
 
@@ -143,26 +145,34 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - `packages/eve` - Published npm package (@loremllm/eve): static eve-protocol mock server (depends on ai-sdk)
 - `packages/transport` - Deprecated `@loremllm/transport`: re-exports ai-sdk + eve, no source of its own
 - `packages/ui` - Shared React components (shadcn-based)
+- `.agents/skills/` - `practices-*` skills: which upstream practice each convention follows, with the link
 
 ### Contract-first API
 
-`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Outputs are `type<T>()`: compile-time types (built from `@repo/db` row types where a handler returns rows), never validated at runtime. `@repo/service` implements it with `os = implement(contract)` — org-scoped: `const scoped = os.<f>.use(requireSession).use(requireActiveOrganization); export const <f>Router = { <proc>: scoped.<proc>.handler(...) }`; session-only: `os.<f>.use(requireSession)` (see `organization-router.ts`); public procedures implement `os.<f>.<proc>` directly (`interaction.query`, `waitlist.join`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED, no organization → FORBIDDEN); procedure-level `.use` runs after. `requireActiveOrganization` takes the organization from the session, never from input. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice. Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract`; only server code (route handlers, RSC, scripts) imports `@repo/service`. Layout follows oRPC's Hybrid monorepo recipe.
+`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Outputs are `type<T>()`: compile-time types (built from `@repo/db` row types where a handler returns rows), never validated at runtime. `@repo/service` implements it with `os = implement(contract)` — org-scoped: `const scoped = os.<f>.use(requireSession).use(requireActiveOrganization); export const <f>Router = { <proc>: scoped.<proc>.handler(...) }`; session-only: `os.<f>.use(requireSession)` (see `organization-router.ts`); public procedures implement `os.<f>.<proc>` directly (`interaction.query`, `waitlist.join`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED, no organization → FORBIDDEN); procedure-level `.use` runs after. `requireActiveOrganization` takes the organization from the session, never from input. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice. Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract`; only server code (route handlers, RSC, scripts) imports `@repo/service`, and only `@repo/service` talks to the database (`@repo/contract` imports row types from `@repo/db`, nothing else). Layout follows oRPC's Hybrid monorepo recipe. The RPC route exports `POST` alone. Queries retry through `shouldRetryQuery` (`@repo/contract/client/query-retry`), which never retries an answer the server would repeat; the browser oRPC link throws on the server rather than fetching the app over HTTP, so a query a client component needs during server rendering is `prefetch`ed in its page (`@/orpc/server`).
 
 ## Rules that matter
 
 - **Mutations go through oRPC or the better-auth client — never Next Server Actions.** There are none in `apps/web/src`; keep it that way.
 - **Every `useMutation` declares its own `onSuccess` invalidation.** There is no global `MutationCache` net (`apps/web/src/orpc/query-client.ts`), so a mutation added without one leaves stale UI. Invalidate the router key you affected (`orpc.collection.key()` — a partial-match prefix covering every `collection.*` query) unless you can name the single procedure that moved; an interaction write also bumps its collection's `updatedAt`, and the sidebar is ordered by it.
-- **No `any`, no non-null `!`, no `as` casts.** Kebab-case filenames. Make illegal states unrepresentable.
+- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
+- **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
+- **Package walls are lint-enforced.** `apps/web` and `packages/ui` never import `@repo/db`; `packages/ui` never imports `@repo/service`. Database access from the web app goes through an oRPC procedure or a `@repo/service` export (`@repo/service/eve/eve-session-store`).
+- **Node runs the TypeScript.** Scripts and tests run on plain `node` (`node file.ts`, `node --test`), which strips types and resolves nothing for you: in `scripts/` and `packages/{ai-sdk,contract,db,eve,service,transport}` a relative import carries its `.ts` extension (lint and `tsc` both enforce it), and in the workspaces on `@kyh/tsconfig/node.json` syntax must be erasable (no enums, no parameter properties). `tsx` remains only in `apps/web`, whose tests use the `@/` alias and import `.tsx`.
+- **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, `seed:remote` asks the same way, and agents are denied both (`.claude/settings.json` denies any `*:remote` script and anything naming `.env.production*`). CI proves a second push is a no-op (`push:check`).
+- **knip is a gate.** `pnpm knip` (in `verify` and CI) fails on an unused file, export or dependency. Entry-file exports are checked too (`includeEntryExports`), so an export meant for code the project has yet to write carries `@public` in its TSDoc (`RouterInputs`); the published packages and the shadcn components in `packages/ui` opt out, since their entry exports are their public API.
+- **Page, layout and route props are Next's generated globals** (`PageProps<"/route">`, `LayoutProps<"/route">`, `RouteContext<"/route">`), written by `next typegen`; turbo runs it as `generate` before `typecheck`. `next.config.ts` sends the security headers on every path.
+- **The public API's CORS is a wildcard without credentials.** `/api/chat` answers every origin with `Access-Control-Allow-Origin: *` and never `Access-Control-Allow-Credentials`: its `chat` type reads a private collection for a signed-in member, so an echoed origin would hand that to any site. `/api/orpc` sends no CORS headers at all.
 - **Org scoping lives in `requireActiveOrganization`** (the session's active organization), not in input schemas — don't re-declare it as procedure input.
 - **`cacheComponents` and `partialPrefetching` are on** (`apps/web/next.config.ts`): a `<Link>` prefetches its route's static App Shell. Request data (the session, `searchParams`, `connection()`) is read only inside `<Suspense>` — `(app)/layout.tsx` checks the session there (the real gate); `src/proxy.ts` first 307s a `/dashboard` request with no session cookie to `/auth/login?next=…` (optimistic, cookie presence only). No route segment config (`dynamic`, `revalidate`); cache static output with `"use cache"`.
 - **The legal pages are claims about the code.** `/privacy` and `/terms` (`apps/web/src/lib/agent/site-pages.ts`) follow General Legal's templates (GDPR-enhanced privacy policy, website terms of use, JAMS arbitration) with each clause resolved to what this product does: a change to what the code collects, stores or sends changes the copy in the same commit.
-- Config degrades gracefully: a missing key disables its feature rather than crashing boot (`packages/service/src/env.ts`). Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Anything added there must also be listed in `turbo.json` `globalEnv` — turbo runs in strict env mode and strips unlisted vars.
+- **Server env is read in one place.** `packages/service/src/env.ts` parses it; nothing else in service touches `process.env`. A new key goes in the schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A blank value reads as unset. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
 
 ## Commands
 
 ```bash
 pnpm bootstrap        # First run: .env, local Turso, schema, seed (idempotent)
-pnpm verify           # typecheck + lint + format + test — the gate CI runs, then pnpm build
+pnpm verify           # typecheck + lint + format + knip + test — the gate CI runs, then pnpm build
 pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
 pnpm dev              # Start all (db, studio, app)
 pnpm dev:web          # Web app only -> http://localhost:3000
@@ -171,12 +181,14 @@ pnpm lint             # oxlint: ultracite presets + landmines (Lint is a clean g
 pnpm lint:fix         # oxlint --fix
 pnpm format           # oxfmt --check
 pnpm format:fix       # oxfmt --write
-pnpm typecheck        # TypeScript check
-pnpm test             # Run tests (packages/ai-sdk, packages/eve, packages/service, apps/web)
+pnpm typecheck        # tsc, after turbo's generate (next typegen)
+pnpm knip             # Unused files, exports and dependencies
+pnpm test             # node:test in every workspace; the database suites run on
+                      # TEST_TURSO_DATABASE_URL and skip without it (in CI they fail instead)
 pnpm db:push          # Push DB schema locally
 pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
 pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
-pnpm db:push-remote   # Push DB schema to production
+pnpm db:push-remote   # Print the plan for production, apply after a typed yes (denied to agents)
 pnpm emulate          # Local GitHub OAuth emulator on :4000
 ```
 
@@ -185,15 +197,20 @@ pnpm emulate          # Local GitHub OAuth emulator on :4000
 ```bash
 pnpm db:start         # Local Turso server on :8080 (packages/db/local.db), foreground
 pnpm -F db studio     # Drizzle Studio
+pnpm -F @repo/db push:check   # Fail unless a second push would change nothing
+pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL
 ```
 
 ## Map
 
 - `apps/web` · `packages/{contract,service,db,transport,ui}`
+- `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
+- `packages/service/src/env.ts` — server env · `packages/service/src/auth/app-url.ts` — the auth URL · `packages/service/src/auth/client-ip.ts` — which client-IP header the rate limiter trusts
 - `packages/service/src/auth/auth.ts` — auth config, org provisioning hook, rate limit (stored in the database, `rate_limit`, because in-memory counters multiply across serverless instances and reset on deploy); the session cookie's `SameSite=Lax` is only `/api/orpc`'s cross-**site** defense
 - `apps/web/src/app/api/orpc/[[...rest]]/route.ts` — the other half: an `Origin` check, because `SameSite` keys on site, so a sibling subdomain's form POST rides the session cookie in
 - `packages/contract/src` — the API contract: inputs, output types, procedure bases · `packages/service/src/orpc.ts` — its implementer, session and org-resolution middleware
 - `packages/db/src/drizzle-schema.ts` — app tables (collections, interactions, vectors) · `drizzle-relations.ts` — the `db.query` graph over the app and auth schemas
 - `packages/service/scripts/seed.ts` — the seed · `packages/service/scripts/interactions/` — its markdown fixtures
 - `apps/web/scripts/og-video.ts` — records the home page's og:video from `scripts/og-video/scene.html` (the ASCII wordmark scrambling into place: a built scene, not the running app) into `apps/web/public/og/`; run by hand with `pnpm -F @repo/web og:video`, never by `verify` or the build
+- `packages/service/src/test-support/` — the database-suite gate and reset, and the Drizzle fixtures
 - `docs/` — design notes · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`
