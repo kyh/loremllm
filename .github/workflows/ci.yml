@@ -19,7 +19,7 @@ jobs:
 
       - uses: pnpm/setup@v2
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
 
       # The first four steps are exactly `pnpm verify`, kept as separate steps
@@ -61,7 +61,7 @@ jobs:
 
       - uses: pnpm/setup@v2
         with:
-          runtime: node@24
+          runtime: node@26
           cache: true
 
       # Local URLs and a local-only secret, the same file bootstrap writes
