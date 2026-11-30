@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**LoremLLM** mocks LLM responses: you store input/output pairs in a collection, and the hosted endpoints replay the best semantic match instead of calling a real model. This is the tool-agnostic guide for coding agents — it's meant to be run, not just read. Claude also reads `CLAUDE.md`; both point back here.
+**LoremLLM** mocks LLM responses: you store input/output pairs in a collection, and the hosted endpoints replay the best semantic match instead of calling a real model. This is the one instruction file for every coding agent, meant to be run, not just read. Claude Code, Codex and the rest all load `AGENTS.md`. Don't add a `CLAUDE.md`: Claude Code then reads that file instead of this one.
 
 One pnpm/Turbo monorepo: `apps/web` (Next.js App Router) on `packages/contract` (the oRPC contract) and `packages/service` (its implementation + better-auth), `packages/db` (Drizzle + Turso/libSQL), `packages/ui` (shadcn/Base UI), and the published npm packages: `packages/ai-sdk` (`@loremllm/ai-sdk`, the AI SDK chat transport), `packages/eve` (`@loremllm/eve`, the eve mock server, built on ai-sdk's `mockResponse` types and its `./internal` helpers) and `packages/transport` (deprecated `@loremllm/transport`, a re-export shim of both).
 
@@ -122,6 +122,32 @@ If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next d
 
 There is no mobile, desktop, or extension target. Everything this repo ships can be checked headlessly.
 
+## Stack
+
+- **Runtime**: Node 26.x, pnpm 12.23.0
+- **Framework**: Next.js, React
+- **API**: oRPC, Zod
+- **Auth**: better-auth
+- **DB**: Drizzle ORM, Turso/libSQL
+- **AI**: Vercel AI SDK (ai package)
+- **Styling**: Tailwind CSS v4
+- **Testing**: node:test (`node --import tsx --test`)
+
+## Structure
+
+- `apps/web` - Next.js app (main product)
+- `packages/contract` - oRPC contract: zod inputs and output types, shared by server and clients
+- `packages/service` - oRPC implementation of the contract + better-auth
+- `packages/db` - Drizzle ORM + Turso/libSQL
+- `packages/ai-sdk` - Published npm package (@loremllm/ai-sdk): static chat transport for the AI SDK
+- `packages/eve` - Published npm package (@loremllm/eve): static eve-protocol mock server (depends on ai-sdk)
+- `packages/transport` - Deprecated `@loremllm/transport`: re-exports ai-sdk + eve, no source of its own
+- `packages/ui` - Shared React components (shadcn-based)
+
+### Contract-first API
+
+`@repo/contract` is the single source of truth: each feature has `<f>-schema.ts` (zod inputs) and `<f>-contract.ts` (built on `publicBase` / `protectedBase` / `organizationBase` from `base.ts`), registered in `src/index.ts`. Outputs are `type<T>()`: compile-time types (built from `@repo/db` row types where a handler returns rows), never validated at runtime. `@repo/service` implements it with `os = implement(contract)` — org-scoped: `const scoped = os.<f>.use(requireSession).use(requireActiveOrganization); export const <f>Router = { <proc>: scoped.<proc>.handler(...) }`; session-only: `os.<f>.use(requireSession)` (see `organization-router.ts`); public procedures implement `os.<f>.<proc>` directly (`interaction.query`, `waitlist.join`). Mount in `root-router.ts`; `os.router` fails to compile if a procedure is missing or mistyped. Implementer-level `.use` runs before input validation (anonymous → UNAUTHORIZED, no organization → FORBIDDEN); procedure-level `.use` runs after. `requireActiveOrganization` takes the organization from the session, never from input. Feature routers stay plain objects — `os.<f>.router()` re-applies implementer middleware, so it would run twice. Clients type against `ContractClient` / `RouterInputs` / `RouterOutputs` from `@repo/contract`; only server code (route handlers, RSC, scripts) imports `@repo/service`. Layout follows oRPC's Hybrid monorepo recipe.
+
 ## Rules that matter
 
 - **Mutations go through oRPC or the better-auth client — never Next Server Actions.** There are none in `apps/web/src`; keep it that way.
@@ -132,10 +158,38 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **The legal pages are claims about the code.** `/privacy` and `/terms` (`apps/web/src/lib/agent/site-pages.ts`) follow General Legal's templates (GDPR-enhanced privacy policy, website terms of use, JAMS arbitration) with each clause resolved to what this product does: a change to what the code collects, stores or sends changes the copy in the same commit.
 - Config degrades gracefully: a missing key disables its feature rather than crashing boot (`packages/service/src/env.ts`). Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Anything added there must also be listed in `turbo.json` `globalEnv` — turbo runs in strict env mode and strips unlisted vars.
 
+## Commands
+
+```bash
+pnpm bootstrap        # First run: .env, local Turso, schema, seed (idempotent)
+pnpm verify           # typecheck + lint + format + test — the gate CI runs, then pnpm build
+pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
+pnpm dev              # Start all (db, studio, app)
+pnpm dev:web          # Web app only -> http://localhost:3000
+pnpm build            # Build all
+pnpm lint             # oxlint: ultracite presets + landmines (Lint is a clean gate, above)
+pnpm lint:fix         # oxlint --fix
+pnpm format           # oxfmt --check
+pnpm format:fix       # oxfmt --write
+pnpm typecheck        # TypeScript check
+pnpm test             # Run tests (packages/ai-sdk, packages/eve, packages/service, apps/web)
+pnpm db:push          # Push DB schema locally
+pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
+pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
+pnpm db:push-remote   # Push DB schema to production
+pnpm emulate          # Local GitHub OAuth emulator on :4000
+```
+
+### Package-specific
+
+```bash
+pnpm db:start         # Local Turso server on :8080 (packages/db/local.db), foreground
+pnpm -F db studio     # Drizzle Studio
+```
+
 ## Map
 
 - `apps/web` · `packages/{contract,service,db,transport,ui}`
-- `CLAUDE.md` — conventions + command list (Claude-specific)
 - `packages/service/src/auth/auth.ts` — auth config, org provisioning hook, rate limit (stored in the database, `rate_limit`, because in-memory counters multiply across serverless instances and reset on deploy); the session cookie's `SameSite=Lax` is only `/api/orpc`'s cross-**site** defense
 - `apps/web/src/app/api/orpc/[[...rest]]/route.ts` — the other half: an `Origin` check, because `SameSite` keys on site, so a sibling subdomain's form POST rides the session cookie in
 - `packages/contract/src` — the API contract: inputs, output types, procedure bases · `packages/service/src/orpc.ts` — its implementer, session and org-resolution middleware
