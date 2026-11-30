@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { afterEach, describe, mock, test } from "node:test";
 import type { UIMessage } from "ai";
 
-import { copyMessagesToClipboard } from "./copy-messages-to-clipboard";
+import { copyMessagesToClipboard } from "./copy-messages-to-clipboard.ts";
 
 const assistantMessage: UIMessage = {
   id: "assistant-1",

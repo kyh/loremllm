@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, mock, test } from "node:test";
 
-import { COPY_SUCCESS_MESSAGE, reportClipboardWrite } from "./clipboard-report";
+import { COPY_SUCCESS_MESSAGE, reportClipboardWrite } from "./clipboard-report.ts";
 
 describe("reportClipboardWrite", () => {
   test("reports success once the write settles", async () => {

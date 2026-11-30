@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { customType, snakeCase } from "drizzle-orm/sqlite-core";
 
-import { organization, user } from "./drizzle-schema-auth";
+import { organization, user } from "./drizzle-schema-auth.ts";
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 

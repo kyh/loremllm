@@ -8,23 +8,11 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
 import { admin, emailOTP, genericOAuth, oAuthProxy, organization } from "better-auth/plugins";
 
-import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email";
-import { env } from "../env";
-import { FALLBACK_ORGANIZATION_SLUG, slugify } from "./utils";
-
-const resolveBaseUrl = () => {
-  if (process.env.VERCEL_ENV === "production") {
-    return `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`;
-  }
-
-  if (process.env.VERCEL_ENV === "preview") {
-    return `https://${process.env.VERCEL_URL}`;
-  }
-
-  return `http://localhost:${process.env.PORT ?? 3000}`;
-};
-
-export const baseUrl = resolveBaseUrl();
+import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
+import { env } from "../env.ts";
+import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { clientIpOptionsOf } from "./client-ip.ts";
+import { FALLBACK_ORGANIZATION_SLUG, slugify } from "./utils.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 
@@ -32,7 +20,7 @@ if (!sendsEmail) {
   console.warn(`[email] ${EMAIL_OFF_WARNING}`);
 }
 
-export const trustedOrigins = [baseUrl];
+const trustedOrigins = [APP_URL];
 
 const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
 
@@ -92,8 +80,9 @@ export const auth = betterAuth({
       // WARNING: loosening sameSite to "none" hands the session cookie to every site; it is half of /api/orpc's forgery defense.
       sameSite: "lax",
     },
+    ipAddress: clientIpOptionsOf(env),
   },
-  baseURL: baseUrl,
+  baseURL: APP_URL,
   database: drizzleAdapter(db, {
     provider: "sqlite",
   }),
@@ -115,12 +104,8 @@ export const auth = betterAuth({
   },
   plugins: [
     oAuthProxy({
-      currentURL: baseUrl,
-      productionURL:
-        process.env.VERCEL_PROJECT_PRODUCTION_URL !== undefined &&
-        process.env.VERCEL_PROJECT_PRODUCTION_URL !== ""
-          ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-          : baseUrl,
+      currentURL: APP_URL,
+      productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
     }),
     organization(),
     emailOTP({
@@ -137,8 +122,9 @@ export const auth = betterAuth({
       },
     }),
     admin(),
-    ...(emulatorUrl !== undefined && emulatorUrl !== ""
-      ? [
+    ...(emulatorUrl === undefined
+      ? []
+      : [
           genericOAuth({
             config: [
               {
@@ -151,8 +137,7 @@ export const auth = betterAuth({
               },
             ],
           }),
-        ]
-      : []),
+        ]),
   ],
   rateLimit: {
     enabled: true,
@@ -160,17 +145,18 @@ export const auth = betterAuth({
     storage: "database",
     window: 60,
   },
+  secret: env.BETTER_AUTH_SECRET,
   socialProviders: {
     github: {
       clientId: env.GITHUB_CLIENT_ID,
       clientSecret: env.GITHUB_CLIENT_SECRET,
-      redirectURI: `${baseUrl}/api/auth/callback/github`,
+      redirectURI: `${APP_URL}/api/auth/callback/github`,
     },
   },
   trustedOrigins,
 });
 
-export type Auth = typeof auth;
+type Auth = typeof auth;
 
 export type Session = Auth["$Infer"]["Session"];
 

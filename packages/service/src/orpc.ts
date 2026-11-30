@@ -4,8 +4,8 @@ import { session as sessionSchema } from "@repo/db/drizzle-schema-auth";
 import { contract } from "@repo/contract";
 import { implement, ORPCError, os as builder } from "@orpc/server";
 
-import type { Session } from "./auth/auth";
-import { auth } from "./auth/auth";
+import type { Session } from "./auth/auth.ts";
+import { auth } from "./auth/auth.ts";
 
 /**
  * Builds the per-request context. Callers supply headers rather than reading

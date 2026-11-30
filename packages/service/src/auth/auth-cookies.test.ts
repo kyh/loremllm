@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { auth } from "./auth";
+import { auth } from "./auth.ts";
 
 describe("session cookie", () => {
   test("is SameSite Lax or Strict, never None", async () => {

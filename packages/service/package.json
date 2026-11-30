@@ -5,20 +5,22 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./auth/auth": "./src/auth/auth.ts"
+    "./auth/auth": "./src/auth/auth.ts",
+    "./eve/eve-session-store": "./src/eve/eve-session-store.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
     "typecheck": "tsc --noEmit",
-    "test": "TURSO_DATABASE_URL=http://127.0.0.1:8080 node --import tsx --test 'src/**/*.test.ts'",
-    "seed": "pnpm with-env tsx scripts/seed.ts",
-    "sign-in-code": "pnpm --silent with-env tsx scripts/sign-in-code.ts",
-    "seed:remote": "dotenv -e ../../.env.production.local -- tsx scripts/seed.ts",
+    "test": "TURSO_DATABASE_URL=${TEST_TURSO_DATABASE_URL:-http://db.invalid} node --test --test-concurrency=1 'src/**/*.test.ts'",
+    "seed": "pnpm with-env node scripts/seed.ts",
+    "sign-in-code": "pnpm --silent with-env node scripts/sign-in-code.ts",
+    "seed:remote": "dotenv -e ../../.env.production.local -- sh -c 'printf \"Seed PRODUCTION with dev@loremllm.local and the demo collection? Type yes: \" && read answer && [ \"$answer\" = yes ] && node scripts/seed.ts'",
     "with-env": "dotenv -e ../../.env --",
-    "backfill:vectors": "pnpm with-env tsx scripts/backfill-vectors.ts"
+    "backfill:vectors": "pnpm with-env node scripts/backfill-vectors.ts"
   },
   "dependencies": {
     "@better-auth/drizzle-adapter": "catalog:",
+    "@loremllm/eve": "workspace:^",
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:^",
     "@repo/db": "workspace:^",
@@ -31,7 +33,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "drizzle-orm": "1.0.0-rc.4",
-    "tsx": "^4.23.15",
+    "drizzle-seed": "1.0.0-rc.4",
     "typescript": "catalog:"
   }
 }

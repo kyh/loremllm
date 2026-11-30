@@ -1,130 +1,78 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { db } from "@repo/db/drizzle-client";
-import type { mockCollection } from "@repo/db/drizzle-schema";
-import type { member } from "@repo/db/drizzle-schema-auth";
 import { createRouterClient } from "@orpc/server";
 
-import type { ORPCContext } from "../orpc";
-import { appRouter } from "../root-router";
+import type { ORPCContext } from "../orpc.ts";
+import { appRouter } from "../root-router.ts";
+import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
+import {
+  createCollection,
+  createOwner,
+  createSignedInContext,
+} from "../test-support/organization.test-utils.ts";
 
-const session = {
-  session: {
-    activeOrganizationId: "org-1",
-    createdAt: new Date("2024-01-01"),
-    expiresAt: new Date("2099-01-01"),
-    id: "session-1",
-    ipAddress: null,
-    token: "token",
-    updatedAt: new Date("2024-01-01"),
-    userAgent: null,
-    userId: "user-1",
-  },
-  user: {
-    banned: null,
-    createdAt: new Date("2024-01-01"),
-    email: "test@example.com",
-    emailVerified: true,
-    id: "user-1",
-    image: null,
-    name: "Test User",
-    updatedAt: new Date("2024-01-01"),
-  },
-} satisfies NonNullable<ORPCContext["session"]>;
+const clientFor = (context: ORPCContext) => createRouterClient(appRouter, { context });
 
-const membership = {
-  createdAt: new Date("2024-01-01"),
-  id: "member-1",
-  organizationId: "org-1",
-  role: "owner",
-  userId: "user-1",
-} satisfies typeof member.$inferSelect;
+const BLANK_QUERY = " ";
 
-const privateCollection = {
-  createdAt: new Date("2024-01-01"),
-  description: null,
-  id: "collection-1",
-  isPublic: false,
-  metadata: {},
-  minSimilarity: 0,
-  name: "Private",
-  organizationId: "org-1",
-  publicId: "private-1",
-  updatedAt: new Date("2024-01-01"),
-} satisfies typeof mockCollection.$inferSelect;
+describe("interaction.query", { skip: dbSuiteSkip }, () => {
+  resetDatabaseBeforeEach();
 
-const clientFor = (caller: ORPCContext["session"]) =>
-  createRouterClient(appRouter, { context: { db, session: caller } });
-
-describe("interaction.query on a private collection", () => {
-  test("refuses a session whose membership is gone", async (t) => {
-    t.mock.method(
-      db.query.mockCollection,
-      "findFirst",
-      async () => await Promise.resolve(privateCollection),
+  test("reports a collection that does not exist", async () => {
+    await assert.rejects(
+      clientFor({ db, session: null }).interaction.query({ publicId: "missing", query: "hi" }),
+      { code: "NOT_FOUND" },
     );
+  });
 
-    const findMember = t.mock.method(db.query.member, "findFirst", async () => {
-      await Promise.resolve();
-    });
+  test("refuses a private collection to a session whose membership is gone", async () => {
+    const acme = await createOwner("acme");
+    await createCollection(acme.organization.id, { isPublic: false, publicId: "private-1" });
+    const former = await createSignedInContext("former@acme.example", acme.organization.id);
 
     await assert.rejects(
-      clientFor(session).interaction.query({ publicId: "private-1", query: "hi" }),
-      {
-        code: "FORBIDDEN",
-      },
+      clientFor(former).interaction.query({ publicId: "private-1", query: "hi" }),
+      { code: "FORBIDDEN" },
     );
-    assert.deepEqual(findMember.mock.calls[0]?.arguments, [
-      { where: { organizationId: "org-1", userId: "user-1" } },
-    ]);
   });
 
-  test("refuses anonymous callers and other organizations without a lookup", async (t) => {
-    t.mock.method(
-      db.query.mockCollection,
-      "findFirst",
-      async () => await Promise.resolve(privateCollection),
-    );
+  test("refuses a private collection to anonymous callers and other organizations", async () => {
+    const acme = await createOwner("acme");
+    const globex = await createOwner("globex");
+    await createCollection(acme.organization.id, { isPublic: false, publicId: "private-1" });
 
-    const findMember = t.mock.method(
-      db.query.member,
-      "findFirst",
-      async () => await Promise.resolve(membership),
-    );
-
-    const otherOrganization = {
-      ...session,
-      session: { ...session.session, activeOrganizationId: "org-2" },
-    };
-
-    await Promise.all(
-      [null, otherOrganization].map(async (caller) => {
-        await assert.rejects(
-          clientFor(caller).interaction.query({ publicId: "private-1", query: "hi" }),
-          {
-            code: "FORBIDDEN",
-          },
-        );
-      }),
-    );
-
-    assert.equal(findMember.mock.callCount(), 0);
+    for (const context of [{ db, session: null }, globex.context]) {
+      // oxlint-disable-next-line no-await-in-loop -- each caller is asserted on its own
+      await assert.rejects(
+        clientFor(context).interaction.query({ publicId: "private-1", query: "hi" }),
+        { code: "FORBIDDEN" },
+      );
+    }
   });
 
-  test("lets a member through to the search", async (t) => {
-    t.mock.method(
-      db.query.mockCollection,
-      "findFirst",
-      async () => await Promise.resolve(privateCollection),
-    );
-    t.mock.method(db.query.member, "findFirst", async () => await Promise.resolve(membership));
+  test("lets a member of the owning organization through to the search", async (t) => {
+    const acme = await createOwner("acme");
+    await createCollection(acme.organization.id, { isPublic: false, publicId: "private-1" });
     t.mock.method(console, "error", () => {});
 
     await assert.rejects(
-      clientFor(session).interaction.query({ publicId: "private-1", query: " " }),
-      {
-        code: "INTERNAL_SERVER_ERROR",
-      },
+      clientFor(acme.context).interaction.query({ publicId: "private-1", query: BLANK_QUERY }),
+      { code: "INTERNAL_SERVER_ERROR", message: "Failed to generate embedding for query" },
+    );
+  });
+
+  test("lets anyone through to the search of a public collection", async (t) => {
+    const acme = await createOwner("acme");
+    await createCollection(acme.organization.id, { isPublic: true, publicId: "public-1" });
+    t.mock.method(console, "error", () => {});
+
+    await assert.rejects(
+      clientFor({ db, session: null }).interaction.query({
+        publicId: "public-1",
+        query: BLANK_QUERY,
+      }),
+      { code: "INTERNAL_SERVER_ERROR", message: "Failed to generate embedding for query" },
     );
   });
 });

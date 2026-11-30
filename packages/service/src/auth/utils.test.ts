@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { slugify } from "./utils";
+import { slugify } from "./utils.ts";
 
 describe("slugify", () => {
   test("lowercases and replaces spaces with hyphens", () => {

@@ -2,8 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import type { UIMessage } from "ai";
 
-import type { ToolPart } from "./index";
-import { buildStaticTransportTemplate } from "./static-transport-template";
+import type { ToolPart } from "./index.ts";
+import { buildStaticTransportTemplate } from "./static-transport-template.ts";
 
 const assistantWith = (parts: (UIMessage["parts"][number] | ToolPart)[]) =>
   ({
