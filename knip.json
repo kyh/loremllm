@@ -2,7 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "includeEntryExports": true,
   "treatConfigHintsAsErrors": true,
-  "ignoreBinaries": ["ffmpeg", "turso"],
+  "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
     "apps/web": {
       "ignoreDependencies": ["tailwindcss"]

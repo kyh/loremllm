@@ -1,7 +1,7 @@
 import { after, beforeEach } from "node:test";
 import * as schema from "@repo/db/drizzle-schema";
 import * as schemaAuth from "@repo/db/drizzle-schema-auth";
-import { drizzle } from "drizzle-orm/libsql/web";
+import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 
 const testDatabaseUrl = process.env.TEST_TURSO_DATABASE_URL;

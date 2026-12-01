@@ -140,6 +140,7 @@ const main = async () => {
     console.log(`\n🏢 Organization: ${org?.name ?? organizationId}`);
 
     const createCallerContext = () => ({
+      clientIp: undefined,
       db,
       session: {
         session: {

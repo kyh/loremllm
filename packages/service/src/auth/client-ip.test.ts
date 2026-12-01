@@ -3,11 +3,11 @@ import { describe, test } from "node:test";
 import { getIP } from "better-auth/api";
 
 import { parseEnv } from "../env.ts";
-import { clientIpOptionsOf } from "./client-ip.ts";
+import { clientIpOf, clientIpOptionsOf } from "./client-ip.ts";
 
 const FORWARDED = { "x-forwarded-for": "203.0.113.9", "x-vercel-forwarded-for": "198.51.100.7" };
 
-const clientIpOf = (source: NodeJS.ProcessEnv, headers: Record<string, string>) =>
+const betterAuthIpOf = (source: NodeJS.ProcessEnv, headers: Record<string, string>) =>
   getIP(new Headers(headers), { advanced: { ipAddress: clientIpOptionsOf(parseEnv(source)) } });
 
 describe("clientIpOptionsOf", () => {
@@ -20,16 +20,28 @@ describe("clientIpOptionsOf", () => {
   });
 
   test("on Vercel the rate limiter reads the address Vercel set, not one a proxy forwarded", () => {
-    assert.equal(clientIpOf({ VERCEL: "1" }, FORWARDED), "198.51.100.7");
+    assert.equal(betterAuthIpOf({ VERCEL: "1" }, FORWARDED), "198.51.100.7");
     assert.notEqual(
-      clientIpOf({ VERCEL: "1" }, { "x-forwarded-for": "203.0.113.9" }),
+      betterAuthIpOf({ VERCEL: "1" }, { "x-forwarded-for": "203.0.113.9" }),
       "203.0.113.9",
     );
   });
 
   test("off Vercel a forwarded address a client can send is never the rate limiter's key", () => {
     for (const forwarded of Object.values(FORWARDED)) {
-      assert.notEqual(clientIpOf({}, FORWARDED), forwarded);
+      assert.notEqual(betterAuthIpOf({}, FORWARDED), forwarded);
     }
+  });
+});
+
+describe("clientIpOf", () => {
+  const headers = new Headers({ ...FORWARDED, "x-real-ip": "192.0.2.4" });
+
+  test("on Vercel reads the address @vercel/functions reports", () => {
+    assert.equal(clientIpOf(headers, parseEnv({ VERCEL: "1" })), "192.0.2.4");
+  });
+
+  test("off Vercel trusts no header a client can send", () => {
+    assert.equal(clientIpOf(headers, parseEnv({})), undefined);
   });
 });

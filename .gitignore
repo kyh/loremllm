@@ -41,9 +41,8 @@ yarn-error.log*
 # turbo
 .turbo
 
-# local Turso
+# local libSQL files (dev and test databases)
 local.*
-turso-dev.log
 
 # claude
 .claude/scheduled_tasks.lock

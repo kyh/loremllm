@@ -21,7 +21,10 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
 
   test("reports a collection that does not exist", async () => {
     await assert.rejects(
-      clientFor({ db, session: null }).interaction.query({ publicId: "missing", query: "hi" }),
+      clientFor({ clientIp: undefined, db, session: null }).interaction.query({
+        publicId: "missing",
+        query: "hi",
+      }),
       { code: "NOT_FOUND" },
     );
   });
@@ -42,7 +45,7 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
     const globex = await createOwner("globex");
     await createCollection(acme.organization.id, { isPublic: false, publicId: "private-1" });
 
-    for (const context of [{ db, session: null }, globex.context]) {
+    for (const context of [{ clientIp: undefined, db, session: null }, globex.context]) {
       // oxlint-disable-next-line no-await-in-loop -- each caller is asserted on its own
       await assert.rejects(
         clientFor(context).interaction.query({ publicId: "private-1", query: "hi" }),
@@ -68,7 +71,7 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
     t.mock.method(console, "error", () => {});
 
     await assert.rejects(
-      clientFor({ db, session: null }).interaction.query({
+      clientFor({ clientIp: undefined, db, session: null }).interaction.query({
         publicId: "public-1",
         query: BLANK_QUERY,
       }),

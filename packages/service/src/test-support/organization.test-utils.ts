@@ -38,7 +38,11 @@ export const createSignedInContext = async (
     throw new Error("Session was not inserted");
   }
 
-  return { db, session: { session: createdSession, user: createdUser } } satisfies ORPCContext;
+  return {
+    clientIp: undefined,
+    db,
+    session: { session: createdSession, user: createdUser },
+  } satisfies ORPCContext;
 };
 
 type SignedInContext = Awaited<ReturnType<typeof createSignedInContext>>;

@@ -7,12 +7,12 @@ One pnpm/Turbo monorepo: `apps/web` (Next.js App Router) on `packages/contract` 
 ## Quickstart (headless)
 
 ```sh
-pnpm install && pnpm bootstrap --yes   # .env (.env.example, fresh BETTER_AUTH_SECRET), local Turso on :8080 if none answers, schema, seed
+pnpm install && pnpm bootstrap         # .env (.env.example, fresh BETTER_AUTH_SECRET), schema into a local SQLite file, seed
 pnpm dev:web                           # http://localhost:3000
 pnpm smoke                             # health → seeded sign-in → collection lifecycle over oRPC → dashboard render
 ```
 
-You need the `turso` CLI on PATH, and it is not a package dependency. Install it first (`brew install tursodatabase/tap/turso`, or `curl -sSfL https://get.tur.so/install.sh | bash`); bootstrap stops and says so without it. Given that binary, `turso dev` just writes a SQLite file, so the data and auth layer come up anywhere Node runs — including a cloud sandbox. Bootstrap is idempotent and starts `turso dev` detached (log in `packages/db/turso-dev.log`, PID printed); `pnpm db:start` runs it in the foreground instead. By hand, the steps are `cp .env.example .env` (set `BETTER_AUTH_SECRET`), `pnpm db:start`, `pnpm db:push`, `pnpm db:seed`. `pnpm bootstrap --dry-run` prints them; `SMOKE_URL` points `pnpm smoke` at a deployment.
+Nothing else to install: the database is a local SQLite file (`packages/db/local.db`), opened in-process by the Node build of `@libsql/client`, so no server, Docker or `turso` CLI is involved and the stack comes up anywhere Node runs, a cloud sandbox included. Production keeps its `libsql://` URL and `TURSO_AUTH_TOKEN`. Bootstrap is idempotent. By hand, the steps are `cp .env.example .env` (set `BETTER_AUTH_SECRET`), `pnpm db:push`, `pnpm db:seed`. `pnpm bootstrap --dry-run` prints them; `SMOKE_URL` points `pnpm smoke` at a deployment.
 
 `.env.example` copies cleanly as-is. Three notes on it:
 
@@ -20,7 +20,7 @@ You need the `turso` CLI on PATH, and it is not a package dependency. Install it
 - **`AI_GATEWAY_API_KEY`** — needed for any **embedding** through the Vercel AI Gateway (which needs the key _and_ a network): both **writing** an interaction (its input is embedded — `packages/service/src/interaction/embedding-service.ts`) and **semantically querying** one (`interaction.query` embeds the query text). So the `/api/chat` `type:"chat"` and `/api/eve` recipes below 500 without it. Without a key you can still sign in, browse, delete, make output-only edits, and use the `lorem`/`markdown` chat types — `pnpm db:seed` detects the missing key, seeds the account and an empty Demo collection, and tells you to re-run once you have one.
 - Leave **`TURSO_AUTH_TOKEN`** commented out locally. `drizzle-kit` rejects an empty-string token, so `TURSO_AUTH_TOKEN=""` breaks `pnpm db:push`.
 
-Resetting the database is manual, because the schema is pushed _through_ the running server: stop `pnpm -F db db`, `rm -f packages/db/local.db*`, start it again, then `pnpm db:push && pnpm db:seed`.
+To reset the database, stop the app, `rm -f packages/db/local.db*`, then `pnpm db:push && pnpm db:seed`.
 
 ## Seeded login
 
@@ -48,11 +48,11 @@ Static gate (mirrors `.github/workflows/ci.yml`, which also runs `pnpm build` �
 pnpm verify     # typecheck · lint · format · knip · test
 ```
 
-CI's `smoke` job is the runtime gate: it starts libSQL, runs `pnpm db:push` on a fresh database, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`.
+CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`.
 
-`pnpm test` runs Node's built-in test runner (`node --test`; through `tsx` in `apps/web` only) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `apps/web`'s `lib` helpers, `/api/orpc` Origin check, `/api/chat` CORS and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping, who may query a private collection, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (`node --test`; through `tsx` in `apps/web` only) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `apps/web`'s `lib` helpers, `/api/orpc` Origin check, `/api/chat` CORS and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping, who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
-The database suites need a real libSQL server with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of that database before each test, so it must never be the dev one: start a second server, then `TEST_TURSO_DATABASE_URL=<its url> pnpm -F @repo/db push:test` and `TEST_TURSO_DATABASE_URL=<its url> pnpm test`. Unset, a plain `pnpm test` reports those suites skipped; CI sets it (a libSQL service container in the `ci` job) and fails rather than skip.
+The database suites run against a real libSQL database with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of it before each test, so it must never be the dev one. The service `test` script defaults it to `packages/db/local.test.db` and pushes the schema first, so a plain `pnpm test` runs them, locally and in CI. Run the files outside that script without the variable and they report skipped; with `CI` set they fail rather than skip.
 
 **Lint is a clean gate.** `oxlint.config.ts` extends the ultracite presets (`ultracite/oxlint/core`, `react`, `anti-slop`, `landmines`, with `next` scoped to `apps/web`); every rule is an error and `lint` fails on the first one. Landmines means:
 
@@ -162,6 +162,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **The schema is pushed, never migrated.** `packages/db/src/drizzle-schema*.ts` is the source of truth and `drizzle-kit push` applies it; there are no migration files. `pnpm db:push-remote` prints the plan and waits for a typed `yes`, `seed:remote` asks the same way, and agents are denied both (`.claude/settings.json` denies any `*:remote` script and anything naming `.env.production*`). CI proves a second push is a no-op (`push:check`).
 - **knip is a gate.** `pnpm knip` (in `verify` and CI) fails on an unused file, export or dependency. Entry-file exports are checked too (`includeEntryExports`), so an export meant for code the project has yet to write carries `@public` in its TSDoc (`RouterInputs`); the published packages and the shadcn components in `packages/ui` opt out, since their entry exports are their public API.
 - **Page, layout and route props are Next's generated globals** (`PageProps<"/route">`, `LayoutProps<"/route">`, `RouteContext<"/route">`), written by `next typegen`; turbo runs it as `generate` before `typecheck`. `next.config.ts` sends the security headers on every path.
+- **Every public query is rate limited.** `interaction.query` embeds its text through the AI Gateway on each call (`/api/chat` `type:"chat"`, `/api/eve`, `/api/orpc`), so `rateLimitByClientIp` caps it at 20 calls a minute per client in better-auth's `rate_limit` table; over the cap it fails `TOO_MANY_REQUESTS` (429). The client is `ipAddress()` from `@vercel/functions` on Vercel and nobody elsewhere, so locally every caller shares one bucket. A new procedure that spends money gets the same middleware.
 - **The public API's CORS is a wildcard without credentials.** `/api/chat` answers every origin with `Access-Control-Allow-Origin: *` and never `Access-Control-Allow-Credentials`: its `chat` type reads a private collection for a signed-in member, so an echoed origin would hand that to any site. `/api/orpc` sends no CORS headers at all.
 - **Org scoping lives in `requireActiveOrganization`** (the session's active organization), not in input schemas — don't re-declare it as procedure input.
 - **`cacheComponents` and `partialPrefetching` are on** (`apps/web/next.config.ts`): a `<Link>` prefetches its route's static App Shell. Request data (the session, `searchParams`, `connection()`) is read only inside `<Suspense>` — `(app)/layout.tsx` checks the session there (the real gate); `src/proxy.ts` first 307s a `/dashboard` request with no session cookie to `/auth/login?next=…` (optimistic, cookie presence only). No route segment config (`dynamic`, `revalidate`); cache static output with `"use cache"`.
@@ -171,10 +172,10 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 ## Commands
 
 ```bash
-pnpm bootstrap        # First run: .env, local Turso, schema, seed (idempotent)
+pnpm bootstrap        # First run: .env, schema into packages/db/local.db, seed (idempotent)
 pnpm verify           # typecheck + lint + format + knip + test — the gate CI runs, then pnpm build
 pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
-pnpm dev              # Start all (db, studio, app)
+pnpm dev              # Start all (studio, app)
 pnpm dev:web          # Web app only -> http://localhost:3000
 pnpm build            # Build all
 pnpm lint             # oxlint: ultracite presets + landmines (Lint is a clean gate, above)
@@ -184,7 +185,7 @@ pnpm format:fix       # oxfmt --write
 pnpm typecheck        # tsc, after turbo's generate (next typegen)
 pnpm knip             # Unused files, exports and dependencies
 pnpm test             # node:test in every workspace; the database suites run on
-                      # TEST_TURSO_DATABASE_URL and skip without it (in CI they fail instead)
+                      # packages/db/local.test.db (or TEST_TURSO_DATABASE_URL)
 pnpm db:push          # Push DB schema locally
 pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
 pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
@@ -195,17 +196,16 @@ pnpm emulate          # Local GitHub OAuth emulator on :4000
 ### Package-specific
 
 ```bash
-pnpm db:start         # Local Turso server on :8080 (packages/db/local.db), foreground
 pnpm -F db studio     # Drizzle Studio
 pnpm -F @repo/db push:check   # Fail unless a second push would change nothing
-pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL
+pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL (the service test script does this)
 ```
 
 ## Map
 
 - `apps/web` · `packages/{contract,service,db,transport,ui}`
 - `.agents/skills/practices-*` — the upstream practice behind each convention, with its link
-- `packages/service/src/env.ts` — server env · `packages/service/src/auth/app-url.ts` — the auth URL · `packages/service/src/auth/client-ip.ts` — which client-IP header the rate limiter trusts
+- `packages/service/src/env.ts` — server env · `packages/service/src/auth/app-url.ts` — the auth URL · `packages/service/src/auth/client-ip.ts` — which client IP the rate limiters trust · `packages/service/src/rate-limit/rate-limit.ts` — the app's own limiter
 - `packages/service/src/auth/auth.ts` — auth config, org provisioning hook, rate limit (stored in the database, `rate_limit`, because in-memory counters multiply across serverless instances and reset on deploy); the session cookie's `SameSite=Lax` is only `/api/orpc`'s cross-**site** defense
 - `apps/web/src/app/api/orpc/[[...rest]]/route.ts` — the other half: an `Origin` check, because `SameSite` keys on site, so a sibling subdomain's form POST rides the session cookie in
 - `packages/contract/src` — the API contract: inputs, output types, procedure bases · `packages/service/src/orpc.ts` — its implementer, session and org-resolution middleware

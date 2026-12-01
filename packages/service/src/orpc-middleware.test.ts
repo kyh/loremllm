@@ -16,7 +16,7 @@ import {
 const clientFor = (context: ORPCContext) => createRouterClient(appRouter, { context });
 
 describe("procedure middleware without a database", () => {
-  const anonymous = clientFor({ db, session: null });
+  const anonymous = clientFor({ clientIp: undefined, db, session: null });
 
   test("rejects unauthenticated callers before validating input or looking up a membership", async (t) => {
     const findMember = t.mock.method(db.query.member, "findFirst");

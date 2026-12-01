@@ -63,11 +63,11 @@ How this repo does it, and the public guide each choice follows. Each row is a c
 
 ## GitHub Actions
 
-| Practice                                                                                                                                    | Where                      | Upstream                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| CI runs with a read-only token (`permissions: contents: read`).                                                                             | `.github/workflows/ci.yml` | [Workflow syntax: permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) |
-| Checkout does not persist credentials; no CI step pushes.                                                                                   | `.github/workflows/ci.yml` | [actions/checkout](https://github.com/actions/checkout)                                                                        |
-| Every action is pinned to a full commit SHA, with the release it names in a trailing comment. The libSQL service image is pinned by digest. | `.github/workflows/*.yml`  | [Secure use: third-party actions](https://docs.github.com/en/actions/reference/security/secure-use)                            |
+| Practice                                                                                                                                       | Where                      | Upstream                                                                                                                       |
+| ---------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| CI runs with a read-only token (`permissions: contents: read`).                                                                                | `.github/workflows/ci.yml` | [Workflow syntax: permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) |
+| Checkout does not persist credentials; no CI step pushes.                                                                                      | `.github/workflows/ci.yml` | [actions/checkout](https://github.com/actions/checkout)                                                                        |
+| Every action is pinned to a full commit SHA, with the release it names in a trailing comment. There is no Dependabot: pins are bumped by hand. | `.github/workflows/*.yml`  | [Secure use: third-party actions](https://docs.github.com/en/actions/reference/security/secure-use)                            |
 
 ## Agent configuration
 

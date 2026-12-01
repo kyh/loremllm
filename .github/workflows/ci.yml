@@ -18,14 +18,6 @@ jobs:
     runs-on: ubuntu-latest
     env:
       TURBO_TELEMETRY_DISABLED: 1
-      TEST_TURSO_DATABASE_URL: http://127.0.0.1:8080
-    # The server `turso dev` runs locally (sqld), which turso's Linux installer leaves out.
-    # Pinned by digest: the image publishes no release tag for this build of :latest.
-    services:
-      libsql:
-        image: ghcr.io/tursodatabase/libsql-server@sha256:6dd3eb276d9d3604e4a48ac4a999a2e267814732d57d7e94c04ba71482333a67
-        ports:
-          - 8080:8080
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -50,15 +42,7 @@ jobs:
       - name: Knip
         run: pnpm knip
 
-      - name: Wait for libSQL
-        run: |
-          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors --max-time 2 \
-            --output /dev/null http://127.0.0.1:8080/health
-
-      # The database suites run against TEST_TURSO_DATABASE_URL; unset, they throw here instead of skipping.
-      - name: Push test schema
-        run: pnpm -F @repo/db push:test
-
+      # The service's test script pushes the schema to a local test database file first.
       - name: Test
         run: pnpm test
 
@@ -67,7 +51,7 @@ jobs:
           # `next build` constructs the libsql client while collecting page
           # data, and rejects an empty URL. Nothing connects at build time, so a
           # syntactically valid placeholder is enough.
-          TURSO_DATABASE_URL: http://127.0.0.1:8080
+          TURSO_DATABASE_URL: http://db.invalid
           BETTER_AUTH_SECRET: ci-placeholder-not-used-at-runtime
         run: pnpm build
 
@@ -76,11 +60,6 @@ jobs:
     timeout-minutes: 15
     env:
       TURBO_TELEMETRY_DISABLED: 1
-    services:
-      libsql:
-        image: ghcr.io/tursodatabase/libsql-server@sha256:6dd3eb276d9d3604e4a48ac4a999a2e267814732d57d7e94c04ba71482333a67
-        ports:
-          - 8080:8080
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -91,13 +70,8 @@ jobs:
           runtime: node@26
           cache: true
 
-      # Local URLs and a local-only secret, the same file bootstrap writes
+      # A local database file and a local-only secret, the same file bootstrap writes
       - run: cp .env.example .env
-
-      - name: Wait for libSQL
-        run: |
-          curl --fail --silent --retry 30 --retry-delay 1 --retry-all-errors --max-time 2 \
-            --output /dev/null http://127.0.0.1:8080/health
 
       - name: Push schema
         run: pnpm db:push
