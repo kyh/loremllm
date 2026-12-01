@@ -1,7 +1,7 @@
 import { ORPCError } from "@orpc/server";
 
-import { authMetadataSchema } from "../auth/auth-schema";
-import { os, requireSession } from "../orpc";
+import { authMetadataSchema } from "../auth/auth-schema.ts";
+import { os, requireSession } from "../orpc.ts";
 
 const authed = os.organization.use(requireSession);
 

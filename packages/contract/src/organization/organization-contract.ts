@@ -2,9 +2,9 @@ import type { invitation, member, organization, user } from "@repo/db/drizzle-sc
 import { type } from "@orpc/contract";
 import type { z } from "zod";
 
-import { protectedBase } from "../base";
-import type { authMetadata } from "./organization-schema";
-import { getOrganizationInput } from "./organization-schema";
+import { protectedBase } from "../base.ts";
+import type { authMetadata } from "./organization-schema.ts";
+import { getOrganizationInput } from "./organization-schema.ts";
 
 type MemberRow = typeof member.$inferSelect;
 

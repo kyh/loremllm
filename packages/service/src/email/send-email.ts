@@ -1,4 +1,4 @@
-import { env } from "../env";
+import { env } from "../env.ts";
 
 interface SendEmailInput {
   to: string;
@@ -19,7 +19,7 @@ type EmailMode =
 type EmailSettings = Pick<typeof env, "EMAIL_FROM" | "RESEND_API_KEY">;
 
 export const emailModeOf = ({ EMAIL_FROM, RESEND_API_KEY }: EmailSettings, production: boolean) => {
-  if (RESEND_API_KEY !== undefined && RESEND_API_KEY !== "") {
+  if (RESEND_API_KEY !== undefined) {
     return {
       apiKey: RESEND_API_KEY,
       endpoint: "https://api.resend.com/emails",
@@ -31,7 +31,7 @@ export const emailModeOf = ({ EMAIL_FROM, RESEND_API_KEY }: EmailSettings, produ
   return (production ? { kind: "off" } : { kind: "log" }) satisfies EmailMode;
 };
 
-export const EMAIL_MODE: EmailMode = emailModeOf(env, process.env.NODE_ENV === "production");
+export const EMAIL_MODE: EmailMode = emailModeOf(env, env.NODE_ENV === "production");
 
 export const EMAIL_OFF_WARNING =
   "This deployment sends no email (RESEND_API_KEY is unset): sign-in by email code is refused.";

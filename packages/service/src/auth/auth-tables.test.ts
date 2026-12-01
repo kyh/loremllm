@@ -4,7 +4,7 @@ import * as drizzleSchema from "@repo/db/drizzle-schema-auth";
 import { getAuthTables } from "better-auth/db";
 import { getColumns, is, Table } from "drizzle-orm";
 
-import { auth } from "./auth";
+import { auth } from "./auth.ts";
 
 const authTables = getAuthTables(auth.options);
 

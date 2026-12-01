@@ -11,25 +11,22 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "dev": "tsc",
     "typecheck": "tsc --noEmit",
-    "db": "turso dev --db-file local.db",
     "studio": "pnpm with-env drizzle-kit studio",
     "push": "pnpm with-env drizzle-kit push --force",
     "generate:auth-schema": "echo 'Disabled. @better-auth/cli is stuck at 1.4.21: it strips hand-added indexes, RLS, and the rate_limit table. Running it silently breaks auth. Maintain src/drizzle-schema-auth.ts by hand until the CLI supports 1.7.' && exit 1",
-    "push:remote": "dotenv -e ../../.env.production.local -- drizzle-kit push",
-    "with-env": "dotenv -e ../../.env --"
+    "push:remote": "dotenv -e ../../.env.production.local -- sh -c 'drizzle-kit push --explain && printf \"Apply the plan above to PRODUCTION? Type yes: \" && read answer && [ \"$answer\" = yes ] && drizzle-kit push'",
+    "with-env": "dotenv -e ../../.env --",
+    "push:check": "pnpm with-env node src/check-push.ts",
+    "push:test": "TURSO_DATABASE_URL=${TEST_TURSO_DATABASE_URL:?TEST_TURSO_DATABASE_URL is unset: no test database to push} drizzle-kit push --force"
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
-    "drizzle-orm": "1.0.0-rc.4",
-    "next": "catalog:",
-    "react": "catalog:"
+    "drizzle-orm": "1.0.0-rc.4"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "@types/react": "catalog:",
     "drizzle-kit": "1.0.0-rc.4",
     "typescript": "catalog:"
   }

@@ -1,6 +1,7 @@
 import { waitlist } from "@repo/db/drizzle-schema";
 
-import { os } from "../orpc";
+import { env } from "../env.ts";
+import { os } from "../orpc.ts";
 
 export const waitlistRouter = {
   join: os.waitlist.join.handler(async ({ context, input }) => {
@@ -8,7 +9,7 @@ export const waitlistRouter = {
       .insert(waitlist)
       .values({
         ...input,
-        source: process.env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
+        source: env.VERCEL_PROJECT_PRODUCTION_URL ?? "",
         userId: context.session?.user.id ?? null,
       })
       .returning();

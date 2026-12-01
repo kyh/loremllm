@@ -1,10 +1,10 @@
 import { eq, sql } from "@repo/db";
 import { mockCollection, mockInteraction } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
-import { z } from "zod";
 
-import { os, requireActiveOrganization, requireSession } from "../orpc";
-import { generateEmbedding } from "./embedding-service";
+import { os, rateLimitByClientIp, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { generateEmbedding } from "./embedding-service.ts";
+import { findSimilarInteractions } from "./interaction-search.ts";
 
 const buildEmbeddingText = (interaction: {
   title?: string | null;
@@ -25,16 +25,6 @@ const interactionReturning = {
   updatedAt: mockInteraction.updatedAt,
 };
 
-const interactionQueryRow = z.object({
-  description: z.string().nullable(),
-  id: z.string(),
-  input: z.string(),
-  output: z.string(),
-  response_schema: z.string(),
-  similarity: z.number(),
-  title: z.string().nullable(),
-});
-
 const embedOrThrow = async (text: string, subject: string) => {
   try {
     return await generateEmbedding(text);
@@ -49,6 +39,13 @@ const embedOrThrow = async (text: string, subject: string) => {
 const asPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 const scoped = os.interaction.use(requireSession).use(requireActiveOrganization);
+
+// WARNING: keep the window at or under better-auth's longest (60s): its pruning deletes `rate_limit` rows older than that.
+const QUERY_RATE_LIMIT = { max: 20, windowSeconds: 60 };
+
+const rateLimitedQuery = os.interaction.query.use(
+  rateLimitByClientIp("interaction.query", QUERY_RATE_LIMIT),
+);
 
 export const interactionRouter = {
   create: scoped.create.handler(async ({ context, input }) => {
@@ -127,8 +124,9 @@ export const interactionRouter = {
    *
    * Public collections are queryable by anyone. Private collections are only
    * queryable by members of the owning organization (for dashboard previews).
+   * Every query embeds its text through the AI Gateway, so each client is rate limited.
    */
-  query: os.interaction.query.handler(async ({ context, input }) => {
+  query: rateLimitedQuery.handler(async ({ context, input }) => {
     const collection = await context.db.query.mockCollection.findFirst({
       where: { publicId: input.publicId },
     });
@@ -158,23 +156,11 @@ export const interactionRouter = {
 
     const queryEmbedding = await embedOrThrow(input.query, "query");
 
-    const resultSet = await context.db.run(sql`
-        SELECT
-          id,
-          title,
-          description,
-          input,
-          output,
-          response_schema,
-          1 - vector_distance_cos(vector, vector32(${JSON.stringify(queryEmbedding)})) as similarity
-        FROM mock_interaction
-        WHERE collection_id = ${collection.id}
-          AND vector IS NOT NULL
-        ORDER BY vector_distance_cos(vector, vector32(${JSON.stringify(queryEmbedding)}))
-        LIMIT ${input.limit ?? 1}
-      `);
-
-    const rows = z.array(interactionQueryRow).parse(resultSet.rows);
+    const rows = await findSimilarInteractions(context.db, {
+      collectionId: collection.id,
+      embedding: queryEmbedding,
+      limit: input.limit ?? 1,
+    });
 
     if (rows.length === 0) {
       throw new ORPCError("NOT_FOUND", {

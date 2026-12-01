@@ -1,5 +1,3 @@
-#!/usr/bin/env tsx
-
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -7,9 +5,9 @@ import { db } from "@repo/db/drizzle-client";
 
 import { createRouterClient } from "@orpc/server";
 
-import { signInWithCode } from "../src/auth/sign-in-code";
-import { env } from "../src/env";
-import { appRouter } from "../src/root-router";
+import { signInWithCode } from "../src/auth/sign-in-code.ts";
+import { env } from "../src/env.ts";
+import { appRouter } from "../src/root-router.ts";
 
 const scriptDir = import.meta.dirname;
 
@@ -142,6 +140,7 @@ const main = async () => {
     console.log(`\n🏢 Organization: ${org?.name ?? organizationId}`);
 
     const createCallerContext = () => ({
+      clientIp: undefined,
       db,
       session: {
         session: {
@@ -217,7 +216,11 @@ const main = async () => {
       console.log(`   Name: ${collection.name}\n`);
     }
 
-    if (env.AI_GATEWAY_API_KEY !== undefined && env.AI_GATEWAY_API_KEY !== "") {
+    if (env.AI_GATEWAY_API_KEY === undefined) {
+      console.log("⚠️  AI_GATEWAY_API_KEY is not set — skipping interactions.");
+      console.log("   Creating an interaction embeds its input via the AI Gateway.");
+      console.log("   Set the key in .env and re-run `pnpm db:seed` to populate them.\n");
+    } else {
       console.log("💬 Creating/updating interactions...\n");
 
       const existingInteractionMap = new Map(
@@ -286,10 +289,6 @@ const main = async () => {
       if (errorCount > 0) {
         console.log(`❌ Failed: ${errorCount} interactions`);
       }
-    } else {
-      console.log("⚠️  AI_GATEWAY_API_KEY is not set — skipping interactions.");
-      console.log("   Creating an interaction embeds its input via the AI Gateway.");
-      console.log("   Set the key in .env and re-run `pnpm db:seed` to populate them.\n");
     }
 
     console.log(`\n👤 Login: ${USER_EMAIL} (code from pnpm sign-in-code)`);

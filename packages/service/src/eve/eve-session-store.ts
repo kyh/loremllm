@@ -11,7 +11,7 @@ const jsonValue = z.json();
  * collection so a session minted under one collection's endpoint can never be
  * read through another's.
  */
-export const createDbEveSessionStore = (collectionPublicId: string) =>
+export const createEveSessionStore = (collectionPublicId: string) =>
   ({
     async get(sessionId) {
       const row = await db.query.mockEveSession.findFirst({

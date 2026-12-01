@@ -34,14 +34,14 @@ export const extractUserQuery = (messages: readonly JsonBody[]) => {
  * Parse markdown into word-level chunks for smooth streaming
  * Preserves whitespace and newlines between words
  */
-export type ToolInvocationState = ToolUIPart["state"];
+type ToolInvocationState = ToolUIPart["state"];
 
-export interface TextChunk {
+interface TextChunk {
   type: "text";
   value: string;
 }
 
-export interface ToolCallChunk {
+interface ToolCallChunk {
   type: "tool";
   toolCallId: string;
   toolName: string;

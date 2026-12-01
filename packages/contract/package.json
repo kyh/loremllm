@@ -5,13 +5,16 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./organization/organization-schema": "./src/organization/organization-schema.ts"
+    "./organization/organization-schema": "./src/organization/organization-schema.ts",
+    "./client/query-retry": "./src/client/query-retry.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'src/**/*.test.ts'"
   },
   "dependencies": {
+    "@orpc/client": "catalog:",
     "@orpc/contract": "catalog:",
     "@repo/db": "workspace:^",
     "zod": "catalog:"

@@ -1,12 +1,6 @@
 {
+  "extends": "@kyh/tsconfig/node.json",
   "compilerOptions": {
-    "target": "ES2024",
-    "module": "Preserve",
-    "moduleResolution": "Bundler",
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "noEmit": true,
-    "skipLibCheck": true,
     "types": ["node"]
   },
   "include": ["scripts/**/*.ts"]

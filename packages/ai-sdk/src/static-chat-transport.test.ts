@@ -3,7 +3,7 @@ import { describe, mock, test } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { UIMessage, UIMessageChunk } from "ai";
 
-import { StaticChatTransport } from "./index";
+import { StaticChatTransport } from "./index.ts";
 
 const createUserMessage = (text: string, id = "user-1") =>
   ({

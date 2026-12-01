@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "bootstrap": "tsx scripts/bootstrap.ts",
+    "bootstrap": "node scripts/bootstrap.ts",
     "build": "turbo run build",
     "clean": "git clean -xdf node_modules",
     "clean:workspaces": "turbo run clean",
@@ -11,36 +11,44 @@
     "db:push-remote": "pnpm -F db push:remote",
     "db:seed": "pnpm -F @repo/service seed",
     "sign-in-code": "pnpm --silent -F @repo/service sign-in-code",
-    "db:start": "pnpm -F db db",
-    "dev": "turbo watch db studio dev --continue",
+    "dev": "turbo watch studio dev --continue",
     "dev:web": "turbo watch dev --filter=@repo/web --continue",
     "emulate": "npx emulate@0.9.0 --service github",
     "format": "oxfmt --check",
     "format:fix": "oxfmt --write",
-    "lint": "oxlint --report-unused-disable-directives",
+    "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "smoke": "dotenv -e .env -- tsx scripts/smoke.ts",
+    "smoke": "dotenv -e .env -- node scripts/smoke.ts",
     "test": "turbo run test --continue",
     "typecheck": "tsc --noEmit && turbo run typecheck",
-    "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm test"
+    "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
+    "knip": "TURSO_DATABASE_URL=http://db.invalid knip"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.0",
+    "@kyh/tsconfig": "catalog:",
     "@orpc/client": "catalog:",
     "@repo/contract": "workspace:*",
     "@types/node": "catalog:",
     "dotenv-cli": "^11.0.0",
+    "knip": "^6.49.0",
     "oxfmt": "^0.71.0",
     "oxlint": "^1.94.0",
     "oxlint-tsgolint": "^7.0.2008",
-    "tsx": "^4.23.15",
     "turbo": "^2.11.7",
     "typescript": "catalog:",
     "ultracite": "^8.3.0",
     "zod": "catalog:"
   },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.x",
+      "onFail": "warn"
+    }
+  },
   "engines": {
-    "node": "24.x"
+    "node": "26.x"
   },
   "packageManager": "pnpm@12.23.0"
 }

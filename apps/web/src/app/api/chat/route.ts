@@ -16,14 +16,18 @@ const jsonBody = z.json();
 
 const orpcErrorStatus: Record<string, number | undefined> = COMMON_ERROR_STATUS_MAP;
 
-const applyCors = (response: Response, origin?: string) => {
-  const headers = new Headers(response.headers);
-  headers.set("Access-Control-Allow-Origin", origin ?? "*");
-  headers.set("Access-Control-Allow-Methods", "POST, OPTIONS");
-  headers.set("Access-Control-Allow-Headers", "Content-Type, Authorization");
+// WARNING: never echo Origin or allow credentials here: a "chat" request reads a private collection for its signed-in member.
+const CORS_HEADERS = {
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Allow-Origin": "*",
+};
 
-  if (origin !== undefined && origin !== "") {
-    headers.set("Access-Control-Allow-Credentials", "true");
+const applyCors = (response: Response) => {
+  const headers = new Headers(response.headers);
+
+  for (const [name, value] of Object.entries(CORS_HEADERS)) {
+    headers.set(name, value);
   }
 
   return new Response(response.body, {
@@ -43,26 +47,16 @@ const readJsonBody = async (request: Request) => {
   }
 };
 
-export const OPTIONS = (request: Request) => {
-  const origin = request.headers.get("origin") ?? undefined;
+export const OPTIONS = () => applyCors(new Response(null, { status: 200 }));
 
-  return applyCors(new Response(null, { status: 200 }), origin);
-};
-
-export const GET = (request: Request) => {
-  const origin = request.headers.get("origin") ?? undefined;
-
-  return applyCors(
+export const GET = () =>
+  applyCors(
     problemResponse(405, `Use POST with a JSON body. See ${siteConfig.url}/docs.`, {
       Allow: "POST, OPTIONS",
     }),
-    origin,
   );
-};
 
 export const POST = async (request: Request) => {
-  const origin = request.headers.get("origin") ?? undefined;
-
   try {
     const payload = parseRequestPayload(await readJsonBody(request));
 
@@ -70,7 +64,7 @@ export const POST = async (request: Request) => {
       case "markdown": {
         const response = handleMarkdownParsing(payload.data.markdown);
 
-        return applyCors(response, origin);
+        return applyCors(response);
       }
 
       case "chat": {
@@ -79,10 +73,10 @@ export const POST = async (request: Request) => {
 
           const response = await handleChatQuery(userQuery, payload.data.collectionId);
 
-          return applyCors(response, origin);
+          return applyCors(response);
         } catch (error) {
           if (error instanceof Error && error.message === "No matching response found") {
-            return applyCors(problemResponse(404, "No matching response found"), origin);
+            return applyCors(problemResponse(404, "No matching response found"));
           }
 
           throw error;
@@ -93,7 +87,7 @@ export const POST = async (request: Request) => {
         const { messages: _messages, ...params } = payload.data;
         const response = handleLoremGeneration(params);
 
-        return applyCors(response, origin);
+        return applyCors(response);
       }
 
       default: {
@@ -116,7 +110,6 @@ export const POST = async (request: Request) => {
 
     return applyCors(
       problemResponse(status, error instanceof Error ? error.message : "Unknown error"),
-      origin,
     );
   }
 };

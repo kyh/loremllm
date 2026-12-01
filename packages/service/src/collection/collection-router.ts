@@ -3,7 +3,7 @@ import { eq } from "@repo/db";
 import { mockCollection } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
-import { os, requireActiveOrganization, requireSession } from "../orpc";
+import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
 
 const scoped = os.collection.use(requireSession).use(requireActiveOrganization);
 

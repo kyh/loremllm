@@ -7,8 +7,8 @@ import { StaticChatTransport } from "@loremllm/ai-sdk";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 
-import type { EveStreamEvent } from "./index";
-import { createMemoryEveSessionStore, createStaticEveHandler } from "./index";
+import type { EveStreamEvent } from "./index.ts";
+import { createMemoryEveSessionStore, createStaticEveHandler } from "./index.ts";
 
 const HOST = "https://mock.test";
 
@@ -530,7 +530,7 @@ describe("createStaticEveHandler", () => {
   describe("failures", () => {
     test("streams turn.failed + session.failed when mockResponse throws", async () => {
       const handler = createStaticEveHandler({
-        // eslint-disable-next-line require-yield
+        // oxlint-disable-next-line require-yield -- a scripted failure throws before any chunk
         async *mockResponse() {
           throw new Error("Scripted failure.");
         },
@@ -796,7 +796,7 @@ describe("integration with the real eve client", () => {
     const { Client } = await importEveClient();
 
     const handler = createStaticEveHandler({
-      // eslint-disable-next-line require-yield
+      // oxlint-disable-next-line require-yield -- a scripted failure throws before any chunk
       async *mockResponse() {
         throw new Error("Scripted failure.");
       },

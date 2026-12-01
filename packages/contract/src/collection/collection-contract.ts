@@ -1,13 +1,13 @@
 import type { mockCollection, mockInteraction } from "@repo/db/drizzle-schema";
 import { type } from "@orpc/contract";
 
-import { organizationBase } from "../base";
+import { organizationBase } from "../base.ts";
 import {
   collectionByIdInput,
   createCollectionInput,
   deleteCollectionInput,
   updateCollectionInput,
-} from "./collection-schema";
+} from "./collection-schema.ts";
 
 type Collection = Pick<
   typeof mockCollection.$inferSelect,

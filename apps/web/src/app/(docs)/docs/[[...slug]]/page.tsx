@@ -10,11 +10,7 @@ import type { Metadata } from "next";
 
 export const ensureStatic = "navigation";
 
-interface PageProps {
-  params: Promise<{ slug?: string[] }>;
-}
-
-const Page = async (props: PageProps) => {
+const Page = async (props: PageProps<"/docs/[[...slug]]">) => {
   const params = await props.params;
   const page = source.getPage(params.slug);
 
@@ -37,7 +33,7 @@ const Page = async (props: PageProps) => {
 
 export const generateStaticParams = () => source.generateParams();
 
-export const generateMetadata = async (props: PageProps) => {
+export const generateMetadata = async (props: PageProps<"/docs/[[...slug]]">) => {
   const params = await props.params;
   const page = source.getPage(params.slug);
 

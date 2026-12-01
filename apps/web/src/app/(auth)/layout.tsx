@@ -11,11 +11,7 @@ export const metadata: Metadata = {
   title: "Authentication",
 };
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const Layout = (props: LayoutProps) => (
+const Layout = (props: LayoutProps<"/">) => (
   <div className="grid min-h-dvh grid-cols-1 gap-2 p-2 lg:grid-cols-2">
     <div className="bg-muted relative hidden flex-col justify-between overflow-hidden rounded-3xl p-8 lg:flex">
       <Smoke ground="muted" />

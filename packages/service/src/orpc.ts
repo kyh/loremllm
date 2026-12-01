@@ -4,8 +4,12 @@ import { session as sessionSchema } from "@repo/db/drizzle-schema-auth";
 import { contract } from "@repo/contract";
 import { implement, ORPCError, os as builder } from "@orpc/server";
 
-import type { Session } from "./auth/auth";
-import { auth } from "./auth/auth";
+import type { Session } from "./auth/auth.ts";
+import { auth } from "./auth/auth.ts";
+import { clientIpOf } from "./auth/client-ip.ts";
+import { env } from "./env.ts";
+import type { RateLimitRule } from "./rate-limit/rate-limit.ts";
+import { consumeRateLimit, rateLimitKeyOf } from "./rate-limit/rate-limit.ts";
 
 /**
  * Builds the per-request context. Callers supply headers rather than reading
@@ -31,7 +35,7 @@ export const createORPCContext = async (opts: {
       ? await auth.api.getSession({ headers: opts.headers })
       : opts.session;
 
-  return { db, session };
+  return { clientIp: clientIpOf(opts.headers, env), db, session };
 };
 
 export type ORPCContext = Awaited<ReturnType<typeof createORPCContext>>;
@@ -117,4 +121,27 @@ export const requireActiveOrganization = builder
     return await next({
       context: { organizationId: membership.organizationId },
     });
+  });
+
+/**
+ * Caps how often one client may call the procedure it is applied to, in better-auth's
+ * `rate_limit` table (shared by every serverless instance). Over the cap the call fails with
+ * TOO_MANY_REQUESTS, which the HTTP routes answer with 429.
+ */
+export const rateLimitByClientIp = (operation: string, rule: RateLimitRule) =>
+  base.middleware(async ({ context, next }) => {
+    const decision = await consumeRateLimit(
+      context.db,
+      rateLimitKeyOf(operation, context.clientIp),
+      rule,
+    );
+
+    if (!decision.allowed) {
+      throw new ORPCError("TOO_MANY_REQUESTS", {
+        data: { retryAfterSeconds: decision.retryAfterSeconds },
+        message: `Too many requests. Try again in ${decision.retryAfterSeconds}s.`,
+      });
+    }
+
+    return await next();
   });

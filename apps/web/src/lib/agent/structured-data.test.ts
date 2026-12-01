@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
+import type { Graph } from "schema-dts";
+
 import { aboutPage, docsPage } from "./site-pages";
 import {
   buildHomeGraph,
@@ -74,8 +76,13 @@ describe("buildOrganization", () => {
 
 describe("serializeJsonLd", () => {
   test("escapes < so a value cannot close the script tag", () => {
-    const serialized = serializeJsonLd({ name: "</script><script>alert(1)</script>" });
+    const graph = {
+      "@context": "https://schema.org",
+      "@graph": [{ "@type": "Thing", name: "</script><script>alert(1)</script>" }],
+    } satisfies Graph;
+
+    const serialized = serializeJsonLd(graph);
     assert.equal(serialized.includes("<"), false);
-    assert.deepEqual(JSON.parse(serialized), { name: "</script><script>alert(1)</script>" });
+    assert.deepEqual(JSON.parse(serialized), graph);
   });
 });

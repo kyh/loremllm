@@ -16,11 +16,7 @@ export const metadata: Metadata = {
 
 const MAIN_CLASS = "mx-auto w-full max-w-6xl flex-1 px-4 py-6";
 
-interface LayoutProps {
-  children: React.ReactNode;
-}
-
-const RequireSession = async (props: LayoutProps) => {
+const RequireSession = async (props: Pick<LayoutProps<"/">, "children">) => {
   const session = await getSession();
 
   if (!session) {
@@ -45,7 +41,7 @@ const Account = async () => {
   );
 };
 
-const Layout = (props: LayoutProps) => (
+const Layout = (props: LayoutProps<"/">) => (
   <div className="flex min-h-dvh flex-col">
     <header className="border-border/60 bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">

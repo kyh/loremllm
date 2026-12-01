@@ -1,9 +1,9 @@
 {
-  "extends": "@kyh/tsconfig/base.json",
+  "extends": "@kyh/tsconfig/dom.json",
   "compilerOptions": {
-    "checkJs": false,
-    "lib": ["ES2023", "ES2024.Promise", "dom", "dom.iterable"],
     "jsx": "preserve",
+    "lib": ["ES2023", "ES2024.Promise", "DOM", "DOM.Iterable"],
+    "types": ["node"],
     "allowImportingTsExtensions": true,
     "paths": {
       "@/.source/*": ["./.source/*"],
@@ -15,7 +15,11 @@
       "@loremllm/ai-sdk/internal": ["../../packages/ai-sdk/src/shared.ts"],
       "@loremllm/eve": ["../../packages/eve/src/index.ts"]
     },
-    "plugins": [{ "name": "next" }],
+    "plugins": [
+      {
+        "name": "next"
+      }
+    ],
     "module": "esnext"
   },
   "include": [".", ".next/types/**/*.ts"],

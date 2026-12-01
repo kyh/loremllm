@@ -1,5 +1,5 @@
 {
-  "$schema": "https://turborepo.org/schema.json",
+  "$schema": "https://turborepo.dev/schema.json",
   "agentGuidance": false,
   "ui": "tui",
   "tasks": {
@@ -14,21 +14,21 @@
       "cache": false,
       "persistent": true
     },
-    "db": {
-      "cache": false,
-      "persistent": true
-    },
     "studio": {
       "cache": false,
       "persistent": true
     },
+    "generate": {
+      "dependsOn": ["^topo"]
+    },
     "typecheck": {
-      "dependsOn": ["^topo", "^build"],
+      "dependsOn": ["^topo", "^build", "generate"],
       "outputs": [".cache/tsbuildinfo.json"]
     },
     "test": {
       "dependsOn": ["^build"],
-      "outputs": []
+      "passThroughEnv": ["TEST_TURSO_DATABASE_URL"],
+      "cache": false
     },
     "clean": {
       "cache": false
@@ -41,9 +41,9 @@
     "TURSO_DATABASE_URL",
     "TURSO_AUTH_TOKEN",
     "BETTER_AUTH_SECRET",
+    "BETTER_AUTH_URL",
     "AI_GATEWAY_API_KEY",
     "PORT",
-    "VERCEL_PROJECT_PRODUCTION_URL",
     "GITHUB_CLIENT_ID",
     "GITHUB_CLIENT_SECRET",
     "NEXT_PUBLIC_GITHUB_EMULATOR_URL",
@@ -56,6 +56,6 @@
     "VERCEL",
     "VERCEL_ENV",
     "VERCEL_URL",
-    "npm_lifecycle_event"
+    "VERCEL_PROJECT_PRODUCTION_URL"
   ]
 }

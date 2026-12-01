@@ -51,3 +51,21 @@ describe("dehydrate/hydrate", () => {
     assert.deepStrictEqual(revived.at, data.at);
   });
 });
+
+describe("createQueryClient", () => {
+  test("never retries a query on the server, where a retry holds the render", async () => {
+    let calls = 0;
+
+    const failing = createQueryClient().query({
+      queryFn: () => {
+        calls += 1;
+
+        throw new TypeError("fetch failed");
+      },
+      queryKey: ["failing"],
+    });
+
+    await assert.rejects(failing, TypeError);
+    assert.equal(calls, 1);
+  });
+});

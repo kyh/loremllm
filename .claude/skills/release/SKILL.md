@@ -1,12 +1,13 @@
 ---
 name: release
 description: Bump, build, publish, tag, and changelog the published `@loremllm/*` npm packages (`@loremllm/ai-sdk`, `@loremllm/eve`, deprecated `@loremllm/transport`). Skips packages with no changes since their last release. Args optional: package and bump type, e.g. "release ai-sdk minor", "release eve patch".
-allowed-tools: Bash(*), Read, Edit, Write
+disable-model-invocation: true
+allowed-tools: Bash(git *) Bash(npm *) Bash(pnpm *) Bash(turbo *) Read Edit Write
 ---
 
 # Release
 
-Cut a new npm version of one or more publishable packages. Replaces the old changesets flow (`publish:packages`).
+Cut a new npm version of one or more publishable packages.
 
 | Package               | Dir                  | Notes                                                         |
 | --------------------- | -------------------- | ------------------------------------------------------------- |
@@ -18,12 +19,12 @@ Below, `<pkg>` is the npm name and `<dir>` its directory. Run steps 1–7 once p
 
 ## Context
 
-- Repo root: `/Users/kyh/Documents/Projects/loremllm`
+- Run every command from the repository root.
 - Publishable packages: the table above (everything else — `@repo/contract`, `@repo/db`, `@repo/service`, `@repo/ui`, `@repo/web` — is private).
 - Public (`publishConfig.access: "public"`). Built by `tsc` to `dist/`. Tag scheme: `<pkg>@<version>`.
 - Change detection path: `<dir>`.
-- Current branch: !`git -C /Users/kyh/Documents/Projects/loremllm rev-parse --abbrev-ref HEAD`
-- Working tree: !`git -C /Users/kyh/Documents/Projects/loremllm status --short`
+- Current branch: !`git -C "${CLAUDE_PROJECT_DIR}" rev-parse --abbrev-ref HEAD`
+- Working tree: !`git -C "${CLAUDE_PROJECT_DIR}" status --short`
 
 ## Arguments
 

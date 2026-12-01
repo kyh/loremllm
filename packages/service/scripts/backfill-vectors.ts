@@ -1,11 +1,9 @@
-#!/usr/bin/env tsx
-
 import { setTimeout as sleep } from "node:timers/promises";
 import { eq } from "@repo/db";
 import { db } from "@repo/db/drizzle-client";
 import { mockInteraction } from "@repo/db/drizzle-schema";
 
-import { generateEmbedding } from "../src/interaction/embedding-service";
+import { generateEmbedding } from "../src/interaction/embedding-service.ts";
 
 const BATCH_SIZE = 10;
 const DELAY_MS = 500;

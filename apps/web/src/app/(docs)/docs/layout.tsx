@@ -1,11 +1,10 @@
-import type { ReactNode } from "react";
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 
 import { BrandMark } from "@/components/marketing/landing-sections";
 import { siteConfig } from "@/lib/site-config";
 import { source } from "@/lib/source";
 
-const Layout = ({ children }: { children: ReactNode }) => (
+const Layout = ({ children }: LayoutProps<"/docs">) => (
   <DocsLayout
     tree={source.getPageTree()}
     githubUrl={siteConfig.repository}

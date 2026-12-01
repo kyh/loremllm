@@ -1,7 +1,11 @@
+import type { Graph } from "schema-dts";
+
 import { serializeJsonLd } from "@/lib/agent/structured-data";
 
-import type { JsonLdNode } from "@/lib/agent/structured-data";
-
-export const JsonLd = ({ node }: { node: JsonLdNode }) => (
-  <script type="application/ld+json">{serializeJsonLd(node)}</script>
+export const JsonLd = ({ graph }: { graph: Graph }) => (
+  <script
+    type="application/ld+json"
+    // oxlint-disable-next-line react/no-danger -- Next's JSON-LD guide renders the script this way; serializeJsonLd escapes "<"
+    dangerouslySetInnerHTML={{ __html: serializeJsonLd(graph) }}
+  />
 );

@@ -26,7 +26,7 @@ const isCrossOrigin = (req: Request) => {
   return origin !== null && origin !== new URL(req.url).origin;
 };
 
-const handleRequest = async (req: NextRequest) => {
+export const POST = async (req: NextRequest) => {
   if (isCrossOrigin(req)) {
     return new Response("Cross-origin request blocked.", { status: 403 });
   }
@@ -38,5 +38,3 @@ const handleRequest = async (req: NextRequest) => {
 
   return response ?? new Response("Not found", { status: 404 });
 };
-
-export { handleRequest as GET, handleRequest as POST };

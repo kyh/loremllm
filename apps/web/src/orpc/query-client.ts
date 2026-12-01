@@ -1,10 +1,15 @@
 import { RPCSerializer } from "@orpc/client";
-import { defaultShouldDehydrateQuery, QueryClient } from "@tanstack/react-query";
+import { shouldRetryQuery } from "@repo/contract/client/query-retry";
+import {
+  defaultShouldDehydrateQuery,
+  environmentManager,
+  QueryClient,
+} from "@tanstack/react-query";
 
 const serializer = new RPCSerializer();
 
-export const createQueryClient = () => {
-  const queryClient = new QueryClient({
+export const createQueryClient = () =>
+  new QueryClient({
     defaultOptions: {
       dehydrate: {
         serializeData: (data) => serializer.serialize(data, { useFormDataForBlobFields: false }),
@@ -16,10 +21,9 @@ export const createQueryClient = () => {
         deserializeData: (data) => serializer.deserialize(data),
       },
       queries: {
+        retry: (failureCount, error) =>
+          !environmentManager.isServer() && shouldRetryQuery(failureCount, error),
         staleTime: 30 * 1000,
       },
     },
   });
-
-  return queryClient;
-};

@@ -1,0 +1,23 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "includeEntryExports": true,
+  "treatConfigHintsAsErrors": true,
+  "ignoreBinaries": ["ffmpeg"],
+  "workspaces": {
+    "apps/web": {
+      "ignoreDependencies": ["tailwindcss"]
+    },
+    "packages/ai-sdk": {
+      "includeEntryExports": false
+    },
+    "packages/eve": {
+      "includeEntryExports": false
+    },
+    "packages/transport": {
+      "includeEntryExports": false
+    },
+    "packages/ui": {
+      "includeEntryExports": false
+    }
+  }
+}

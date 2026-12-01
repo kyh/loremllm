@@ -8,14 +8,7 @@ import { siteConfig } from "@/lib/site-config";
 
 import type { ProsePage } from "@/lib/agent/site-pages";
 
-/**
- * The per-page Open Graph card `/api/og/<slug>` serves:
- * the site's ASCII wordmark (the same art as `@repo/ui/components/logo`), the
- * page's heading and description, in the dark theme's colours and Geist Mono.
- * The fonts are read from `geist` on disk (traced into the route).
- */
-
-export const proseOgImageSize = { height: 630, width: 1200 };
+const proseOgImageSize = { height: 630, width: 1200 };
 
 const WORDMARK = [
   "    __                              __    __    __  ___",

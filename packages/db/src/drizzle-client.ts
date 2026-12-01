@@ -1,7 +1,7 @@
-import { createClient } from "@libsql/client/web";
-import { drizzle } from "drizzle-orm/libsql/web";
+import { createClient } from "@libsql/client";
+import { drizzle } from "drizzle-orm/libsql";
 
-import { relations } from "./drizzle-relations";
+import { relations } from "./drizzle-relations.ts";
 
 const client = createClient({
   authToken: process.env.TURSO_AUTH_TOKEN,

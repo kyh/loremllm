@@ -15,19 +15,20 @@ const statusTitles = new Map([
   [500, "Internal Server Error"],
 ]);
 
-export interface Problem {
+interface Problem {
   type: string;
   title: string;
   status: number;
   detail: string;
 }
 
-export const buildProblem = (status: number, detail: string) => ({
-  detail,
-  status,
-  title: statusTitles.get(status) ?? "Error",
-  type: "about:blank",
-});
+const buildProblem = (status: number, detail: string) =>
+  ({
+    detail,
+    status,
+    title: statusTitles.get(status) ?? "Error",
+    type: "about:blank",
+  }) satisfies Problem;
 
 export const problemResponse = (status: number, detail: string, headers?: HeadersInit) => {
   const merged = new Headers(headers);
