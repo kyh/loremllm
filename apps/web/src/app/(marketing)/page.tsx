@@ -1,5 +1,5 @@
-import { JsonLd } from "@/components/json-ld";
-import { HomeOutline } from "@/components/marketing/home-outline";
+import { JsonLd } from "#/components/json-ld.tsx";
+import { HomeOutline } from "#/components/marketing/home-outline.tsx";
 import {
   AgentTests,
   Capabilities,
@@ -9,16 +9,16 @@ import {
   Packages,
   Scenarios,
   Steps,
-} from "@/components/marketing/landing-sections";
-import { MarketingShell } from "@/components/marketing/marketing-shell";
+} from "#/components/marketing/landing-sections.tsx";
+import { MarketingShell } from "#/components/marketing/marketing-shell.tsx";
 import {
   canonicalAlternates,
   homeOpenGraphVideos,
   pageOpenGraph,
   pageTwitter,
-} from "@/lib/agent/page-metadata";
-import { buildHomeGraph } from "@/lib/agent/structured-data";
-import { siteConfig } from "@/lib/site-config";
+} from "#/lib/agent/page-metadata.ts";
+import { buildHomeGraph } from "#/lib/agent/structured-data.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 import type { Metadata } from "next";
 

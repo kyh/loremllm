@@ -1,6 +1,6 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { siteSummary } from "./site-overview";
+import { siteSummary } from "./site-overview.ts";
 
 const problemSchema = {
   properties: {

@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { cn } from "cn";
 
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { FeatureCover } from "./feature-cover";
-import { coreFeatures, footerSections } from "./landing-data";
-import { BrandMark, buttonVariants, wrapperClass } from "./landing-sections";
-import { Smoke } from "./smoke";
+import { FeatureCover } from "./feature-cover.tsx";
+import { coreFeatures, footerSections } from "./landing-data.ts";
+import { BrandMark, buttonVariants, wrapperClass } from "./landing-sections.tsx";
+import { Smoke } from "./smoke.tsx";
 
 const coverMotifs = [
   ...coreFeatures.map((feature) => ({ motif: feature.motif, title: feature.title })),

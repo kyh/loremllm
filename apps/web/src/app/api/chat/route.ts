@@ -1,14 +1,14 @@
 import { COMMON_ERROR_STATUS_MAP, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
-import { problemResponse } from "@/lib/problem";
-import { siteConfig } from "@/lib/site-config";
+import { problemResponse } from "#/lib/problem.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { handleChatQuery } from "./chat-handler";
-import { handleLoremGeneration } from "./lorem-handler";
-import { handleMarkdownParsing } from "./markdown-handler";
-import { parseRequestPayload, PayloadError } from "./schema";
-import { extractUserQuery } from "./utils";
+import { handleChatQuery } from "./chat-handler.ts";
+import { handleLoremGeneration } from "./lorem-handler.ts";
+import { handleMarkdownParsing } from "./markdown-handler.ts";
+import { parseRequestPayload, PayloadError } from "./schema.ts";
+import { extractUserQuery } from "./utils.ts";
 
 const errorCode = z.string();
 

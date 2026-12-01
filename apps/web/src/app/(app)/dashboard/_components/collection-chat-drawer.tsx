@@ -19,7 +19,7 @@ import { MessageResponse } from "@repo/ui/components/ai-elements/message";
 import { getToolName, isToolUIPart } from "ai";
 import { z } from "zod";
 
-import { readProblemDetail } from "@/lib/problem";
+import { readProblemDetail } from "#/lib/problem.ts";
 
 const roleLabel = {
   assistant: "Assistant",

@@ -15,16 +15,11 @@ import {
 import { ChevronLeftIcon, ChevronRightIcon, PaperclipIcon, XIcon } from "lucide-react";
 import { Streamdown } from "streamdown";
 
-import { Button } from "@repo/ui/components/button";
-import { ButtonGroup, ButtonGroupText } from "@repo/ui/components/button-group";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@repo/ui/components/tooltip";
+import { Button } from "#/components/button.tsx";
+import { ButtonGroup, ButtonGroupText } from "#/components/button-group.tsx";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "#/components/tooltip.tsx";
 import { cn } from "cn";
-import { rendersContent } from "@repo/ui/lib/renders-content";
+import { rendersContent } from "#/lib/renders-content.ts";
 
 export type MessageProps = HTMLAttributes<HTMLDivElement> & {
   from: UIMessage["role"];

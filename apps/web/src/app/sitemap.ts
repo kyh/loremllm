@@ -1,6 +1,6 @@
-import { absoluteUrl } from "@/lib/agent/markdown";
-import { buildSitemapEntries } from "@/lib/agent/sitemap-entries";
-import { source } from "@/lib/source";
+import { absoluteUrl } from "#/lib/agent/markdown.ts";
+import { buildSitemapEntries } from "#/lib/agent/sitemap-entries.ts";
+import { source } from "#/lib/source.ts";
 
 import type { MetadataRoute } from "next";
 

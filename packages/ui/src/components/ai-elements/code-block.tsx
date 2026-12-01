@@ -6,9 +6,9 @@ import { createContext, Fragment, useContext, useEffect, useMemo, useState } fro
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { codeToTokens } from "shiki";
 
-import { Button } from "@repo/ui/components/button";
+import { Button } from "#/components/button.tsx";
 import { cn } from "cn";
-import { rendersContent } from "@repo/ui/lib/renders-content";
+import { rendersContent } from "#/lib/renders-content.ts";
 
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
   code: string;

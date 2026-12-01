@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { inlineMarksToMarkdown, parseInlineMarks } from "./inline-marks";
+import { inlineMarksToMarkdown, parseInlineMarks } from "./inline-marks.ts";
 
 describe("parseInlineMarks", () => {
   test("splits code, strong and links out of the surrounding text, in order", () => {

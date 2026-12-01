@@ -5,9 +5,9 @@ import {
   ChatRequestSchema,
   LoremRequestSchema,
   MarkdownRequestSchema,
-} from "@/app/api/chat/schema";
+} from "#/app/api/chat/schema.ts";
 
-import { buildOpenApiDocument } from "./openapi";
+import { buildOpenApiDocument } from "./openapi.ts";
 
 const documentedKeys = (schema: { properties: object }) =>
   Object.keys(schema.properties)

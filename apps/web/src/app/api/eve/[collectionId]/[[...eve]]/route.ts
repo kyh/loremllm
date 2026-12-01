@@ -11,7 +11,7 @@ const handleEveRequest = async (
   const handler = createStaticEveHandler({
     chunkDelayMs: 20,
     async *mockResponse({ messages }) {
-      const { caller } = await import("@/orpc/server");
+      const { caller } = await import("#/orpc/server.tsx");
 
       const lastUserMessage = messages.findLast((message) => message.role === "user");
 

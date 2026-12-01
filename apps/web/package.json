@@ -3,12 +3,15 @@
   "version": "0.1.2",
   "private": true,
   "type": "module",
+  "imports": {
+    "#/*": "./src/*"
+  },
   "scripts": {
     "build": "pnpm with-env next build",
     "clean": "git clean -xdf .cache .next .turbo node_modules",
     "dev": "pnpm with-env next dev",
     "start": "pnpm with-env next start",
-    "test": "TURSO_DATABASE_URL=http://db.invalid node --import tsx --test 'src/**/*.test.ts'",
+    "test": "TURSO_DATABASE_URL=http://db.invalid node --test 'src/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env --",
     "og:video": "node scripts/og-video.ts",

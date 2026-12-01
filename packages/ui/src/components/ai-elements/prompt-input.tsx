@@ -38,7 +38,7 @@ import {
 } from "lucide-react";
 import { nanoid } from "nanoid";
 
-import { Button } from "@repo/ui/components/button";
+import { Button } from "#/components/button.tsx";
 import {
   Command,
   CommandEmpty,
@@ -47,29 +47,29 @@ import {
   CommandItem,
   CommandList,
   CommandSeparator,
-} from "@repo/ui/components/command";
+} from "#/components/command.tsx";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from "@repo/ui/components/dropdown-menu";
-import { HoverCard, HoverCardContent, HoverCardTrigger } from "@repo/ui/components/hover-card";
+} from "#/components/dropdown-menu.tsx";
+import { HoverCard, HoverCardContent, HoverCardTrigger } from "#/components/hover-card.tsx";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupButton,
   InputGroupTextarea,
-} from "@repo/ui/components/input-group";
+} from "#/components/input-group.tsx";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from "@repo/ui/components/select";
+} from "#/components/select.tsx";
 import { cn } from "cn";
-import { countRenderedNodes } from "@repo/ui/lib/renders-content";
+import { countRenderedNodes } from "#/lib/renders-content.ts";
 
 export interface AttachmentsContext {
   files: (FileUIPart & { id: string })[];

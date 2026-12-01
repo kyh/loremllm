@@ -1,8 +1,8 @@
 "use client";
 
-import { Button } from "@repo/ui/components/button";
+import { Button } from "#/components/button.tsx";
 import { cn } from "cn";
-import { rendersContent } from "@repo/ui/lib/renders-content";
+import { rendersContent } from "#/lib/renders-content.ts";
 import { ArrowDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useCallback } from "react";

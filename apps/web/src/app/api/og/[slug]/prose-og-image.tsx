@@ -3,10 +3,10 @@ import path from "node:path";
 
 import { ImageResponse } from "next/og";
 
-import { absoluteUrl } from "@/lib/agent/markdown";
-import { siteConfig } from "@/lib/site-config";
+import { absoluteUrl } from "#/lib/agent/markdown.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import type { ProsePage } from "@/lib/agent/site-pages";
+import type { ProsePage } from "#/lib/agent/site-pages.ts";
 
 const proseOgImageSize = { height: 630, width: 1200 };
 

@@ -6,7 +6,7 @@ import {
 } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
-import { createStreamChunks, parseMarkdownIntoChunks } from "./utils";
+import { createStreamChunks, parseMarkdownIntoChunks } from "./utils.ts";
 
 /**
  * Handle streaming markdown parsing response

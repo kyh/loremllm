@@ -6,8 +6,8 @@ import {
   renderHomeMarkdown,
   renderNotFoundMarkdown,
   renderProsePageMarkdown,
-} from "./markdown";
-import { docsPage, privacyPage, termsPage } from "./site-pages";
+} from "./markdown.ts";
+import { docsPage, privacyPage, termsPage } from "./site-pages.ts";
 
 describe("renderHomeMarkdown", () => {
   const body = renderHomeMarkdown();

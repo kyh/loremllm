@@ -30,19 +30,10 @@ export default defineConfig({
       files: ["packages/ui/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
-    {
-      files: [
-        "scripts/**",
-        "apps/web/scripts/**",
-        "packages/{ai-sdk,contract,db,eve,service,transport}/**",
-      ],
-      rules: {
-        "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
-      },
-    },
   ],
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
+    "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     "typescript/no-floating-promises": [
       "error",

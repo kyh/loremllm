@@ -3,7 +3,7 @@ import type { JSONValue, LanguageModelV3StreamPart } from "@ai-sdk/provider";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
-import type { JsonBody } from "./schema";
+import type { JsonBody } from "./schema.ts";
 
 const inboundTextPart = z
   .object({ text: z.string(), type: z.literal("text") })

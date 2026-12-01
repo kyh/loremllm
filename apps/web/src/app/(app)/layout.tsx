@@ -5,8 +5,8 @@ import { redirect } from "next/navigation";
 import { Logo } from "@repo/ui/components/logo";
 import { Spinner } from "@repo/ui/components/spinner";
 
-import { getSession } from "@/lib/auth-server";
-import { SignOutButton } from "./_components/sign-out-button";
+import { getSession } from "#/lib/auth-server.ts";
+import { SignOutButton } from "./_components/sign-out-button.tsx";
 
 /** Signed-in app surfaces: never indexed. */
 export const metadata: Metadata = {

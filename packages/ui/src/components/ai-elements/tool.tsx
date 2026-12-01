@@ -1,11 +1,7 @@
 "use client";
 
-import { Badge } from "@repo/ui/components/badge";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible";
+import { Badge } from "#/components/badge.tsx";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "#/components/collapsible.tsx";
 import { cn } from "cn";
 import type { ToolUIPart } from "ai";
 import {
@@ -19,7 +15,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import { isValidElement } from "react";
 import { z } from "zod";
-import { CodeBlock } from "./code-block";
+import { CodeBlock } from "./code-block.tsx";
 
 export type ToolProps = ComponentProps<typeof Collapsible>;
 

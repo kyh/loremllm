@@ -1,22 +1,22 @@
 import { Fragment } from "react";
 
-import { JsonLd } from "@/components/json-ld";
-import { ProseLink } from "@/components/prose-link";
-import { parseInlineMarks } from "@/lib/agent/inline-marks";
+import { JsonLd } from "#/components/json-ld.tsx";
+import { ProseLink } from "#/components/prose-link.tsx";
+import { parseInlineMarks } from "#/lib/agent/inline-marks.ts";
 import {
   canonicalAlternates,
   pageOpenGraph,
   pageTwitter,
   prosePageImage,
-} from "@/lib/agent/page-metadata";
-import { headingId } from "@/lib/agent/site-pages";
-import { buildProsePageGraph } from "@/lib/agent/structured-data";
+} from "#/lib/agent/page-metadata.ts";
+import { headingId } from "#/lib/agent/site-pages.ts";
+import { buildProsePageGraph } from "#/lib/agent/structured-data.ts";
 
-import type { ProseBlock, ProseListItem, ProsePage } from "@/lib/agent/site-pages";
+import type { ProseBlock, ProseListItem, ProsePage } from "#/lib/agent/site-pages.ts";
 import type { Metadata } from "next";
 
-import { wrapperClass } from "./landing-sections";
-import { MarketingShell } from "./marketing-shell";
+import { wrapperClass } from "./landing-sections.tsx";
+import { MarketingShell } from "./marketing-shell.tsx";
 
 /**
  * Renders a `ProsePage` — the same definition the Markdown representation is

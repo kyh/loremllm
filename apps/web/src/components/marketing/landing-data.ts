@@ -1,5 +1,5 @@
-import { pageLinks } from "@/lib/agent/markdown";
-import { siteConfig } from "@/lib/site-config";
+import { pageLinks } from "#/lib/agent/markdown.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 export type CoverMotif = "stack" | "wave" | "branch" | "loop" | "grid" | "split";
 

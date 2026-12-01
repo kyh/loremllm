@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { PROBLEM_CONTENT_TYPE, problemResponse, readProblemDetail } from "./problem";
+import { PROBLEM_CONTENT_TYPE, problemResponse, readProblemDetail } from "./problem.ts";
 
 describe("problemResponse", () => {
   test("is an RFC 9457 document with the problem content type", async () => {

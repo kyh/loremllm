@@ -1,6 +1,6 @@
-import { ogImage, ogVideo, siteConfig } from "@/lib/site-config";
+import { ogImage, ogVideo, siteConfig } from "#/lib/site-config.ts";
 
-import type { ProsePage } from "./site-pages";
+import type { ProsePage } from "./site-pages.ts";
 
 import type { Metadata } from "next";
 

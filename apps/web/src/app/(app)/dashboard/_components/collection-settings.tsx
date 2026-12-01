@@ -19,8 +19,8 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
-import { orpc } from "@/orpc/react";
-import { CollectionChatDrawer } from "./collection-chat-drawer";
+import { orpc } from "#/orpc/browser.ts";
+import { CollectionChatDrawer } from "./collection-chat-drawer.tsx";
 
 type Collection = RouterOutputs["collection"]["byId"];
 
