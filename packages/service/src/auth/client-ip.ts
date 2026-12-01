@@ -1,3 +1,4 @@
+import { normalizeIP } from "@better-auth/core/utils/ip";
 import { ipAddress } from "@vercel/functions";
 
 import type { env } from "../env.ts";
@@ -18,7 +19,11 @@ export const clientIpOptionsOf = ({ VERCEL }: VercelEnv) => ({
 
 /**
  * The client address the app's own rate limits key on: Vercel's, read by `@vercel/functions`, and
- * none elsewhere, for the same reason as {@link clientIpOptionsOf}.
+ * none elsewhere, for the same reason as {@link clientIpOptionsOf}. Normalized as better-auth keys
+ * its own limits, so an IPv6 client counts per /64 rather than per address it can rotate through.
  */
-export const clientIpOf = (headers: Headers, { VERCEL }: VercelEnv) =>
-  VERCEL === undefined ? undefined : ipAddress(headers);
+export const clientIpOf = (headers: Headers, { VERCEL }: VercelEnv) => {
+  const ip = VERCEL === undefined ? undefined : ipAddress(headers);
+
+  return ip === undefined ? undefined : normalizeIP(ip);
+};

@@ -19,6 +19,7 @@
     "backfill:vectors": "pnpm with-env node scripts/backfill-vectors.ts"
   },
   "dependencies": {
+    "@better-auth/core": "catalog:",
     "@better-auth/drizzle-adapter": "catalog:",
     "@loremllm/eve": "workspace:^",
     "@orpc/server": "catalog:",

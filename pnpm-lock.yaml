@@ -186,6 +186,9 @@ catalogs:
     '@base-ui/react':
       specifier: ^1.8.0
       version: 1.8.0
+    '@better-auth/core':
+      specifier: ^1.7.7
+      version: 1.7.7
     '@better-auth/drizzle-adapter':
       specifier: ^1.7.7
       version: 1.7.7
@@ -511,6 +514,9 @@ importers:
 
   packages/service:
     dependencies:
+      '@better-auth/core':
+        specifier: 'catalog:'
+        version: 1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4)
       '@better-auth/drizzle-adapter':
         specifier: 'catalog:'
         version: 1.7.7(@better-auth/core@1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.7))(jose@6.2.12)(kysely@0.29.6)(nanostores@1.5.4))(@better-auth/utils@0.4.2)(drizzle-orm@1.0.0-rc.4(@libsql/client@0.18.0)(zod@4.6.7))

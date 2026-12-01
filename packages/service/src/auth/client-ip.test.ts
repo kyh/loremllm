@@ -41,6 +41,15 @@ describe("clientIpOf", () => {
     assert.equal(clientIpOf(headers, parseEnv({ VERCEL: "1" })), "192.0.2.4");
   });
 
+  test("on Vercel counts an IPv6 client per /64, as better-auth does", () => {
+    const vercel = parseEnv({ VERCEL: "1" });
+
+    assert.equal(
+      clientIpOf(new Headers({ "x-real-ip": "2001:db8:0:0:1::1" }), vercel),
+      clientIpOf(new Headers({ "x-real-ip": "2001:db8::ffff:2" }), vercel),
+    );
+  });
+
   test("off Vercel trusts no header a client can send", () => {
     assert.equal(clientIpOf(headers, parseEnv({})), undefined);
   });

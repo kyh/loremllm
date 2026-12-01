@@ -20,7 +20,7 @@ if (!isUnset && process.env.TURSO_DATABASE_URL !== testDatabaseUrl) {
 
 /**
  * `skip` for a suite that needs a real database: it runs only when TEST_TURSO_DATABASE_URL names a
- * disposable libSQL server with the schema pushed. CI must set it, so there an unset one throws.
+ * disposable libSQL database with the schema pushed. CI must set it, so there an unset one throws.
  */
 export const dbSuiteSkip = isUnset ? "TEST_TURSO_DATABASE_URL is unset" : false;
 
