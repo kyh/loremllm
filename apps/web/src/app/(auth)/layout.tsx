@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { StreamPreview } from "@/components/marketing/stream-preview";
-import { BrandMark } from "@/components/marketing/landing-sections";
-import { Smoke } from "@/components/marketing/smoke";
+import { StreamPreview } from "#/components/marketing/stream-preview.tsx";
+import { BrandMark } from "#/components/marketing/landing-sections.tsx";
+import { Smoke } from "#/components/marketing/smoke.tsx";
 
 export const metadata: Metadata = {
   description: "Sign in to or create a LoremLLM account.",

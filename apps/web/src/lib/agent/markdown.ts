@@ -1,15 +1,15 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import { inlineMarksToMarkdown } from "./inline-marks";
+import { inlineMarksToMarkdown } from "./inline-marks.ts";
 import {
   agentEndpoints,
   siteIntroParagraphs,
   siteSummary,
   siteUsageParagraphs,
   whenToUse,
-} from "./site-overview";
+} from "./site-overview.ts";
 
-import type { ProseBlock, ProseListItem, ProsePage } from "./site-pages";
+import type { ProseBlock, ProseListItem, ProsePage } from "./site-pages.ts";
 
 /** Off-site URLs, `mailto:` and in-page `#anchors` pass through; site paths gain the origin. */
 export const absoluteUrl = (path: string) =>

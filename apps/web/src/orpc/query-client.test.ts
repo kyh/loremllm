@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { createQueryClient } from "./query-client";
+import { createQueryClient } from "./query-client.ts";
 
 const transformers = () => {
   const { dehydrate, hydrate } = createQueryClient().getDefaultOptions();

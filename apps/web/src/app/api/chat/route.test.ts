@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { GET, OPTIONS, POST } from "./route";
+import { GET, OPTIONS, POST } from "./route.ts";
 
 const FOREIGN_ORIGIN = "https://evil.loremllm.com";
 

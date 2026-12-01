@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 
-import { rendersOutsideRouter } from "@/lib/agent/site-pages";
+import { rendersOutsideRouter } from "#/lib/agent/site-pages.ts";
 
 const isOffSite = (href: string) => href.startsWith("http") || href.startsWith("mailto:");
 

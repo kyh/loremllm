@@ -1,17 +1,13 @@
 "use client";
 
 import { useControllableState } from "@radix-ui/react-use-controllable-state";
-import {
-  Collapsible,
-  CollapsibleContent,
-  CollapsibleTrigger,
-} from "@repo/ui/components/collapsible";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "#/components/collapsible.tsx";
 import { cn } from "cn";
 import { BrainIcon, ChevronDownIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, memo, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Streamdown } from "streamdown";
-import { Shimmer } from "./shimmer";
+import { Shimmer } from "./shimmer.tsx";
 
 interface ReasoningContextValue {
   isStreaming: boolean;

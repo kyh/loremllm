@@ -6,13 +6,13 @@ import {
 } from "ai";
 import { MockLanguageModelV3 } from "ai/test";
 
-import { createStreamChunks, parseMarkdownIntoChunks } from "./utils";
+import { createStreamChunks, parseMarkdownIntoChunks } from "./utils.ts";
 
 /**
  * Handle chat functionality by querying a collection
  */
 export const handleChatQuery = async (userQuery: string, collectionId: string) => {
-  const { caller } = await import("@/orpc/server");
+  const { caller } = await import("#/orpc/server.tsx");
 
   const queryResult = await caller.interaction.query({
     limit: 1,

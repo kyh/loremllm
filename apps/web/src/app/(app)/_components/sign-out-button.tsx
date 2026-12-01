@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 
-import { authClient } from "@/lib/auth-client";
+import { authClient } from "#/lib/auth-client.ts";
 
 export const SignOutButton = () => {
   const router = useRouter();

@@ -1,7 +1,7 @@
-import { problemResponse } from "@/lib/problem";
-import { prosePages } from "@/lib/agent/site-pages";
+import { problemResponse } from "#/lib/problem.ts";
+import { prosePages } from "#/lib/agent/site-pages.ts";
 
-import { renderProseOgImage } from "./prose-og-image";
+import { renderProseOgImage } from "./prose-og-image.tsx";
 
 /**
  * `/api/og/<slug>`: each prose page's Open Graph card (`prosePageImage` in

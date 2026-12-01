@@ -8,8 +8,8 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 import { dehydrate, HydrationBoundary, noop } from "@tanstack/react-query";
 
 import type { QueryExecuteOptions, QueryKey } from "@tanstack/react-query";
-import { getSession } from "@/lib/auth-server";
-import { createQueryClient } from "./query-client";
+import { getSession } from "#/lib/auth-server.ts";
+import { createQueryClient } from "./query-client.ts";
 
 const createContext = cache(
   async () =>

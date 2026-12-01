@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { cn } from "cn";
 
-import { heroStream } from "./landing-data";
+import { heroStream } from "./landing-data.ts";
 
 const lastAt = heroStream.at(-1)?.at ?? 0;
 const loopMs = lastAt + 3000;

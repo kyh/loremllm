@@ -7,7 +7,7 @@ import {
 import { MockLanguageModelV3 } from "ai/test";
 import { loremIpsum } from "lorem-ipsum";
 
-import { createStreamChunks, parseMarkdownIntoChunks } from "./utils";
+import { createStreamChunks, parseMarkdownIntoChunks } from "./utils.ts";
 
 export interface LoremParams {
   count?: number;

@@ -2,9 +2,9 @@ import { notFound } from "next/navigation";
 import { createRelativeLink } from "fumadocs-ui/mdx";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
 
-import { canonicalAlternates, pageOpenGraph, pageTwitter } from "@/lib/agent/page-metadata";
-import { source } from "@/lib/source";
-import { getMDXComponents } from "@/mdx-components";
+import { canonicalAlternates, pageOpenGraph, pageTwitter } from "#/lib/agent/page-metadata.ts";
+import { source } from "#/lib/source.ts";
+import { getMDXComponents } from "#/mdx-components.tsx";
 
 import type { Metadata } from "next";
 

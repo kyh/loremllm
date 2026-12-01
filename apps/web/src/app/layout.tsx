@@ -1,14 +1,14 @@
 import type { Metadata, Viewport } from "next";
 import { GlobalAlertDialog } from "@repo/ui/components/alert-dialog";
-import { ThemeProvider } from "@/components/theme-provider";
+import { ThemeProvider } from "#/components/theme-provider.tsx";
 import { Toaster } from "@repo/ui/components/sonner";
 import { TooltipProvider } from "@repo/ui/components/tooltip";
 import { cn } from "cn";
 import { GeistMono } from "geist/font/mono";
 import localFont from "next/font/local";
 
-import { ogImage, siteConfig } from "@/lib/site-config";
-import { ORPCReactProvider } from "@/orpc/react";
+import { ogImage, siteConfig } from "#/lib/site-config.ts";
+import { ORPCReactProvider } from "#/orpc/react.tsx";
 
 import "./styles/globals.css";
 

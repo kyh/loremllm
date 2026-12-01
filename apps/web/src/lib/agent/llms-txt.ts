@@ -1,15 +1,15 @@
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import type { ProseListItem } from "./site-pages";
+import type { ProseListItem } from "./site-pages.ts";
 
-import { pageLinks, renderList, termsLink } from "./markdown";
+import { pageLinks, renderList, termsLink } from "./markdown.ts";
 import {
   agentEndpoints,
   siteIntroParagraphs,
   siteSummary,
   siteUsageParagraphs,
   whenToUse,
-} from "./site-overview";
+} from "./site-overview.ts";
 
 /**
  * `/llms.txt`, to the llmstxt.org format: an H1, a blockquote summary, then

@@ -28,11 +28,11 @@ import { cn } from "cn";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
-import { orpc } from "@/orpc/react";
-import { CollectionSettings } from "./collection-settings";
-import { EndpointCard } from "./endpoint-card";
-import { InteractionForm } from "./interaction-form";
-import { InteractionsTable } from "./interactions-table";
+import { orpc } from "#/orpc/browser.ts";
+import { CollectionSettings } from "./collection-settings.tsx";
+import { EndpointCard } from "./endpoint-card.tsx";
+import { InteractionForm } from "./interaction-form.tsx";
+import { InteractionsTable } from "./interactions-table.tsx";
 
 const emptyCollectionList: RouterOutputs["collection"]["list"] = [];
 

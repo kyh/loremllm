@@ -1,12 +1,12 @@
-import { ProseLink } from "@/components/prose-link";
+import { ProseLink } from "#/components/prose-link.tsx";
 import {
   agentEndpoints,
   siteIntroParagraphs,
   siteUsageParagraphs,
   whenToUse,
-} from "@/lib/agent/site-overview";
+} from "#/lib/agent/site-overview.ts";
 
-import type { ProseListItem } from "@/lib/agent/site-pages";
+import type { ProseListItem } from "#/lib/agent/site-pages.ts";
 
 const OutlineList = ({ items }: { items: ProseListItem[] }) => (
   <ul>

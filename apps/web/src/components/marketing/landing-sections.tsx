@@ -3,10 +3,10 @@ import Link from "next/link";
 import { PlusIcon } from "lucide-react";
 import { cn } from "cn";
 
-import { siteConfig } from "@/lib/site-config";
+import { siteConfig } from "#/lib/site-config.ts";
 
-import type { Feature } from "./landing-data";
-import { FeatureCover } from "./feature-cover";
+import type { Feature } from "./landing-data.ts";
+import { FeatureCover } from "./feature-cover.tsx";
 import {
   agentTestCode,
   capabilities,
@@ -15,9 +15,9 @@ import {
   questions,
   scenarioRows,
   steps,
-} from "./landing-data";
-import { Smoke } from "./smoke";
-import { StreamPreview } from "./stream-preview";
+} from "./landing-data.ts";
+import { Smoke } from "./smoke.tsx";
+import { StreamPreview } from "./stream-preview.tsx";
 
 export const wrapperClass = "mx-auto w-full max-w-340 px-4 lg:px-24 2xl:max-w-380";
 

@@ -1,5 +1,5 @@
-import { problemResponse } from "@/lib/problem";
-import { siteConfig } from "@/lib/site-config";
+import { problemResponse } from "#/lib/problem.ts";
+import { siteConfig } from "#/lib/site-config.ts";
 
 const notFound = (request: Request) =>
   problemResponse(

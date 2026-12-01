@@ -2,7 +2,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import { Slot } from "radix-ui";
 
-import { Separator } from "@repo/ui/components/separator";
+import { Separator } from "#/components/separator.tsx";
 import { cn } from "cn";
 
 const buttonGroupVariants = cva(

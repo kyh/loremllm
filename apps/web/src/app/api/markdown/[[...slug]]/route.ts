@@ -1,11 +1,11 @@
-import { MARKDOWN_CONTENT_TYPE } from "@/lib/agent/accept";
+import { MARKDOWN_CONTENT_TYPE } from "#/lib/agent/accept.ts";
 import {
   renderHomeMarkdown,
   renderNotFoundMarkdown,
   renderProsePageMarkdown,
-} from "@/lib/agent/markdown";
-import { findPageByPath } from "@/lib/agent/site-pages";
-import { getLLMText, source } from "@/lib/source";
+} from "#/lib/agent/markdown.ts";
+import { findPageByPath } from "#/lib/agent/site-pages.ts";
+import { getLLMText, source } from "#/lib/source.ts";
 
 const buildBody = async (segments: string[]) => {
   if (segments.length === 0) {

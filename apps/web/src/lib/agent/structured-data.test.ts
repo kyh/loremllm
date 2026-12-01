@@ -3,13 +3,13 @@ import { describe, test } from "node:test";
 
 import type { Graph } from "schema-dts";
 
-import { aboutPage, docsPage } from "./site-pages";
+import { aboutPage, docsPage } from "./site-pages.ts";
 import {
   buildHomeGraph,
   buildOrganization,
   buildProsePageGraph,
   serializeJsonLd,
-} from "./structured-data";
+} from "./structured-data.ts";
 
 describe("buildHomeGraph", () => {
   const graph = buildHomeGraph();

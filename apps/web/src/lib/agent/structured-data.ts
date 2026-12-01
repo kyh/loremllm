@@ -11,13 +11,13 @@ import type {
   WebSite,
 } from "schema-dts";
 
-import { ogVideo, siteConfig } from "@/lib/site-config";
+import { ogVideo, siteConfig } from "#/lib/site-config.ts";
 
-import { absoluteUrl } from "./markdown";
-import { prosePageImagePath } from "./page-metadata";
-import { siteSummary } from "./site-overview";
+import { absoluteUrl } from "./markdown.ts";
+import { prosePageImagePath } from "./page-metadata.ts";
+import { siteSummary } from "./site-overview.ts";
 
-import type { ProsePage } from "./site-pages";
+import type { ProsePage } from "./site-pages.ts";
 
 const ORGANIZATION_ID = `${siteConfig.url}/#organization`;
 const WEBSITE_ID = `${siteConfig.url}/#website`;

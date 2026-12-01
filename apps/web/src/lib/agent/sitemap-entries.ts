@@ -1,5 +1,5 @@
-import { absoluteUrl } from "./markdown";
-import { prosePages } from "./site-pages";
+import { absoluteUrl } from "./markdown.ts";
+import { prosePages } from "./site-pages.ts";
 
 import type { MetadataRoute } from "next";
 

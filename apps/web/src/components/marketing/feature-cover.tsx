@@ -1,6 +1,6 @@
 import { cn } from "cn";
 
-import type { CoverMotif } from "./landing-data";
+import type { CoverMotif } from "./landing-data.ts";
 
 const Motif = ({ motif }: { motif: CoverMotif }) => {
   switch (motif) {

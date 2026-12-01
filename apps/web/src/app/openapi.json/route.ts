@@ -1,4 +1,4 @@
-import { buildOpenApiDocument } from "@/lib/agent/openapi";
+import { buildOpenApiDocument } from "#/lib/agent/openapi.ts";
 
 export const GET = () =>
   Response.json(buildOpenApiDocument(), {

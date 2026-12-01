@@ -8,9 +8,9 @@ import {
   prosePages,
   rendersOutsideRouter,
   termsPage,
-} from "./site-pages";
+} from "./site-pages.ts";
 
-import type { ProseBlock, ProsePage } from "./site-pages";
+import type { ProseBlock, ProsePage } from "./site-pages.ts";
 
 const blockText = (block: ProseBlock) => {
   switch (block.kind) {

@@ -1,8 +1,8 @@
 import { DocsLayout } from "fumadocs-ui/layouts/docs";
 
-import { BrandMark } from "@/components/marketing/landing-sections";
-import { siteConfig } from "@/lib/site-config";
-import { source } from "@/lib/source";
+import { BrandMark } from "#/components/marketing/landing-sections.tsx";
+import { siteConfig } from "#/lib/site-config.ts";
+import { source } from "#/lib/source.ts";
 
 const Layout = ({ children }: LayoutProps<"/docs">) => (
   <DocsLayout

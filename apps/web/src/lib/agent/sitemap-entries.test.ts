@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 
-import { buildSitemapEntries } from "./sitemap-entries";
+import { buildSitemapEntries } from "./sitemap-entries.ts";
 
 describe("buildSitemapEntries", () => {
   const lastModified = new Date("2026-09-26T00:00:00Z");

@@ -1,6 +1,6 @@
-import { MARKDOWN_CONTENT_TYPE } from "@/lib/agent/accept";
-import { renderLlmsTxt } from "@/lib/agent/llms-txt";
-import { source } from "@/lib/source";
+import { MARKDOWN_CONTENT_TYPE } from "#/lib/agent/accept.ts";
+import { renderLlmsTxt } from "#/lib/agent/llms-txt.ts";
+import { source } from "#/lib/source.ts";
 
 export const GET = () =>
   new Response(
