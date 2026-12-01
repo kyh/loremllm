@@ -68,6 +68,7 @@ How this repo does it, and the public guide each choice follows. Each row is a c
 | CI runs with a read-only token (`permissions: contents: read`).                                                                                | `.github/workflows/ci.yml` | [Workflow syntax: permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions) |
 | Checkout does not persist credentials; no CI step pushes.                                                                                      | `.github/workflows/ci.yml` | [actions/checkout](https://github.com/actions/checkout)                                                                        |
 | Every action is pinned to a full commit SHA, with the release it names in a trailing comment. There is no Dependabot: pins are bumped by hand. | `.github/workflows/*.yml`  | [Secure use: third-party actions](https://docs.github.com/en/actions/reference/security/secure-use)                            |
+| `pnpm/setup` gets no `runtime` input: it installs the Node the lockfile pins for `devEngines.runtime`, so CI can't float to a newer patch.     | `.github/workflows/*.yml`  | [pnpm/setup](https://github.com/pnpm/setup)                                                                                    |
 
 ## Agent configuration
 

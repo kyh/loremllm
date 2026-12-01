@@ -25,7 +25,6 @@ jobs:
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
         with:
-          runtime: node@26
           cache: true
 
       # Typecheck, lint, format, knip and test are exactly `pnpm verify`, kept as
@@ -67,7 +66,6 @@ jobs:
 
       - uses: pnpm/setup@703c52620218391530e48b9e8870d5c0082e1b9b # v2.1.0
         with:
-          runtime: node@26
           cache: true
 
       # A local database file and a local-only secret, the same file bootstrap writes
