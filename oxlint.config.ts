@@ -31,7 +31,11 @@ export default defineConfig({
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase, noService] }] },
     },
     {
-      files: ["scripts/**", "packages/{ai-sdk,contract,db,eve,service,transport}/**"],
+      files: [
+        "scripts/**",
+        "apps/web/scripts/**",
+        "packages/{ai-sdk,contract,db,eve,service,transport}/**",
+      ],
       rules: {
         "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
       },

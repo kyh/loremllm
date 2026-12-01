@@ -11,7 +11,7 @@
     "test": "TURSO_DATABASE_URL=http://db.invalid node --import tsx --test 'src/**/*.test.ts'",
     "typecheck": "tsc --noEmit",
     "with-env": "dotenv -e ../../.env --",
-    "og:video": "tsx scripts/og-video.ts",
+    "og:video": "node scripts/og-video.ts",
     "postinstall": "fumadocs-mdx",
     "generate": "pnpm with-env next typegen"
   },
@@ -57,7 +57,6 @@
     "postcss": "^8.5.28",
     "schema-dts": "^2.1.0",
     "tailwindcss": "catalog:",
-    "tsx": "^4.23.15",
     "typescript": "catalog:"
   }
 }
