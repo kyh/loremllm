@@ -50,7 +50,7 @@ pnpm verify     # typecheck · lint · format · knip · test
 
 CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`.
 
-`pnpm test` runs Node's built-in test runner (`node --test`; through `tsx` in `apps/web` only) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `apps/web`'s `lib` helpers, `/api/orpc` Origin check, `/api/chat` CORS and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping, who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (`node --test`; through `tsx` for `apps/web`, whose tests import `@/` aliases and `.tsx`) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `apps/web`'s `lib` helpers, `/api/orpc` Origin check, `/api/chat` CORS and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping, who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
 The database suites run against a real libSQL database with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of it before each test, so it must never be the dev one. The service `test` script defaults it to `packages/db/local.test.db` and pushes the schema first, so a plain `pnpm test` runs them, locally and in CI. Run the files outside that script without the variable and they report skipped; with `CI` set they fail rather than skip.
 
@@ -133,7 +133,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **DB**: Drizzle ORM, Turso/libSQL
 - **AI**: Vercel AI SDK (ai package)
 - **Styling**: Tailwind CSS v4
-- **Testing**: node:test (`node --test`; `tsx` only in `apps/web`)
+- **Testing**: node:test (`node --test`; Node runs `.ts` natively, `tsx` only for `apps/web` tests)
 
 ## Structure
 
