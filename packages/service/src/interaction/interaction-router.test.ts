@@ -45,13 +45,14 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
     const globex = await createOwner("globex");
     await createCollection(acme.organization.id, { isPublic: false, publicId: "private-1" });
 
-    for (const context of [{ clientIp: undefined, db, session: null }, globex.context]) {
-      // oxlint-disable-next-line no-await-in-loop -- each caller is asserted on its own
-      await assert.rejects(
-        clientFor(context).interaction.query({ publicId: "private-1", query: "hi" }),
-        { code: "FORBIDDEN" },
-      );
-    }
+    await Promise.all(
+      [{ clientIp: undefined, db, session: null }, globex.context].map(async (context) => {
+        await assert.rejects(
+          clientFor(context).interaction.query({ publicId: "private-1", query: "hi" }),
+          { code: "FORBIDDEN" },
+        );
+      }),
+    );
   });
 
   test("lets a member of the owning organization through to the search", async (t) => {
