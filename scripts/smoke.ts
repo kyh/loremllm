@@ -170,6 +170,20 @@ const main = async () => {
     assertSecurityHeaders("/", response);
   });
 
+  await step("docs search finds a page (/api/search)", async () => {
+    const response = await fetch(url("/api/search?query=stream"), { signal: deadline() });
+
+    if (response.status !== 200) {
+      fail(`/api/search answered ${await describeResponse(response)}`);
+    }
+
+    const results = z.array(z.object({ url: z.string() })).parse(await response.json());
+
+    if (!results.some((result) => result.url.startsWith("/docs/"))) {
+      fail("/api/search?query=stream returned no docs page");
+    }
+  });
+
   await step(`signed in as ${EMAIL}`, signIn);
 
   await step("read the seeded Demo collection", async () => {

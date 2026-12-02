@@ -20,6 +20,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
+import { forgetDeletedCollection } from "./collection-cache.ts";
 import { CollectionChatDrawer } from "./collection-chat-drawer.tsx";
 
 type Collection = RouterOutputs["collection"]["byId"];
@@ -58,10 +59,10 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
     onError: (error) => {
       toast.error(error.message || "Failed to delete collection");
     },
-    onSuccess: () => {
-      invalidate();
-      toast.success("Collection deleted");
+    onSuccess: async (_data, { collectionId }) => {
       onDeleted();
+      toast.success("Collection deleted");
+      await forgetDeletedCollection(queryClient, collectionId);
     },
   });
 
