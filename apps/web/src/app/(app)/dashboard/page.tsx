@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { connection } from "next/server";
+import { Spinner } from "@repo/ui/components/spinner";
 
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
 import { MockDashboard } from "./_components/mock-dashboard.tsx";
 
-const Page = async () => {
+const PrefetchedDashboard = async () => {
   await connection();
   prefetch(orpc.collection.list.queryOptions());
 
@@ -13,5 +15,17 @@ const Page = async () => {
     </HydrateClient>
   );
 };
+
+const Page = () => (
+  <Suspense
+    fallback={
+      <div className="flex justify-center py-20">
+        <Spinner />
+      </div>
+    }
+  >
+    <PrefetchedDashboard />
+  </Suspense>
+);
 
 export default Page;
