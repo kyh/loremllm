@@ -3,26 +3,26 @@ packages:
   - packages/*
 
 catalog:
-  "@base-ui/react": ^1.8.0
+  "@base-ui/react": ^1.9.0
   "@kyh/tsconfig": ^1.4.0
-  "@orpc/client": 2.0.0-beta.45
-  "@orpc/contract": 2.0.0-beta.45
-  "@orpc/server": 2.0.0-beta.45
-  "@orpc/tanstack-query": 2.0.0-beta.45
-  "@tailwindcss/postcss": ^4.3.3
-  "@tanstack/react-form": ^1.33.5
-  "@tanstack/react-query": ^5.104.1
-  "@types/node": ^26.6.4
-  "@types/react": ^19.3.0
+  "@orpc/client": 2.0.0-beta.54
+  "@orpc/contract": 2.0.0-beta.54
+  "@orpc/server": 2.0.0-beta.54
+  "@orpc/tanstack-query": 2.0.0-beta.54
+  "@tailwindcss/postcss": ^4.3.5
+  "@tanstack/react-form": ^1.33.6
+  "@tanstack/react-query": ^5.108.4
+  "@types/node": ^26.6.11
+  "@types/react": ^19.3.3
   "@types/react-dom": ^19.3.0
-  "@better-auth/core": ^1.7.7
-  "@better-auth/drizzle-adapter": ^1.7.7
-  better-auth: ^1.7.7
-  cn: ^0.4.0
+  "@better-auth/core": ^1.7.29
+  "@better-auth/drizzle-adapter": ^1.7.29
+  better-auth: ^1.7.29
+  cn: ^0.5.2
   next: ^16.4.6
-  react: ^19.3.0
-  react-dom: ^19.3.0
-  tailwindcss: ^4.3.3
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  tailwindcss: ^4.3.5
   typescript: ^7.0.2
   zod: ^4.6.7
 
@@ -45,10 +45,10 @@ minimumReleaseAge: 1440
 minimumReleaseAgeExcludePrune: true
 minimumReleaseAgeExclude:
   - "@kyh/tsconfig@1.4.0"
-  - "@orpc/client@2.0.0-beta.45"
-  - "@orpc/contract@2.0.0-beta.45"
-  - "@orpc/json-schema@2.0.0-beta.45"
-  - "@orpc/openapi@2.0.0-beta.45"
-  - "@orpc/server@2.0.0-beta.45"
-  - "@orpc/shared@2.0.0-beta.45"
-  - "@orpc/tanstack-query@2.0.0-beta.45"
+  - "@orpc/client@2.0.0-beta.54"
+  - "@orpc/contract@2.0.0-beta.54"
+  - "@orpc/json-schema@2.0.0-beta.54"
+  - "@orpc/openapi@2.0.0-beta.54"
+  - "@orpc/server@2.0.0-beta.54"
+  - "@orpc/shared@2.0.0-beta.54"
+  - "@orpc/tanstack-query@2.0.0-beta.54"

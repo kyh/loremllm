@@ -22,12 +22,12 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
-    "drizzle-orm": "1.0.0-rc.4"
+    "drizzle-orm": "1.0.0-rc.6"
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
-    "drizzle-kit": "1.0.0-rc.4",
+    "drizzle-kit": "1.0.0-rc.6",
     "typescript": "catalog:"
   }
 }
