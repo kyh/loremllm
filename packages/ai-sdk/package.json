@@ -58,7 +58,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "ai": "^7.0.181",
+    "ai": "^7.0.187",
     "typescript": "catalog:"
   },
   "peerDependencies": {

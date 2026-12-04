@@ -1,4 +1,4 @@
-import { COMMON_ERROR_STATUS_MAP, ORPCError } from "@orpc/server";
+import { COMMON_ERROR_STATUSES, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { problemResponse } from "#/lib/problem.ts";
@@ -14,7 +14,7 @@ const errorCode = z.string();
 
 const jsonBody = z.json();
 
-const orpcErrorStatus: Record<string, number | undefined> = COMMON_ERROR_STATUS_MAP;
+const orpcErrorStatus: Record<string, number | undefined> = COMMON_ERROR_STATUSES;
 
 // WARNING: never echo Origin or allow credentials here: a "chat" request reads a private collection for its signed-in member.
 const CORS_HEADERS = {

@@ -126,7 +126,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 
 ## Stack
 
-- **Runtime**: Node 26.x, pnpm 12.23.0
+- **Runtime**: Node 26.x, pnpm 12.25.1
 - **Framework**: Next.js, React
 - **API**: oRPC, Zod
 - **Auth**: better-auth

@@ -63,14 +63,14 @@ const base = builder.$context<ORPCContext>();
  * for the handler. Pairs with `protectedBase` and `organizationBase`; apply it
  * as `os.<feature>.use(requireSession)`, so it runs before input validation.
  */
-export const requireSession = base.middleware(({ context, next }) => {
+export const requireSession = base.middleware(async ({ context, next }) => {
   const { session } = context;
 
   if (!session?.user) {
     throw new ORPCError("UNAUTHORIZED");
   }
 
-  return next({
+  return await next({
     context: {
       session: { ...session, user: session.user },
     },

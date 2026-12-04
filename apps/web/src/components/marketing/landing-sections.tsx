@@ -40,7 +40,7 @@ export const BrandMark = ({ className }: { className?: string }) => (
       width={28}
       height={28}
       className="rounded-md"
-      priority
+      loading="eager"
     />
     {siteConfig.name}
   </span>

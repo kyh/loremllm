@@ -26,7 +26,7 @@
     "@repo/contract": "workspace:^",
     "@repo/db": "workspace:^",
     "@vercel/functions": "^3.12.0",
-    "ai": "^7.0.181",
+    "ai": "^7.0.187",
     "better-auth": "catalog:",
     "zod": "catalog:"
   },
@@ -34,8 +34,8 @@
     "@kyh/tsconfig": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
-    "drizzle-orm": "1.0.0-rc.4",
-    "drizzle-seed": "1.0.0-rc.4",
+    "drizzle-orm": "1.0.0-rc.6",
+    "drizzle-seed": "1.0.0-rc.5",
     "typescript": "catalog:"
   }
 }
