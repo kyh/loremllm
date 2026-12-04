@@ -1,7 +1,6 @@
 "use client";
 
 import type { SubmitEvent } from "react";
-import { useState } from "react";
 import { alertDialog } from "@repo/ui/components/alert-dialog";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
@@ -19,9 +18,11 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
+import { useDraft } from "#/lib/draft.ts";
 import { orpc } from "#/orpc/browser.ts";
 import { forgetDeletedCollection } from "./collection-cache.ts";
 import { CollectionChatDrawer } from "./collection-chat-drawer.tsx";
+import { parseCollectionSettings, settingsDraftFromCollection } from "./collection-draft.ts";
 
 type Collection = RouterOutputs["collection"]["byId"];
 
@@ -33,11 +34,7 @@ interface CollectionSettingsProps {
 export const CollectionSettings = ({ collection, onDeleted }: CollectionSettingsProps) => {
   const queryClient = useQueryClient();
 
-  const [form, setForm] = useState({
-    description: collection.description ?? "",
-    minSimilarityPercent: String(Math.round(collection.minSimilarity * 100)),
-    name: collection.name ?? "",
-  });
+  const { draft, field } = useDraft(settingsDraftFromCollection(collection));
 
   const invalidate = () => {
     void queryClient.invalidateQueries({ queryKey: orpc.collection.key() });
@@ -51,6 +48,17 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
     onSuccess: () => {
       invalidate();
       toast.success("Collection updated");
+    },
+  });
+
+  const updateVisibility = useMutation({
+    ...orpc.collection.update.mutationOptions(),
+    onError: (error) => {
+      toast.error(error.message || "Failed to change visibility");
+    },
+    onSuccess: (_data, { isPublic }) => {
+      invalidate();
+      toast.success(isPublic === true ? "Collection is now public" : "Collection is now private");
     },
   });
 
@@ -69,36 +77,19 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
   const handleUpdate = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const name = form.name.trim();
+    const settings = parseCollectionSettings(draft);
 
-    if (!name.length) {
-      toast.error("Collection name is required");
-
-      return;
-    }
-
-    const minSimilarityPercent = Number(form.minSimilarityPercent);
-
-    if (
-      !Number.isFinite(minSimilarityPercent) ||
-      minSimilarityPercent < 0 ||
-      minSimilarityPercent > 100
-    ) {
-      toast.error("Match threshold must be between 0 and 100");
+    if (!settings.ok) {
+      toast.error(settings.error);
 
       return;
     }
 
-    updateCollection.mutate({
-      collectionId: collection.id,
-      description: form.description.trim(),
-      minSimilarity: minSimilarityPercent / 100,
-      name,
-    });
+    updateCollection.mutate({ ...settings.value, collectionId: collection.id });
   };
 
   const handleToggleVisibility = () => {
-    updateCollection.mutate({
+    updateVisibility.mutate({
       collectionId: collection.id,
       isPublic: !collection.isPublic,
     });
@@ -158,10 +149,7 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
             <Input
               id="collection-name"
               placeholder="My new collection"
-              value={form.name}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, name: event.target.value }));
-              }}
+              {...field("name")}
               required
             />
           </div>
@@ -173,10 +161,7 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
               min={0}
               max={100}
               step={1}
-              value={form.minSimilarityPercent}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, minSimilarityPercent: event.target.value }));
-              }}
+              {...field("minSimilarityPercent")}
             />
             <p className="text-muted-foreground text-xs">
               Queries below this similarity return a 404 instead of the best match. 0 disables.
@@ -187,10 +172,7 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
             <Textarea
               id="collection-description"
               placeholder="A brief description of what this collection does."
-              value={form.description}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, description: event.target.value }));
-              }}
+              {...field("description")}
               rows={3}
             />
           </div>
@@ -216,7 +198,7 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
             variant="outline"
             size="sm"
             onClick={handleToggleVisibility}
-            loading={updateCollection.isPending}
+            loading={updateVisibility.isPending}
           >
             {collection.isPublic ? "Make private" : "Make public"}
           </Button>

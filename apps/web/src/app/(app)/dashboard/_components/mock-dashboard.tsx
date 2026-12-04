@@ -28,7 +28,9 @@ import { cn } from "cn";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
+import { useDraft } from "#/lib/draft.ts";
 import { orpc } from "#/orpc/browser.ts";
+import { emptyCollectionDraft, parseNewCollection } from "./collection-draft.ts";
 import { CollectionSettings } from "./collection-settings.tsx";
 import { EndpointCard } from "./endpoint-card.tsx";
 import { InteractionForm } from "./interaction-form.tsx";
@@ -42,7 +44,7 @@ interface CreateCollectionFormProps {
 
 const CreateCollectionForm = ({ onCreated }: CreateCollectionFormProps) => {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState({ description: "", name: "" });
+  const { draft, field, reset } = useDraft(emptyCollectionDraft);
 
   const createCollection = useMutation({
     ...orpc.collection.create.mutationOptions(),
@@ -51,7 +53,7 @@ const CreateCollectionForm = ({ onCreated }: CreateCollectionFormProps) => {
     },
     onSuccess: (data) => {
       void queryClient.invalidateQueries({ queryKey: orpc.collection.list.key() });
-      setForm({ description: "", name: "" });
+      reset();
       toast.success("Collection created");
       onCreated(data.id);
     },
@@ -59,18 +61,15 @@ const CreateCollectionForm = ({ onCreated }: CreateCollectionFormProps) => {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const name = form.name.trim();
+    const collection = parseNewCollection(draft);
 
-    if (!name.length) {
-      toast.error("Collection name is required");
+    if (!collection.ok) {
+      toast.error(collection.error);
 
       return;
     }
 
-    createCollection.mutate({
-      description: form.description.trim() || undefined,
-      name,
-    });
+    createCollection.mutate(collection.value);
   };
 
   return (
@@ -80,10 +79,7 @@ const CreateCollectionForm = ({ onCreated }: CreateCollectionFormProps) => {
         <Input
           id="new-collection-name"
           placeholder="My new collection"
-          value={form.name}
-          onChange={(event) => {
-            setForm((state) => ({ ...state, name: event.target.value }));
-          }}
+          {...field("name")}
           required
         />
       </div>
@@ -92,10 +88,7 @@ const CreateCollectionForm = ({ onCreated }: CreateCollectionFormProps) => {
         <Textarea
           id="new-collection-description"
           placeholder="A brief description of what this collection does."
-          value={form.description}
-          onChange={(event) => {
-            setForm((state) => ({ ...state, description: event.target.value }));
-          }}
+          {...field("description")}
           rows={3}
         />
       </div>

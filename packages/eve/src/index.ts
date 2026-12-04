@@ -403,13 +403,16 @@ const toolNameForPart = (part: ToolLikePart) => {
   return "tool";
 };
 
+interface OpenStep {
+  hasText: boolean;
+  hasTools: boolean;
+}
+
 interface TurnBuilder {
   events: EveStreamEvent[];
   nextSequence: number;
   stepIndex: number;
-  stepOpen: boolean;
-  stepHasText: boolean;
-  stepHasTools: boolean;
+  step: OpenStep | null;
   turnId: string;
 }
 
@@ -424,35 +427,15 @@ const takeSequence = (counter: { nextSequence: number }) => {
   return nextSequence;
 };
 
-const openStep = (builder: TurnBuilder, at: string) => {
-  if (builder.stepOpen) {
-    return;
-  }
-
-  stamp(
-    builder,
-    {
-      data: {
-        sequence: takeSequence(builder),
-        stepIndex: builder.stepIndex,
-        turnId: builder.turnId,
-      },
-      type: "step.started",
-    },
-    at,
-  );
-  builder.stepOpen = true;
-  builder.stepHasText = false;
-  builder.stepHasTools = false;
-};
-
 const closeStep = (builder: TurnBuilder, at: string) => {
-  if (!builder.stepOpen) {
+  const { step } = builder;
+
+  if (step === null) {
     return;
   }
 
   const finishReason: AssistantStepFinishReason =
-    !builder.stepHasText && builder.stepHasTools ? "tool-calls" : "stop";
+    !step.hasText && step.hasTools ? "tool-calls" : "stop";
 
   stamp(
     builder,
@@ -467,14 +450,36 @@ const closeStep = (builder: TurnBuilder, at: string) => {
     },
     at,
   );
-  builder.stepOpen = false;
+  builder.step = null;
   builder.stepIndex += 1;
 };
 
-const breakStepIf = (builder: TurnBuilder, condition: boolean, at: string) => {
-  if (condition && builder.stepOpen) {
-    closeStep(builder, at);
+const stepForContent = (builder: TurnBuilder, at: () => string) => {
+  if (builder.step?.hasText === true) {
+    closeStep(builder, at());
   }
+
+  if (builder.step !== null) {
+    return builder.step;
+  }
+
+  stamp(
+    builder,
+    {
+      data: {
+        sequence: takeSequence(builder),
+        stepIndex: builder.stepIndex,
+        turnId: builder.turnId,
+      },
+      type: "step.started",
+    },
+    at(),
+  );
+
+  const step: OpenStep = { hasText: false, hasTools: false };
+  builder.step = step;
+
+  return step;
 };
 
 const stampToolPart = (builder: TurnBuilder, part: TurnPart, at: () => string) => {
@@ -484,8 +489,7 @@ const stampToolPart = (builder: TurnBuilder, part: TurnPart, at: () => string) =
     return;
   }
 
-  breakStepIf(builder, builder.stepHasText, at());
-  openStep(builder, at());
+  const step = stepForContent(builder, at);
   const toolName = toolNameForPart(toolPart);
   const parsedInput = jsonObject.safeParse(toolPart.input);
   const toolInput = parsedInput.success ? parsedInput.data : {};
@@ -502,7 +506,7 @@ const stampToolPart = (builder: TurnBuilder, part: TurnPart, at: () => string) =
     },
     at(),
   );
-  builder.stepHasTools = true;
+  step.hasTools = true;
 
   if (toolPart.state === "output-available") {
     stamp(
@@ -568,10 +572,8 @@ const createTurnEvents = (input: {
   const builder: TurnBuilder = {
     events: [],
     nextSequence: input.startSequence,
-    stepHasText: false,
-    stepHasTools: false,
+    step: null,
     stepIndex: 0,
-    stepOpen: false,
     turnId: input.turnId,
   };
 
@@ -600,8 +602,7 @@ const createTurnEvents = (input: {
     switch (part.type) {
       case "text": {
         const textPart = part;
-        breakStepIf(builder, builder.stepHasText, at());
-        openStep(builder, at());
+        const step = stepForContent(builder, at);
         let soFar = "";
 
         for (const segment of segmentText(textPart.text, input.autoChunkText)) {
@@ -636,14 +637,13 @@ const createTurnEvents = (input: {
           },
           at(),
         );
-        builder.stepHasText = true;
+        step.hasText = true;
         break;
       }
 
       case "reasoning": {
         const reasoningPart = part;
-        breakStepIf(builder, builder.stepHasText, at());
-        openStep(builder, at());
+        stepForContent(builder, at);
         let soFar = "";
 
         for (const segment of segmentText(reasoningPart.text, input.autoChunkReasoning)) {

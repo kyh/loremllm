@@ -1,7 +1,7 @@
 "use client";
 
 import type { SubmitEvent } from "react";
-import { useState } from "react";
+import { useReducer } from "react";
 import { alertDialog } from "@repo/ui/components/alert-dialog";
 import { Button } from "@repo/ui/components/button";
 import {
@@ -37,6 +37,12 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
+import { bindDraftField } from "#/lib/draft.ts";
+import {
+  draftFromInteraction,
+  editDialogReducer,
+  parseInteractionDraft,
+} from "./interaction-draft.ts";
 
 type Interaction = RouterOutputs["collection"]["byId"]["interactions"][number];
 
@@ -44,24 +50,15 @@ interface InteractionsTableProps {
   interactions: Interaction[];
 }
 
-interface EditFormState {
-  title: string;
-  description: string;
-  input: string;
-  output: string;
-}
-
-const toFormState = (interaction: Interaction) => ({
-  description: interaction.description ?? "",
-  input: interaction.input,
-  output: interaction.output,
-  title: interaction.title,
-});
-
 const EditInteractionDialog = ({ interaction }: { interaction: Interaction }) => {
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
-  const [form, setForm] = useState<EditFormState>(() => toFormState(interaction));
+
+  const [dialog, dispatch] = useReducer(editDialogReducer, interaction, (initial) => ({
+    draft: draftFromInteraction(initial),
+    open: false,
+  }));
+
+  const field = bindDraftField(dialog.draft, dispatch);
 
   const updateInteraction = useMutation({
     ...orpc.interaction.update.mutationOptions(),
@@ -71,42 +68,32 @@ const EditInteractionDialog = ({ interaction }: { interaction: Interaction }) =>
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.collection.key() });
       toast.success("Mock interaction updated");
-      setOpen(false);
+      dispatch({ type: "close" });
     },
   });
 
   const handleOpenChange = (nextOpen: boolean) => {
-    if (nextOpen) {
-      setForm(toFormState(interaction));
-    }
-
-    setOpen(nextOpen);
+    dispatch(
+      nextOpen ? { draft: draftFromInteraction(interaction), type: "open" } : { type: "close" },
+    );
   };
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const title = form.title.trim();
-    const input = form.input.trim();
-    const output = form.output.trim();
+    const draft = parseInteractionDraft(dialog.draft);
 
-    if (!title.length || !input.length || !output.length) {
-      toast.error("Title, input, and output are required");
+    if (!draft.ok) {
+      toast.error(draft.error);
 
       return;
     }
 
-    updateInteraction.mutate({
-      description: form.description.trim(),
-      input,
-      interactionId: interaction.id,
-      output,
-      title,
-    });
+    updateInteraction.mutate({ ...draft.value, interactionId: interaction.id });
   };
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={dialog.open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={<Button variant="ghost" size="sm" />}>Edit</DialogTrigger>
       <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
@@ -118,49 +105,23 @@ const EditInteractionDialog = ({ interaction }: { interaction: Interaction }) =>
         <form onSubmit={handleSubmit} className="grid gap-3">
           <div className="grid gap-1.5">
             <Label htmlFor={`edit-title-${interaction.id}`}>Title</Label>
-            <Input
-              id={`edit-title-${interaction.id}`}
-              value={form.title}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, title: event.target.value }));
-              }}
-              required
-            />
+            <Input id={`edit-title-${interaction.id}`} {...field("title")} required />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`edit-description-${interaction.id}`}>Description (optional)</Label>
             <Textarea
               id={`edit-description-${interaction.id}`}
-              value={form.description}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, description: event.target.value }));
-              }}
+              {...field("description")}
               rows={2}
             />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`edit-input-${interaction.id}`}>Input (User Query)</Label>
-            <Textarea
-              id={`edit-input-${interaction.id}`}
-              value={form.input}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, input: event.target.value }));
-              }}
-              rows={3}
-              required
-            />
+            <Textarea id={`edit-input-${interaction.id}`} {...field("input")} rows={3} required />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`edit-output-${interaction.id}`}>Output (Response)</Label>
-            <Textarea
-              id={`edit-output-${interaction.id}`}
-              value={form.output}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, output: event.target.value }));
-              }}
-              rows={6}
-              required
-            />
+            <Textarea id={`edit-output-${interaction.id}`} {...field("output")} rows={6} required />
           </div>
           <DialogFooter>
             <Button type="submit" loading={updateInteraction.isPending}>
