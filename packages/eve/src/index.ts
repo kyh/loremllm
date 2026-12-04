@@ -559,16 +559,15 @@ const unsupportedEvePart = (type: string) =>
     `StaticEveHandler does not support streaming parts of type "${type}" over the eve protocol.`,
   );
 
-const createTurnEvents = (input: {
-  parts: TurnPart[];
+interface TurnStart {
   turnId: string;
   isFirstTurn: boolean;
   startSequence: number;
   userMessage: ParsedUserMessage;
-  autoChunkText: boolean | RegExp;
-  autoChunkReasoning: boolean | RegExp;
   at: () => string;
-}) => {
+}
+
+const startTurn = (input: TurnStart) => {
   const builder: TurnBuilder = {
     events: [],
     nextSequence: input.startSequence,
@@ -597,6 +596,19 @@ const createTurnEvents = (input: {
     },
     at(),
   );
+
+  return builder;
+};
+
+const createTurnEvents = (
+  input: TurnStart & {
+    parts: TurnPart[];
+    autoChunkText: boolean | RegExp;
+    autoChunkReasoning: boolean | RegExp;
+  },
+) => {
+  const builder = startTurn(input);
+  const { at, turnId } = input;
 
   for (const part of input.parts) {
     switch (part.type) {
@@ -721,49 +733,29 @@ const createTurnEvents = (input: {
   return { events: builder.events, nextSequence: builder.nextSequence };
 };
 
-const createFailureEvents = (input: {
-  error: unknown;
-  turnId: string;
-  sessionId: string;
-  isFirstTurn: boolean;
-  startSequence: number;
-  userMessage: ParsedUserMessage;
-  at: () => string;
-}) => {
+const createFailureEvents = (input: TurnStart & { error: unknown; sessionId: string }) => {
   const message = input.error instanceof Error ? input.error.message : "The mock response failed.";
-  const events: EveStreamEvent[] = [];
-  const counter = { nextSequence: input.startSequence };
-  const push = (event: EveStreamEvent) => events.push({ ...event, meta: { at: input.at() } });
+  const builder = startTurn(input);
+  const { at, turnId } = input;
 
-  if (input.isFirstTurn) {
-    push({ data: {}, type: "session.started" });
-  }
-
-  push({ data: { sequence: takeSequence(counter), turnId: input.turnId }, type: "turn.started" });
-  push({
-    data: {
-      message: input.userMessage.text,
-      parts: input.userMessage.receivedParts,
-      sequence: takeSequence(counter),
-      turnId: input.turnId,
+  stamp(
+    builder,
+    {
+      data: { code: "MOCK_RESPONSE_FAILED", message, sequence: takeSequence(builder), turnId },
+      type: "turn.failed",
     },
-    type: "message.received",
-  });
-  push({
-    data: {
-      code: "MOCK_RESPONSE_FAILED",
-      message,
-      sequence: takeSequence(counter),
-      turnId: input.turnId,
+    at(),
+  );
+  stamp(
+    builder,
+    {
+      data: { code: "MOCK_RESPONSE_FAILED", message, sessionId: input.sessionId },
+      type: "session.failed",
     },
-    type: "turn.failed",
-  });
-  push({
-    data: { code: "MOCK_RESPONSE_FAILED", message, sessionId: input.sessionId },
-    type: "session.failed",
-  });
+    at(),
+  );
 
-  return { events, nextSequence: counter.nextSequence };
+  return { events: builder.events, nextSequence: builder.nextSequence };
 };
 
 const generateId = (prefix: string) =>

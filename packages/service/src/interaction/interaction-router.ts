@@ -1,7 +1,8 @@
 import { eq, sql } from "@repo/db";
-import { mockCollection, mockInteraction } from "@repo/db/drizzle-schema";
+import { mockInteraction } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
+import { findOwnedCollection, findOwnedInteraction, touchCollection } from "../collection/owned.ts";
 import { os, rateLimitByClientIp, requireActiveOrganization, requireSession } from "../orpc.ts";
 import { generateEmbedding } from "./embedding-service.ts";
 import { findSimilarInteractions } from "./interaction-search.ts";
@@ -49,15 +50,7 @@ const rateLimitedQuery = os.interaction.query.use(
 
 export const interactionRouter = {
   create: scoped.create.handler(async ({ context, input }) => {
-    const collection = await context.db.query.mockCollection.findFirst({
-      where: { id: input.collectionId, organizationId: context.organizationId },
-    });
-
-    if (!collection) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Collection not found",
-      });
-    }
+    const collection = await findOwnedCollection(context, input.collectionId);
 
     const embedding = await embedOrThrow(
       buildEmbeddingText({
@@ -90,28 +83,14 @@ export const interactionRouter = {
         });
       }
 
-      await tx
-        .update(mockCollection)
-        .set({ updatedAt: now })
-        .where(eq(mockCollection.id, collection.id));
+      await touchCollection(tx, collection.id, now);
 
       return interaction;
     });
   }),
 
   delete: scoped.delete.handler(async ({ context, input }) => {
-    const interaction = await context.db.query.mockInteraction.findFirst({
-      where: { id: input.interactionId },
-      with: {
-        collection: true,
-      },
-    });
-
-    if (!interaction || interaction.collection?.organizationId !== context.organizationId) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Interaction not found",
-      });
-    }
+    const { interaction } = await findOwnedInteraction(context, input.interactionId);
 
     await context.db.delete(mockInteraction).where(eq(mockInteraction.id, interaction.id));
 
@@ -196,20 +175,7 @@ export const interactionRouter = {
   }),
 
   update: scoped.update.handler(async ({ context, input }) => {
-    const interaction = await context.db.query.mockInteraction.findFirst({
-      where: { id: input.interactionId },
-      with: {
-        collection: true,
-      },
-    });
-
-    const collection = interaction?.collection;
-
-    if (!interaction || !collection || collection.organizationId !== context.organizationId) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Interaction not found",
-      });
-    }
+    const { collection, interaction } = await findOwnedInteraction(context, input.interactionId);
 
     const title = input.title ?? interaction.title;
 
@@ -258,10 +224,7 @@ export const interactionRouter = {
         });
       }
 
-      await tx
-        .update(mockCollection)
-        .set({ updatedAt: now })
-        .where(eq(mockCollection.id, collection.id));
+      await touchCollection(tx, collection.id, now);
 
       return updatedInteraction;
     });
