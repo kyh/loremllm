@@ -2,6 +2,8 @@ import { createStaticEveHandler } from "@loremllm/eve";
 
 import { createEveSessionStore } from "@repo/service/eve/eve-session-store";
 
+import { findBestMatch } from "#/lib/best-match.ts";
+
 const handleEveRequest = async (
   request: Request,
   context: RouteContext<"/api/eve/[collectionId]/[[...eve]]">,
@@ -11,8 +13,6 @@ const handleEveRequest = async (
   const handler = createStaticEveHandler({
     chunkDelayMs: 20,
     async *mockResponse({ messages }) {
-      const { caller } = await import("#/orpc/server.tsx");
-
       const lastUserMessage = messages.findLast((message) => message.role === "user");
 
       const query =
@@ -21,17 +21,7 @@ const handleEveRequest = async (
           .map((part) => part.text)
           .join("\n") ?? "";
 
-      const queryResult = await caller.interaction.query({
-        limit: 1,
-        publicId: collectionId,
-        query,
-      });
-
-      const [bestMatch] = queryResult.matches;
-
-      if (!bestMatch) {
-        throw new Error("No matching response found");
-      }
+      const bestMatch = await findBestMatch(collectionId, query);
 
       yield { text: bestMatch.output, type: "text" };
     },

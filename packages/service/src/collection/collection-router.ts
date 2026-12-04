@@ -4,6 +4,7 @@ import { mockCollection } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
 import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { collectionFields, findOwnedCollection } from "./owned.ts";
 
 const scoped = os.collection.use(requireSession).use(requireActiveOrganization);
 
@@ -27,9 +28,7 @@ export const collectionRouter = {
     }
 
     return {
-      createdAt: collection.createdAt,
-      description: collection.description,
-      id: collection.id,
+      ...collectionFields(collection),
       interactions: collection.interactions.map((interaction) => ({
         createdAt: interaction.createdAt,
         description: interaction.description,
@@ -40,12 +39,6 @@ export const collectionRouter = {
         title: interaction.title,
         updatedAt: interaction.updatedAt,
       })),
-      isPublic: collection.isPublic,
-      metadata: collection.metadata,
-      minSimilarity: collection.minSimilarity,
-      name: collection.name,
-      publicId: collection.publicId,
-      updatedAt: collection.updatedAt,
     };
   }),
 
@@ -69,30 +62,11 @@ export const collectionRouter = {
       });
     }
 
-    return {
-      createdAt: collection.createdAt,
-      description: collection.description,
-      id: collection.id,
-      interactionCount: 0,
-      isPublic: collection.isPublic,
-      metadata: collection.metadata,
-      minSimilarity: collection.minSimilarity,
-      name: collection.name,
-      publicId: collection.publicId,
-      updatedAt: collection.updatedAt,
-    };
+    return { ...collectionFields(collection), interactionCount: 0 };
   }),
 
   delete: scoped.delete.handler(async ({ context, input }) => {
-    const collection = await context.db.query.mockCollection.findFirst({
-      where: { id: input.collectionId, organizationId: context.organizationId },
-    });
-
-    if (!collection) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Collection not found",
-      });
-    }
+    const collection = await findOwnedCollection(context, input.collectionId);
 
     await context.db.delete(mockCollection).where(eq(mockCollection.id, collection.id));
 
@@ -110,30 +84,14 @@ export const collectionRouter = {
       },
     });
 
-    return collections.map((collection) => ({
-      createdAt: collection.createdAt,
-      description: collection.description,
-      id: collection.id,
-      interactionCount: collection.interactions.length,
-      isPublic: collection.isPublic,
-      metadata: collection.metadata,
-      minSimilarity: collection.minSimilarity,
-      name: collection.name,
-      publicId: collection.publicId,
-      updatedAt: collection.updatedAt,
+    return collections.map(({ interactions, ...collection }) => ({
+      ...collectionFields(collection),
+      interactionCount: interactions.length,
     }));
   }),
 
   update: scoped.update.handler(async ({ context, input }) => {
-    const collection = await context.db.query.mockCollection.findFirst({
-      where: { id: input.collectionId, organizationId: context.organizationId },
-    });
-
-    if (!collection) {
-      throw new ORPCError("NOT_FOUND", {
-        message: "Collection not found",
-      });
-    }
+    const collection = await findOwnedCollection(context, input.collectionId);
 
     const [updatedCollection] = await context.db
       .update(mockCollection)
@@ -157,16 +115,6 @@ export const collectionRouter = {
       });
     }
 
-    return {
-      createdAt: updatedCollection.createdAt,
-      description: updatedCollection.description,
-      id: updatedCollection.id,
-      isPublic: updatedCollection.isPublic,
-      metadata: updatedCollection.metadata,
-      minSimilarity: updatedCollection.minSimilarity,
-      name: updatedCollection.name,
-      publicId: updatedCollection.publicId,
-      updatedAt: updatedCollection.updatedAt,
-    };
+    return collectionFields(updatedCollection);
   }),
 };

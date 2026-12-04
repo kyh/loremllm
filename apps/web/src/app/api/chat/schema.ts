@@ -16,7 +16,7 @@ const LoremParamsSchema = z.object({
 });
 
 export const MarkdownRequestSchema = z.object({
-  markdown: z.string().min(1),
+  markdown: z.string().trim().min(1),
 });
 
 export const ChatRequestSchema = z.object({
@@ -28,17 +28,6 @@ export const LoremRequestSchema = LoremParamsSchema.extend({
   messages: z.array(jsonValue).optional(),
 });
 
-type MarkdownRequest = z.infer<typeof MarkdownRequestSchema>;
-
-type ChatRequest = z.infer<typeof ChatRequestSchema>;
-
-type LoremRequest = z.infer<typeof LoremRequestSchema>;
-
-type ParsedRequestPayload =
-  | { type: "markdown"; data: MarkdownRequest }
-  | { type: "chat"; data: ChatRequest }
-  | { type: "lorem"; data: LoremRequest };
-
 export class PayloadError extends Error {
   constructor(message: string) {
     super(message);
@@ -46,7 +35,7 @@ export class PayloadError extends Error {
   }
 }
 
-const parseOrThrow = <T>(schema: z.ZodType<T>, body: JsonBody, label: string) => {
+const parseAs = <T>(schema: z.ZodType<T>, body: JsonBody, label: string) => {
   const result = schema.safeParse(body);
 
   if (!result.success) {
@@ -60,60 +49,82 @@ const parseOrThrow = <T>(schema: z.ZodType<T>, body: JsonBody, label: string) =>
   return result.data;
 };
 
+const inboundTextPart = z
+  .object({ text: z.string(), type: z.literal("text") })
+  .nullable()
+  .catch(null);
+
+const inboundMessage = z
+  .object({
+    parts: z.array(inboundTextPart).catch([]),
+    role: z.string().catch(""),
+  })
+  .catch({ parts: [], role: "" });
+
+const extractUserQuery = (messages: readonly JsonBody[]) => {
+  const inboundMessages = messages.map((message) => inboundMessage.parse(message));
+  const lastUserMessage = inboundMessages.toReversed().find((message) => message.role === "user");
+
+  return (lastUserMessage?.parts ?? [])
+    .flatMap((part) => (part === null ? [] : [part.text]))
+    .join("")
+    .trim();
+};
+
+const requestTypes = {
+  chat: (body: JsonBody) => {
+    const { collectionId, messages } = parseAs(ChatRequestSchema, body, "chat");
+
+    return { collectionId, query: extractUserQuery(messages ?? []), type: "chat" } as const;
+  },
+  lorem: (body: JsonBody) => {
+    const { messages: _messages, ...params } = parseAs(LoremRequestSchema, body, "lorem");
+
+    return { params, type: "lorem" } as const;
+  },
+  markdown: (body: JsonBody) => {
+    const { markdown } = parseAs(MarkdownRequestSchema, body, "markdown");
+
+    return { markdown, type: "markdown" } as const;
+  },
+};
+
+const isRequestType = (type: string): type is keyof typeof requestTypes =>
+  Object.hasOwn(requestTypes, type);
+
 const explicitlyTypedBody = z.object({ type: z.string() });
 
+const inferredOrder = [
+  ["markdown", MarkdownRequestSchema],
+  ["chat", ChatRequestSchema],
+  ["lorem", LoremRequestSchema],
+] as const;
+
+/**
+ * Reads a `/api/chat` body into the request it asks for: an explicit `type`
+ * picks the schema, otherwise the first schema the body satisfies (markdown,
+ * chat, then lorem). Throws `PayloadError` (a 400) when nothing fits.
+ */
 export const parseRequestPayload = (body: JsonBody) => {
   const explicitBody = explicitlyTypedBody.safeParse(body);
-  const explicitType = explicitBody.success ? explicitBody.data.type : null;
 
-  if (explicitType !== null) {
-    switch (explicitType) {
-      case "markdown": {
-        return {
-          data: parseOrThrow(MarkdownRequestSchema, body, "markdown"),
-          type: "markdown",
-        } satisfies ParsedRequestPayload;
-      }
+  if (explicitBody.success) {
+    const { type } = explicitBody.data;
 
-      case "chat": {
-        return {
-          data: parseOrThrow(ChatRequestSchema, body, "chat"),
-          type: "chat",
-        } satisfies ParsedRequestPayload;
-      }
-
-      case "lorem": {
-        return {
-          data: parseOrThrow(LoremRequestSchema, body, "lorem"),
-          type: "lorem",
-        } satisfies ParsedRequestPayload;
-      }
-
-      default: {
-        throw new PayloadError(
-          `Unknown request type "${explicitType}". Expected "chat", "markdown", or "lorem".`,
-        );
-      }
+    if (!isRequestType(type)) {
+      throw new PayloadError(
+        `Unknown request type "${type}". Expected "chat", "markdown", or "lorem".`,
+      );
     }
+
+    return requestTypes[type](body);
   }
 
-  const markdownResult = MarkdownRequestSchema.safeParse(body);
+  const inferred = inferredOrder.find(([, schema]) => schema.safeParse(body).success);
 
-  if (markdownResult.success) {
-    return { data: markdownResult.data, type: "markdown" } satisfies ParsedRequestPayload;
+  if (!inferred) {
+    throw new PayloadError("Invalid request payload");
   }
 
-  const chatResult = ChatRequestSchema.safeParse(body);
-
-  if (chatResult.success) {
-    return { data: chatResult.data, type: "chat" } satisfies ParsedRequestPayload;
-  }
-
-  const loremResult = LoremRequestSchema.safeParse(body);
-
-  if (loremResult.success) {
-    return { data: loremResult.data, type: "lorem" } satisfies ParsedRequestPayload;
-  }
-
-  throw new PayloadError("Invalid request payload");
+  return requestTypes[inferred[0]](body);
 };

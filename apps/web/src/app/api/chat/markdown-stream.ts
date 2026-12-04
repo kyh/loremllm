@@ -1,39 +1,15 @@
 import type { ToolUIPart } from "ai";
 import type { JSONValue, LanguageModelV3StreamPart } from "@ai-sdk/provider";
+import {
+  createUIMessageStreamResponse,
+  simulateReadableStream,
+  streamText,
+  toUIMessageStream,
+} from "ai";
+import { MockLanguageModelV3 } from "ai/test";
 import { parse as parseYaml } from "yaml";
 import { z } from "zod";
 
-import type { JsonBody } from "./schema.ts";
-
-const inboundTextPart = z
-  .object({ text: z.string(), type: z.literal("text") })
-  .nullable()
-  .catch(null);
-
-const inboundMessage = z
-  .object({
-    parts: z.array(inboundTextPart).catch([]),
-    role: z.string().catch(""),
-  })
-  .catch({ parts: [], role: "" });
-
-/**
- * Extract the user query from the messages array
- */
-export const extractUserQuery = (messages: readonly JsonBody[]) => {
-  const inboundMessages = messages.map((message) => inboundMessage.parse(message));
-  const lastUserMessage = inboundMessages.toReversed().find((message) => message.role === "user");
-
-  return (lastUserMessage?.parts ?? [])
-    .flatMap((part) => (part === null ? [] : [part.text]))
-    .join("")
-    .trim();
-};
-
-/**
- * Parse markdown into word-level chunks for smooth streaming
- * Preserves whitespace and newlines between words
- */
 type ToolInvocationState = ToolUIPart["state"];
 
 interface TextChunk {
@@ -51,7 +27,7 @@ interface ToolCallChunk {
   errorText?: string;
 }
 
-export type MarkdownChunk = TextChunk | ToolCallChunk;
+type MarkdownChunk = TextChunk | ToolCallChunk;
 
 const TOOL_FENCE_REGEX = /```tool[^\n]*\n[\s\S]*?```/giu;
 
@@ -239,7 +215,7 @@ const splitIntoTextChunks = (segment: string) => {
     .map((token) => ({ type: "text" as const, value: token }));
 };
 
-export const parseMarkdownIntoChunks = (markdown: string) => {
+const parseMarkdownIntoChunks = (markdown: string) => {
   const chunks: MarkdownChunk[] = [];
   let lastIndex = 0;
   let toolIndex = 1;
@@ -290,7 +266,7 @@ const stringifyToolInput = (input: JSONValue | undefined) => {
 
 const normalizeToolResult = (output: JSONValue | undefined) => output ?? {};
 
-export const createStreamChunks = (chunks: MarkdownChunk[], userQuery: string, output: string) =>
+const createStreamChunks = (chunks: MarkdownChunk[], userQuery: string, output: string) =>
   [
     { id: "text-1", type: "text-start" },
     ...chunks.flatMap<LanguageModelV3StreamPart>((chunk) => {
@@ -306,7 +282,9 @@ export const createStreamChunks = (chunks: MarkdownChunk[], userQuery: string, o
 
       const events: LanguageModelV3StreamPart[] = [
         {
+          dynamic: true,
           input: stringifyToolInput(chunk.input),
+          providerExecuted: true,
           toolCallId: chunk.toolCallId,
           toolName: chunk.toolName,
           type: "tool-call",
@@ -360,3 +338,37 @@ export const createStreamChunks = (chunks: MarkdownChunk[], userQuery: string, o
       },
     },
   ] satisfies LanguageModelV3StreamPart[];
+
+const CHUNK_DELAY_MS = 20;
+
+/**
+ * Streams `markdown` as one assistant message in the AI SDK's UI message
+ * protocol: word by word, with each ```tool fence (YAML body: `input`,
+ * `output`, `state`, `errorText`) as a tool call and its result. `prompt`
+ * only feeds the reported input-token count; `messageMetadata` rides on the
+ * finish part.
+ */
+export const streamMarkdownResponse = (
+  markdown: string,
+  options: { prompt?: string; messageMetadata?: Record<string, JSONValue> } = {},
+) => {
+  const prompt = options.prompt ?? "";
+  const chunks = createStreamChunks(parseMarkdownIntoChunks(markdown), prompt, markdown);
+
+  const result = streamText({
+    model: new MockLanguageModelV3({
+      doStream: async () =>
+        await Promise.resolve({
+          stream: simulateReadableStream({ chunkDelayInMs: CHUNK_DELAY_MS, chunks }),
+        }),
+    }),
+    prompt,
+  });
+
+  return createUIMessageStreamResponse({
+    stream: toUIMessageStream({
+      messageMetadata: ({ part }) => (part.type === "finish" ? options.messageMetadata : undefined),
+      stream: result.stream,
+    }),
+  });
+};

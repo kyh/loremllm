@@ -1,14 +1,14 @@
 import { COMMON_ERROR_STATUSES, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
+import { loremIpsum } from "lorem-ipsum";
+
+import { findBestMatch } from "#/lib/best-match.ts";
 import { problemResponse } from "#/lib/problem.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
-import { handleChatQuery } from "./chat-handler.ts";
-import { handleLoremGeneration } from "./lorem-handler.ts";
-import { handleMarkdownParsing } from "./markdown-handler.ts";
+import { streamMarkdownResponse } from "./markdown-stream.ts";
 import { parseRequestPayload, PayloadError } from "./schema.ts";
-import { extractUserQuery } from "./utils.ts";
 
 const errorCode = z.string();
 
@@ -47,6 +47,37 @@ const readJsonBody = async (request: Request) => {
   }
 };
 
+const respond = async (request: ReturnType<typeof parseRequestPayload>) => {
+  switch (request.type) {
+    case "markdown": {
+      return streamMarkdownResponse(request.markdown);
+    }
+
+    case "lorem": {
+      return streamMarkdownResponse(loremIpsum(request.params));
+    }
+
+    case "chat": {
+      const match = await findBestMatch(request.collectionId, request.query);
+
+      return streamMarkdownResponse(match.output, {
+        messageMetadata: {
+          interactionId: match.id,
+          similarity: match.similarity,
+          title: match.title,
+        },
+        prompt: request.query,
+      });
+    }
+
+    default: {
+      const _exhaustive: never = request;
+
+      return _exhaustive;
+    }
+  }
+};
+
 export const OPTIONS = () => applyCors(new Response(null, { status: 200 }));
 
 export const GET = () =>
@@ -60,42 +91,7 @@ export const POST = async (request: Request) => {
   try {
     const payload = parseRequestPayload(await readJsonBody(request));
 
-    switch (payload.type) {
-      case "markdown": {
-        const response = handleMarkdownParsing(payload.data.markdown);
-
-        return applyCors(response);
-      }
-
-      case "chat": {
-        try {
-          const userQuery = extractUserQuery(payload.data.messages ?? []);
-
-          const response = await handleChatQuery(userQuery, payload.data.collectionId);
-
-          return applyCors(response);
-        } catch (error) {
-          if (error instanceof Error && error.message === "No matching response found") {
-            return applyCors(problemResponse(404, "No matching response found"));
-          }
-
-          throw error;
-        }
-      }
-
-      case "lorem": {
-        const { messages: _messages, ...params } = payload.data;
-        const response = handleLoremGeneration(params);
-
-        return applyCors(response);
-      }
-
-      default: {
-        const _exhaustiveCheck: never = payload;
-
-        return _exhaustiveCheck;
-      }
-    }
+    return applyCors(await respond(payload));
   } catch (error) {
     console.error("Error processing request:", error);
 
