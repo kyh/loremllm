@@ -1,7 +1,6 @@
 "use client";
 
 import type { SubmitEvent } from "react";
-import { useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import {
   Card,
@@ -17,20 +16,8 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { orpc } from "#/orpc/browser.ts";
-
-interface InteractionFormState {
-  title: string;
-  description: string;
-  input: string;
-  output: string;
-}
-
-const emptyForm: InteractionFormState = {
-  description: "",
-  input: "",
-  output: "",
-  title: "",
-};
+import { useDraft } from "#/lib/draft.ts";
+import { emptyInteractionDraft, parseInteractionDraft } from "./interaction-draft.ts";
 
 interface InteractionFormProps {
   collectionId: string;
@@ -38,7 +25,7 @@ interface InteractionFormProps {
 
 export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
   const queryClient = useQueryClient();
-  const [form, setForm] = useState<InteractionFormState>(emptyForm);
+  const { draft: form, field, reset } = useDraft(emptyInteractionDraft);
 
   const createInteraction = useMutation({
     ...orpc.interaction.create.mutationOptions(),
@@ -47,7 +34,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
     },
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: orpc.collection.key() });
-      setForm(emptyForm);
+      reset();
       toast.success("Mock interaction saved");
     },
   });
@@ -55,22 +42,18 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
-    const title = form.title.trim();
-    const input = form.input.trim();
-    const output = form.output.trim();
+    const draft = parseInteractionDraft(form);
 
-    if (!title.length || !input.length || !output.length) {
-      toast.error("Title, input, and output are required");
+    if (!draft.ok) {
+      toast.error(draft.error);
 
       return;
     }
 
     createInteraction.mutate({
+      ...draft.value,
       collectionId,
-      description: form.description.trim() || undefined,
-      input,
-      output,
-      title,
+      description: draft.value.description || undefined,
     });
   };
 
@@ -87,10 +70,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Input
               id="interaction-title"
               placeholder="Weather in San Francisco"
-              value={form.title}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, title: event.target.value }));
-              }}
+              {...field("title")}
               required
             />
           </div>
@@ -99,10 +79,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Textarea
               id="interaction-description"
               placeholder="A brief description of this mock interaction."
-              value={form.description}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, description: event.target.value }));
-              }}
+              {...field("description")}
               rows={3}
             />
           </div>
@@ -111,10 +88,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Textarea
               id="interaction-input"
               placeholder="What's the weather like in San Francisco?"
-              value={form.input}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, input: event.target.value }));
-              }}
+              {...field("input")}
               rows={4}
               required
             />
@@ -127,10 +101,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Textarea
               id="interaction-output"
               placeholder="It's 72°F and sunny along the bay."
-              value={form.output}
-              onChange={(event) => {
-                setForm((state) => ({ ...state, output: event.target.value }));
-              }}
+              {...field("output")}
               rows={5}
               required
             />

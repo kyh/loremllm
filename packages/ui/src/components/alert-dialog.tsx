@@ -197,21 +197,33 @@ export const alertDialog = {
 
 const runAndClose = async (
   onClick: (() => void | Promise<void>) | undefined,
-  setPending: (value: boolean) => void,
+  onSettled: () => void,
 ) => {
-  setPending(true);
-
   try {
     await onClick?.();
   } finally {
-    setPending(false);
+    onSettled();
     alertDialog.close();
   }
 };
 
+type AlertChoice = "action" | "cancel";
+
+type AlertPending = AlertChoice | null;
+
+const pendingReducer = (
+  pending: AlertPending,
+  event: { type: "start"; choice: AlertChoice } | { type: "settle" },
+) => {
+  if (event.type === "settle") {
+    return null;
+  }
+
+  return pending ?? event.choice;
+};
+
 export const GlobalAlertDialog = () => {
-  const [pendingAction, setPendingAction] = React.useState(false);
-  const [pendingCancel, setPendingCancel] = React.useState(false);
+  const [pending, dispatch] = React.useReducer(pendingReducer, null);
 
   const alertState = React.useSyncExternalStore(
     alertDialogStore.subscribe,
@@ -219,21 +231,24 @@ export const GlobalAlertDialog = () => {
     alertDialogStore.getSnapshot,
   );
 
-  const onOpenChange = React.useCallback((open: boolean) => {
-    if (open) {
+  const choose = (choice: AlertChoice) => {
+    if (pending !== null) {
+      return;
+    }
+
+    dispatch({ choice, type: "start" });
+    void runAndClose(alertState[choice]?.onClick, () => {
+      dispatch({ type: "settle" });
+    });
+  };
+
+  const onOpenChange = (open: boolean) => {
+    if (open || pending !== null) {
       return;
     }
 
     alertDialog.close();
-  }, []);
-
-  const onCancel = React.useCallback(() => {
-    void runAndClose(alertState.cancel?.onClick, setPendingCancel);
-  }, [alertState.cancel?.onClick]);
-
-  const onConfirm = React.useCallback(() => {
-    void runAndClose(alertState.action?.onClick, setPendingAction);
-  }, [alertState.action?.onClick]);
+  };
 
   return (
     <AlertDialog open={alertState.open} onOpenChange={onOpenChange}>
@@ -246,12 +261,25 @@ export const GlobalAlertDialog = () => {
         )}
         <AlertDialogFooter>
           {alertState.action?.hidden !== true && (
-            <Button onClick={onConfirm} loading={pendingAction}>
+            <Button
+              onClick={() => {
+                choose("action");
+              }}
+              loading={pending === "action"}
+              disabled={pending === "cancel"}
+            >
               {alertState.action?.label ?? "Confirm"}
             </Button>
           )}
           {alertState.cancel?.hidden !== true && (
-            <Button variant="secondary" onClick={onCancel} loading={pendingCancel}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                choose("cancel");
+              }}
+              loading={pending === "cancel"}
+              disabled={pending === "action"}
+            >
               {alertState.cancel?.label ?? "Close"}
             </Button>
           )}

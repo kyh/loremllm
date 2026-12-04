@@ -700,6 +700,89 @@ describe("StaticChatTransport", () => {
       assert.strictEqual(errorChunk.toolCallId, "call_error_1");
       assert.strictEqual(errorChunk.errorText, "Processing failed");
     });
+
+    test("streams each tool call's output once, even if a later part repeats an earlier state", async () => {
+      const userMessage = createUserMessage("Look it up");
+
+      const transport = new StaticChatTransport({
+        async *mockResponse() {
+          yield {
+            input: { q: "a" },
+            output: { hit: 1 },
+            state: "output-available",
+            toolCallId: "call_once",
+            type: "tool-lookup",
+          };
+          yield {
+            input: { q: "a" },
+            state: "input-available",
+            toolCallId: "call_once",
+            type: "tool-lookup",
+          };
+          yield {
+            input: { q: "a" },
+            output: { hit: 2 },
+            state: "output-available",
+            toolCallId: "call_once",
+            type: "tool-lookup",
+          };
+        },
+      });
+
+      const chunks = await readAllChunks(
+        await transport.sendMessages({
+          ...createSendContext({ messages: [userMessage] }),
+          abortSignal: undefined,
+        }),
+      );
+
+      assert.deepStrictEqual(
+        chunks.filter((chunk) => chunk.type.startsWith("tool-")).map((chunk) => chunk.type),
+        ["tool-input-available", "tool-output-available"],
+      );
+    });
+
+    test("streams an output after an error for the same tool call", async () => {
+      const userMessage = createUserMessage("Retry it");
+
+      const transport = new StaticChatTransport({
+        async *mockResponse() {
+          yield {
+            errorText: "Timed out",
+            input: {},
+            state: "output-error",
+            toolCallId: "call_retry",
+            type: "tool-fetch",
+          };
+          yield {
+            input: {},
+            output: "ok",
+            state: "output-available",
+            toolCallId: "call_retry",
+            type: "tool-fetch",
+          };
+          yield {
+            errorText: "Timed out again",
+            input: {},
+            state: "output-error",
+            toolCallId: "call_retry",
+            type: "tool-fetch",
+          };
+        },
+      });
+
+      const chunks = await readAllChunks(
+        await transport.sendMessages({
+          ...createSendContext({ messages: [userMessage] }),
+          abortSignal: undefined,
+        }),
+      );
+
+      assert.deepStrictEqual(
+        chunks.filter((chunk) => chunk.type.startsWith("tool-")).map((chunk) => chunk.type),
+        ["tool-input-available", "tool-output-error", "tool-output-available"],
+      );
+    });
   });
 
   describe("Auto-Chunking", () => {

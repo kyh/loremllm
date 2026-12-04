@@ -114,29 +114,35 @@ const transientFlag = z.boolean().optional().catch(undefined);
 const unsupportedPart = (type: string) =>
   new Error(`StaticChatTransport does not yet support streaming parts of type "${type}".`);
 
-interface ToolPartState {
-  hasEmittedInput: boolean;
-  lastInput?: unknown;
-  lastState?: string;
-  lastOutput?: unknown;
-  lastErrorText?: string;
-}
+type ToolCallPhase = "input-sent" | "error-sent" | "output-sent";
+
+type ToolCallTransition = (phase: ToolCallPhase | undefined, state: string) => ToolCallPhase;
+
+const nextToolCallPhase: ToolCallTransition = (phase, state) => {
+  if (phase === "output-sent" || state === "output-available") {
+    return "output-sent";
+  }
+
+  if (phase === "error-sent" || state === "output-error") {
+    return "error-sent";
+  }
+
+  return "input-sent";
+};
 
 const pushToolChunks = (
   chunks: UIMessageChunk[],
   toolPart: ToolLikePart,
-  toolPartStateMap: Map<string, ToolPartState>,
+  toolCallPhases: Map<string, ToolCallPhase>,
 ) => {
-  const hasStandardState = "state" in toolPart && toolPart.state !== undefined;
-
-  if (!hasStandardState) {
+  if (toolPart.state === undefined) {
     return;
   }
 
-  const toolState = toolPartStateMap.get(toolPart.toolCallId);
-  const currentState = toolPart.state;
+  const phase = toolCallPhases.get(toolPart.toolCallId);
+  const next = nextToolCallPhase(phase, toolPart.state);
 
-  if (toolState?.hasEmittedInput !== true) {
+  if (phase === undefined) {
     chunks.push({
       input: toolPart.input ?? {},
       providerMetadata: toolPart.providerMetadata,
@@ -146,18 +152,14 @@ const pushToolChunks = (
     });
   }
 
-  if (
-    currentState === "output-error" &&
-    toolState?.lastState !== "output-error" &&
-    toolState?.lastState !== "output-available"
-  ) {
+  if (next === "error-sent" && phase !== "error-sent") {
     chunks.push({
       errorText: toolPart.errorText ?? "An unknown tool error occurred.",
       providerMetadata: toolPart.providerMetadata,
       toolCallId: toolPart.toolCallId,
       type: "tool-output-error",
     });
-  } else if (currentState === "output-available" && toolState?.lastState !== "output-available") {
+  } else if (next === "output-sent" && phase !== "output-sent") {
     chunks.push({
       output: toolPart.output ?? null,
       providerMetadata: toolPart.providerMetadata,
@@ -166,13 +168,7 @@ const pushToolChunks = (
     });
   }
 
-  toolPartStateMap.set(toolPart.toolCallId, {
-    hasEmittedInput: true,
-    lastErrorText: toolPart.errorText,
-    lastInput: toolPart.input,
-    lastOutput: toolPart.output,
-    lastState: currentState,
-  });
+  toolCallPhases.set(toolPart.toolCallId, next);
 };
 
 const createTextLikeChunks = (
@@ -254,7 +250,7 @@ const createChunksFromMessage = (
     }
   };
 
-  const toolPartStateMap = new Map<string, ToolPartState>();
+  const toolCallPhases = new Map<string, ToolCallPhase>();
 
   for (const part of message.parts) {
     switch (part.type) {
@@ -313,7 +309,7 @@ const createChunksFromMessage = (
       }
 
       case "dynamic-tool": {
-        pushToolChunks(chunks, parseToolPart(part), toolPartStateMap);
+        pushToolChunks(chunks, parseToolPart(part), toolCallPhases);
         break;
       }
 
@@ -329,7 +325,7 @@ const createChunksFromMessage = (
 
       default: {
         if (part.type.startsWith("tool-")) {
-          pushToolChunks(chunks, parseToolPart(part), toolPartStateMap);
+          pushToolChunks(chunks, parseToolPart(part), toolCallPhases);
           break;
         }
 
@@ -451,27 +447,13 @@ export class StaticChatTransport<
   }
 
   private createStreamFromChunks(chunks: UIMessageChunk[], abortSignal?: AbortSignal) {
-    let aborted = false;
-
-    const isAborted = () => aborted || abortSignal?.aborted === true;
-
-    const onAbort = () => {
-      aborted = true;
-    };
+    const isAborted = () => abortSignal?.aborted === true;
 
     const resolveDelay = async (chunk: UIMessageChunk) =>
       await resolveChunkDelay(this.chunkDelayMs, chunk);
 
     return new ReadableStream<UIMessageChunk>({
       start: async (controller) => {
-        if (abortSignal) {
-          if (abortSignal.aborted) {
-            aborted = true;
-          }
-
-          abortSignal.addEventListener("abort", onAbort, { once: true });
-        }
-
         try {
           await eachInOrder(chunks, async (chunk) => {
             if (isAborted()) {
@@ -511,10 +493,6 @@ export class StaticChatTransport<
           controller.close();
         } catch (error) {
           controller.error(error);
-        } finally {
-          if (abortSignal) {
-            abortSignal.removeEventListener("abort", onAbort);
-          }
         }
       },
     });

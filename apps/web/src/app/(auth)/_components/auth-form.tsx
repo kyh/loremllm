@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useReducer } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { Field, FieldContent, FieldError, FieldGroup, FieldLabel } from "@repo/ui/components/field";
@@ -12,6 +12,7 @@ import { useForm } from "@tanstack/react-form";
 import { z } from "zod";
 
 import { authClient } from "#/lib/auth-client.ts";
+import { authFlowReducer, initialAuthFlow } from "./auth-flow.ts";
 
 const CODE_LENGTH = 6;
 
@@ -108,24 +109,17 @@ const EmailStep = ({ onSent }: { onSent: (email: string) => void }) => {
 const CodeStep = ({
   email,
   nextPath,
+  resending,
   onBack,
+  onResend,
 }: {
   email: string;
   nextPath: string;
+  resending: boolean;
   onBack: () => void;
+  onResend: () => void;
 }) => {
   const router = useRouter();
-  const [resending, setResending] = useState(false);
-
-  const resend = async () => {
-    setResending(true);
-
-    if (await sendCode(email)) {
-      toast.success(`Sent a new code to ${email}`);
-    }
-
-    setResending(false);
-  };
 
   return (
     <div className="grid gap-4">
@@ -168,15 +162,7 @@ const CodeStep = ({
         <Button variant="link" size="sm" type="button" onClick={onBack}>
           Use a different email
         </Button>
-        <Button
-          variant="link"
-          size="sm"
-          type="button"
-          loading={resending}
-          onClick={() => {
-            void resend();
-          }}
-        >
+        <Button variant="link" size="sm" type="button" loading={resending} onClick={onResend}>
           Resend code
         </Button>
       </div>
@@ -196,11 +182,10 @@ type AuthFormProps = {
 } & React.HTMLAttributes<HTMLDivElement>;
 
 export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
-  const [submittingGithub, setSubmittingGithub] = useState(false);
-  const [email, setEmail] = useState<string>();
+  const [flow, dispatch] = useReducer(authFlowReducer, initialAuthFlow);
 
   const handleAuthWithGithub = async () => {
-    setSubmittingGithub(true);
+    dispatch({ type: "github-started" });
     await authClient.signIn.social({
       callbackURL: nextPath,
       fetchOptions: {
@@ -208,21 +193,37 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
           toast.error(ctx.error.message);
         },
         onResponse: () => {
-          setSubmittingGithub(false);
+          dispatch({ type: "github-settled" });
         },
       },
       provider: "github",
     });
   };
 
-  if (email !== undefined) {
+  const handleResend = async (email: string) => {
+    dispatch({ type: "resend-started" });
+
+    if (await sendCode(email)) {
+      toast.success(`Sent a new code to ${email}`);
+    }
+
+    dispatch({ type: "resend-settled" });
+  };
+
+  if (flow.step === "code") {
+    const { email } = flow;
+
     return (
       <div className={cn("grid gap-6", className)} {...props}>
         <CodeStep
           email={email}
           nextPath={nextPath}
+          resending={flow.resend === "sending"}
           onBack={() => {
-            setEmail(undefined);
+            dispatch({ type: "back" });
+          }}
+          onResend={() => {
+            void handleResend(email);
           }}
         />
       </div>
@@ -234,7 +235,7 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
       <Button
         variant="outline"
         type="button"
-        loading={submittingGithub}
+        loading={flow.github === "redirecting"}
         onClick={() => {
           void handleAuthWithGithub();
         }}
@@ -249,7 +250,11 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
           <span className="bg-background text-muted-foreground px-2">Or</span>
         </div>
       </div>
-      <EmailStep onSent={setEmail} />
+      <EmailStep
+        onSent={(email) => {
+          dispatch({ email, type: "code-sent" });
+        }}
+      />
     </div>
   );
 };
