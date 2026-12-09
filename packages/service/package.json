@@ -25,8 +25,8 @@
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:^",
     "@repo/db": "workspace:^",
-    "@vercel/functions": "^3.12.0",
-    "ai": "^7.0.187",
+    "@vercel/functions": "^3.12.2",
+    "ai": "^7.1.1",
     "better-auth": "catalog:",
     "zod": "catalog:"
   },
