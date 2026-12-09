@@ -41,7 +41,7 @@ describe("env", () => {
     assert.equal(blank.BETTER_AUTH_SECRET, undefined);
     assert.equal(blank.RESEND_API_KEY, undefined);
     assert.equal(blank.VERCEL_URL, undefined);
-    assert.equal(blank.EMAIL_FROM, "LoremLLM <noreply@kyh.io>");
+    assert.equal(blank.EMAIL_FROM, "LoremLLM <noreply@notifications.loremllm.com>");
     assert.deepEqual({ ...blank }, { ...blank, ...parseEnv({}) });
   });
 
