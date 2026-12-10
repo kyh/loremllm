@@ -46,7 +46,7 @@
   },
   "devDependencies": {
     "@types/node": "catalog:",
-    "ai": "^7.0.187",
+    "ai": "^7.1.1",
     "eve": "^0.71.0",
     "typescript": "catalog:"
   },
