@@ -51,7 +51,7 @@ Run in parallel:
   git log --oneline ${LAST:+$LAST..}HEAD -- <dir>
   ```
   If empty and `--force` was not passed, skip that package and say so.
-  First publish (`npm view` 404s, no tag): CI cannot do it, since npm only trusts a publisher for a package that exists. Stop and tell the user to publish that first version by hand (`npm login`, then `turbo run build --filter=<pkg> && cd <dir> && pnpm publish --access public`) and add the trusted publisher, then run this skill for the next version.
+  First publish (`npm view` 404s, no tag): CI cannot do it, since npm only trusts a publisher for a package that exists. Stop and tell the user to publish that first version by hand (`npm login`, then `pnpm turbo run build --filter=<pkg> && cd <dir> && pnpm publish --access public`) and add the trusted publisher, then run this skill for the next version.
 
 ### 2. Bump
 
@@ -73,7 +73,7 @@ Terse bullets — sacrifice grammar for concision. If unsure, show the proposed 
 
 ### 4. Build check
 
-`pnpm install`, then `turbo run build --filter=<pkg>` and check `<dir>/dist/` is non-empty, so a broken build stops here. CI builds again from the tag; nothing local ships.
+`pnpm install`, then `pnpm turbo run build --filter=<pkg>` and check `<dir>/dist/` is non-empty, so a broken build stops here. CI builds again from the tag; nothing local ships.
 
 ### 5. Commit, push, tag
 
