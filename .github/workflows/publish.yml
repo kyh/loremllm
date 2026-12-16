@@ -82,9 +82,13 @@ jobs:
           NAME: ${{ steps.tag.outputs.name }}
           VERSION: ${{ steps.tag.outputs.version }}
         run: |
-          if npm view "$NAME@$VERSION" version > /dev/null 2>&1; then
+          if found=$(npm view "$NAME@$VERSION" version 2>&1); then
             echo "$NAME@$VERSION is on npm already"
             exit 0
+          elif ! grep -q 'code E404' <<< "$found"; then
+            echo "$found"
+            echo "::error::Could not tell whether $NAME@$VERSION is on npm"
+            exit 1
           fi
           # pnpm packs the tarball so catalog: and workspace: ranges become versions.
           (cd "$DIR" && pnpm pack --pack-destination "$RUNNER_TEMP/pack")
