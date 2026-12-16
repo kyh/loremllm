@@ -1,0 +1,95 @@
+name: Publish
+
+# Pushing a tag `<npm name>@<version>` publishes that package at that version, from the tagged
+# commit, over npm trusted publishing: OIDC, no token, provenance attached. The tag must name a
+# commit on main whose package.json carries that version; a version already on npm is skipped, so
+# a failed run can be re-run.
+on:
+  push:
+    tags:
+      - "@loremllm/ai-sdk@*"
+      - "@loremllm/eve@*"
+      - "@loremllm/transport@*"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    # npm's trusted publisher names this environment: no other job can publish.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TURBO_TELEMETRY_DISABLED: 1
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: pnpm/setup@v2.1.0
+        with:
+          cache: true
+
+      - name: Resolve the tag
+        id: tag
+        run: |
+          name="${TAG%@*}"
+          version="${TAG##*@}"
+          case "$name" in
+            @loremllm/ai-sdk) dir=packages/ai-sdk ;;
+            @loremllm/eve) dir=packages/eve ;;
+            @loremllm/transport) dir=packages/transport ;;
+            *) echo "::error::$TAG names no package this repo publishes"; exit 1 ;;
+          esac
+          manifest="$(node -p "const p = require('./$dir/package.json'); p.name + '@' + p.version")"
+          if [ "$manifest" != "$TAG" ]; then
+            echo "::error::Tag $TAG, but $dir/package.json is $manifest"; exit 1
+          fi
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::$TAG is not on main"; exit 1
+          fi
+          case "$version" in *-*) dist_tag=next ;; *) dist_tag=latest ;; esac
+          {
+            echo "name=$name"
+            echo "dir=$dir"
+            echo "version=$version"
+            echo "dist-tag=$dist_tag"
+          } >> "$GITHUB_OUTPUT"
+
+      # Trusted publishing needs npm >= 11.5.1; the runtime pnpm installs ships without npm.
+      - name: npm
+        run: |
+          pnpm add -g npm@12.2.3
+          test "$(npm --version)" = 12.2.3
+
+      - name: Build
+        env:
+          NAME: ${{ steps.tag.outputs.name }}
+        run: pnpm turbo run build --filter="$NAME"
+
+      - name: Publish
+        env:
+          DIR: ${{ steps.tag.outputs.dir }}
+          DIST_TAG: ${{ steps.tag.outputs.dist-tag }}
+          NAME: ${{ steps.tag.outputs.name }}
+          VERSION: ${{ steps.tag.outputs.version }}
+        run: |
+          if found=$(npm view "$NAME@$VERSION" version 2>&1); then
+            echo "$NAME@$VERSION is on npm already"
+            exit 0
+          elif ! grep -q 'code E404' <<< "$found"; then
+            echo "$found"
+            echo "::error::Could not tell whether $NAME@$VERSION is on npm"
+            exit 1
+          fi
+          # pnpm packs the tarball so catalog: and workspace: ranges become versions.
+          (cd "$DIR" && pnpm pack --pack-destination "$RUNNER_TEMP/pack")
+          npm publish "$(ls "$RUNNER_TEMP"/pack/*.tgz)" --access public --tag "$DIST_TAG"
