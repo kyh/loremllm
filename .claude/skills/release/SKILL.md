@@ -1,13 +1,13 @@
 ---
 name: release
-description: Bump, build, publish, tag, and changelog the published `@loremllm/*` npm packages (`@loremllm/ai-sdk`, `@loremllm/eve`, deprecated `@loremllm/transport`). Skips packages with no changes since their last release. Args optional: package and bump type, e.g. "release ai-sdk minor", "release eve patch".
+description: Bump, changelog and tag the published `@loremllm/*` npm packages so CI publishes them (`@loremllm/ai-sdk`, `@loremllm/eve`, deprecated `@loremllm/transport`). Skips packages with no changes since their last release. Args optional: package and bump type, e.g. "release ai-sdk minor", "release eve patch".
 disable-model-invocation: true
-allowed-tools: Bash(git *) Bash(npm *) Bash(pnpm *) Bash(turbo *) Read Edit Write
+allowed-tools: Bash(git *) Bash(gh run *) Bash(npm *) Bash(pnpm *) Bash(turbo *) Read Edit Write
 ---
 
 # Release
 
-Cut a new npm version of one or more publishable packages.
+Cut a new npm version of one or more publishable packages. A pushed tag publishes (`.github/workflows/publish.yml`, over npm trusted publishing: no token, provenance attached); this skill never runs `npm publish`.
 
 | Package               | Dir                  | Notes                                                         |
 | --------------------- | -------------------- | ------------------------------------------------------------- |
@@ -15,7 +15,7 @@ Cut a new npm version of one or more publishable packages.
 | `@loremllm/eve`       | `packages/eve`       | Depends on `@loremllm/ai-sdk` (`workspace:^`). Release after. |
 | `@loremllm/transport` | `packages/transport` | Deprecated re-export shim of both. See "Deprecation" below.   |
 
-Below, `<pkg>` is the npm name and `<dir>` its directory. Run steps 1–7 once per package, in table order. When `eve` changes depend on unreleased `ai-sdk` changes, release `ai-sdk` too. `pnpm publish` rewrites `workspace:^` to the local version, so the dependency must be published first.
+Below, `<pkg>` is the npm name and `<dir>` its directory. Run steps 1–7 once per package, in table order. When `eve` changes depend on unreleased `ai-sdk` changes, release `ai-sdk` too. `pnpm pack` rewrites `workspace:^` to the local version, so the dependency must be published first: push `ai-sdk`'s tag and wait for its run to go green before pushing `eve`'s.
 
 ## Context
 
@@ -42,8 +42,8 @@ If ambiguous, ask in one short sentence before proceeding.
 
 Run in parallel:
 
-- `npm whoami` — must be `kaiyuhsu`. If not, stop and tell the user to `npm login`.
 - `git status --porcelain` — if dirty in unrelated files, surface and ask whether to proceed.
+- `git fetch origin main && git status -sb` — must be on `main`, level with `origin/main`. CI refuses a tag on a commit that is not on main.
 - `npm view <pkg> version` — current published.
 - Last tag + changes:
   ```
@@ -51,11 +51,11 @@ Run in parallel:
   git log --oneline ${LAST:+$LAST..}HEAD -- <dir>
   ```
   If empty and `--force` was not passed, skip that package and say so.
-  First publish (`npm view` 404s, no tag): publish the version already in `package.json` without bumping.
+  First publish (`npm view` 404s, no tag): CI cannot do it, since npm only trusts a publisher for a package that exists. Stop and tell the user to publish that first version by hand (`npm login`, then `pnpm -F <pkg> build && cd <dir> && pnpm publish --access public`) and add the trusted publisher, then run this skill for the next version.
 
 ### 2. Bump
 
-Edit `version` in `<dir>/package.json`. Keep semver. If the published `latest` is ahead of the local file, use it as the floor and bump from there.
+Edit `version` in `<dir>/package.json`. Keep semver. If the published `latest` is ahead of the local file, use it as the floor and bump from there. A prerelease version (`0.9.0-beta.1`) publishes under the `next` dist-tag.
 
 ### 3. Changelog
 
@@ -71,48 +71,38 @@ Prepend an entry to `<dir>/CHANGELOG.md` (create if missing). Source bullets fro
 
 Terse bullets — sacrifice grammar for concision. If unsure, show the proposed entry before writing.
 
-### 4. Install + build
+### 4. Build check
 
-- `pnpm install` from repo root — defensive; deps may be unlinked after a pull.
-- Build via turbo so any workspace deps build first:
-  ```
-  turbo run build --filter=<pkg>
-  ```
-- Verify `<dir>/dist/` exists and is non-empty.
+`pnpm install`, then `turbo run build --filter=<pkg>` and check `<dir>/dist/` is non-empty, so a broken build stops here. CI builds again from the tag; nothing local ships.
 
-### 5. Publish
+### 5. Commit, push, tag
 
-From `<dir>`:
+Chain with `&&` so a failed commit or push is never followed by a tag:
 
 ```
-pnpm publish --access public --no-git-checks
+git add <dir>/package.json <dir>/CHANGELOG.md &&
+git commit -m "release: <pkg>@<version>" &&
+git push origin main &&
+git tag -a '<pkg>@<version>' -m '<pkg>@<version>' &&
+git push origin '<pkg>@<version>'
 ```
 
-`--no-git-checks` because we commit + tag _after_ publish.
+One tag per `git push`: GitHub starts no run when more than three tags arrive in one push. git accepts `@` in tag names.
 
-### 6. Verify
+### 6. Watch and verify
 
-`npm view <pkg> dist-tags` — confirm `latest` matches the new version. Registry can lag; retry once after `sleep 5` before flagging.
+`gh run list --workflow publish.yml --limit 3`, then `gh run watch <id> --exit-status`. Once green, `npm view <pkg> dist-tags` must show the new version; retry once after `sleep 5` before flagging.
 
-### 7. Commit, tag, push
+A red run publishes nothing. If the cause is in CI or on npm (a missing trusted publisher), fix it and `gh run rerun <id>`; a version already on npm is skipped. If the cause is in the release commit, delete the tag (`git push origin :refs/tags/<tag> && git tag -d <tag>`), fix on main, and tag again.
 
-```
-git add <dir>/package.json <dir>/CHANGELOG.md
-git commit -m "release: <pkg>@<version>"
-git tag -a '<pkg>@<version>' -m '<pkg>@<version>'
-git push --follow-tags origin <current-branch>
-```
-
-git accepts `@` in tag names.
-
-### 8. Report
+### 7. Report
 
 ```
-Released: <pkg>@X.Y.Z (tag: <pkg>@X.Y.Z)   # one line per package
-Commit: <sha> (pushed to origin/<branch>)
+Released: <pkg>@X.Y.Z (tag: <pkg>@X.Y.Z, run: <url>)   # one line per package
+Commit: <sha> (pushed to origin/main)
 ```
 
-If anything failed, lead with the failure and the exact state (published? committed? tagged? pushed?).
+If anything failed, lead with the failure and the exact state (committed? pushed? tagged? run green? on npm?).
 
 ## Deprecation (`@loremllm/transport`)
 
@@ -126,8 +116,8 @@ Don't release `transport` again unless the user asks.
 
 ## Rules
 
-- Tag is created **after** successful publish + verify, never before.
-- If `npm publish` fails with `EPUBLISHCONFLICT`, bump again rather than overwrite.
+- Only CI publishes, bar a package's very first version. The packages trust `publish.yml` alone, and a local publish carries no provenance.
+- A tag whose run published is final: never move or delete it. If the release was wrong, cut the next patch.
 - Never `--force` push or amend prior release commits.
 - Skip-if-unchanged is the default; pass `--force` to override.
 - Bootstrap: if no prior tag exists, treat all history as the changes, capping changelog bullets at the last 20 commits.
