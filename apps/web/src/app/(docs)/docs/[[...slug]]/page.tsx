@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { createRelativeLink } from "fumadocs-ui/mdx";
-import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
+import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/layouts/docs/page";
 
 import { canonicalAlternates, pageOpenGraph, pageTwitter } from "#/lib/agent/page-metadata.ts";
 import { source } from "#/lib/source.ts";
