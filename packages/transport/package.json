@@ -1,6 +1,6 @@
 {
   "name": "@loremllm/transport",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "description": "Deprecated: use @loremllm/ai-sdk (StaticChatTransport) and @loremllm/eve (createStaticEveHandler). This package re-exports both.",
   "keywords": [
     "agent",
