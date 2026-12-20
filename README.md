@@ -52,6 +52,21 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 
 Responses stream in the [AI SDK UI message format](https://v6.ai-sdk.dev/docs/ai-sdk-ui/transport), so `useChat` works out of the box. Chat responses include the matched interaction's id, title, and similarity as message metadata. Errors are `application/problem+json` (RFC 9457) with meaningful status codes: `400` invalid payload, `403` private collection, `404` unknown collection or no match above the collection's similarity threshold. Full contract: [`/openapi.json`](https://www.loremllm.com/openapi.json) and [`/docs`](https://www.loremllm.com/docs).
 
+## Releasing
+
+npm packages (`@loremllm/ai-sdk`, `@loremllm/eve`, `@loremllm/transport`) publish from CI only, over npm trusted publishing: no token, provenance attached. Never `npm publish` from a machine. The `release` skill (`.claude/skills/release/SKILL.md`) runs these steps:
+
+1. Bump `version` and the package's `CHANGELOG.md` in a PR, and merge it to `main`.
+2. Tag that commit `<npm name>@<version>` and push the tag. Push **one tag per `git push`**: GitHub starts no run when more than three tags arrive at once.
+3. `.github/workflows/publish.yml` checks the tag matches `package.json` on `main`, builds and publishes. A version already on npm is skipped, so a failed run can be re-run.
+4. Check `npm view <name> dist-tags` shows the new version.
+
+Each package trusts `kyh/loremllm`'s `publish.yml`. A trust config no publish has used expires, and a run then fails with `ENEEDAUTH`. Re-create it (the package owner, with 2FA) and re-run the failed run:
+
+```sh
+npx -y npm@latest trust github <name> --repo kyh/loremllm --file publish.yml --allow-publish -y
+```
+
 ## License
 
 See [LICENSE](./LICENSE) for details.
