@@ -95,6 +95,8 @@ One tag per `git push`: GitHub starts no run when more than three tags arrive in
 
 A red run publishes nothing. If the cause is in CI or on npm (a missing trusted publisher), fix it and `gh run rerun <id>`; a version already on npm is skipped. If the cause is in the release commit, delete the tag (`git push origin :refs/tags/<tag> && git tag -d <tag>`), fix on main, and tag again.
 
+`npm error code ENEEDAUTH` at Publish means the package's trusted publisher is missing or expired (a trust config no publish has used expires). Only the owner can re-create it, with 2FA: hand them `npx -y npm@latest trust github <name> --repo kyh/loremllm --file publish.yml --allow-publish -y`, then `gh run rerun <id>`.
+
 ### 7. Report
 
 ```
