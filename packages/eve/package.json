@@ -1,6 +1,6 @@
 {
   "name": "@loremllm/eve",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Static mock server for the eve agent framework: eve's session + NDJSON stream routes, driven by scripted message parts.",
   "keywords": [
     "agent",

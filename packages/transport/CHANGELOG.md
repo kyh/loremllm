@@ -1,5 +1,10 @@
 # @loremllm/transport
 
+## 0.7.2 — 2026-12-20
+
+- dependency updates
+- published from CI with provenance
+
 ## 0.7.1 — 2026-10-10
 
 - fix(transport): realign static eve handler with eve 0.42 protocol
