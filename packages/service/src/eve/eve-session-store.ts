@@ -6,6 +6,16 @@ import { z } from "zod";
 
 const jsonValue = z.json();
 
+/** Whether a collection has this public id. A session can only be stored under one that exists. */
+export const eveCollectionExists = async (collectionPublicId: string) => {
+  const collection = await db.query.mockCollection.findFirst({
+    columns: { id: true },
+    where: { publicId: collectionPublicId },
+  });
+
+  return collection !== undefined;
+};
+
 /**
  * Database-backed session store for the hosted eve endpoints. Scoped to one
  * collection so a session minted under one collection's endpoint can never be

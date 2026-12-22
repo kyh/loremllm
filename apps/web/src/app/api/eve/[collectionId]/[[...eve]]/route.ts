@@ -1,14 +1,23 @@
 import { createStaticEveHandler } from "@loremllm/eve";
 
-import { createEveSessionStore } from "@repo/service/eve/eve-session-store";
+import { createEveSessionStore, eveCollectionExists } from "@repo/service/eve/eve-session-store";
 
 import { findBestMatch } from "#/lib/best-match.ts";
+
+import { markdownToEveParts } from "./eve-parts.ts";
 
 const handleEveRequest = async (
   request: Request,
   context: RouteContext<"/api/eve/[collectionId]/[[...eve]]">,
 ) => {
   const { collectionId } = await context.params;
+
+  if (request.method !== "OPTIONS" && !(await eveCollectionExists(collectionId))) {
+    return Response.json(
+      { error: "Collection not found.", ok: false },
+      { headers: { "access-control-allow-origin": "*", "cache-control": "no-store" }, status: 404 },
+    );
+  }
 
   const handler = createStaticEveHandler({
     chunkDelayMs: 20,
@@ -23,7 +32,7 @@ const handleEveRequest = async (
 
       const bestMatch = await findBestMatch(collectionId, query);
 
-      yield { text: bestMatch.output, type: "text" };
+      yield* markdownToEveParts(bestMatch.output, messages);
     },
     sessionStore: createEveSessionStore(collectionId),
   });
