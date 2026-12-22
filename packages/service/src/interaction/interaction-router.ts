@@ -90,9 +90,12 @@ export const interactionRouter = {
   }),
 
   delete: scoped.delete.handler(async ({ context, input }) => {
-    const { interaction } = await findOwnedInteraction(context, input.interactionId);
+    const { collection, interaction } = await findOwnedInteraction(context, input.interactionId);
 
-    await context.db.delete(mockInteraction).where(eq(mockInteraction.id, interaction.id));
+    await context.db.transaction(async (tx) => {
+      await tx.delete(mockInteraction).where(eq(mockInteraction.id, interaction.id));
+      await touchCollection(tx, collection.id, new Date());
+    });
 
     return { success: true } as const;
   }),

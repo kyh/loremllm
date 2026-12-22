@@ -139,4 +139,6 @@ While streaming, the markdown parser converts the document into a sequence of te
 2. A `tool-output-available` event when `state` is `output-available` or `output` is provided.
 3. A `tool-output-error` event when `state` is `output-error` or `errorText` is supplied.
 
+Both hosted endpoints share the parser (`apps/web/src/lib/markdown-chunks.ts`). `/api/eve` streams each fence as `actions.requested`, then `action.result` when there is an output or an error. eve's client ignores a call ID it has already seen in the session, so a repeated ID gets a numbered suffix there (`call_123`, then `call_123-2`).
+
 These events allow the UI to render progressive tool invocation states alongside the surrounding markdown content.

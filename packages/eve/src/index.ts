@@ -733,15 +733,31 @@ const createTurnEvents = (
   return { events: builder.events, nextSequence: builder.nextSequence };
 };
 
+/**
+ * Throw this from `mockResponse` to fail the turn with your own `code` on
+ * `turn.failed` and `session.failed`. Any other error reports
+ * `MOCK_RESPONSE_FAILED`.
+ */
+export class EveTurnError extends Error {
+  readonly code: string;
+
+  constructor(code: string, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.name = "EveTurnError";
+    this.code = code;
+  }
+}
+
 const createFailureEvents = (input: TurnStart & { error: unknown; sessionId: string }) => {
   const message = input.error instanceof Error ? input.error.message : "The mock response failed.";
+  const code = input.error instanceof EveTurnError ? input.error.code : "MOCK_RESPONSE_FAILED";
   const builder = startTurn(input);
   const { at, turnId } = input;
 
   stamp(
     builder,
     {
-      data: { code: "MOCK_RESPONSE_FAILED", message, sequence: takeSequence(builder), turnId },
+      data: { code, message, sequence: takeSequence(builder), turnId },
       type: "turn.failed",
     },
     at(),
@@ -749,7 +765,7 @@ const createFailureEvents = (input: TurnStart & { error: unknown; sessionId: str
   stamp(
     builder,
     {
-      data: { code: "MOCK_RESPONSE_FAILED", message, sessionId: input.sessionId },
+      data: { code, message, sessionId: input.sessionId },
       type: "session.failed",
     },
     at(),

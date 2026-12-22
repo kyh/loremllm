@@ -82,4 +82,27 @@ describe("another organization's rows", { skip: dbSuiteSkip }, () => {
     assert.equal(updated.output, "hey");
     assert.ok(stored && stored.updatedAt > longAgo);
   });
+
+  test("an owner's delete removes the interaction and bumps the collection", async () => {
+    const acme = await createOwner("acme");
+    const collection = await createCollection(acme.organization.id, { publicId: "acme-bot" });
+    const interaction = await insertInteraction(collection.id);
+    const longAgo = new Date(0);
+
+    await db
+      .update(mockCollection)
+      .set({ updatedAt: longAgo })
+      .where(eq(mockCollection.id, collection.id));
+
+    await clientFor(acme.context).interaction.delete({ interactionId: interaction.id });
+
+    const stored = await db.query.mockCollection.findFirst({
+      where: { id: collection.id },
+      with: { interactions: { columns: { id: true } } },
+    });
+
+    assert.ok(stored);
+    assert.deepEqual(stored.interactions, []);
+    assert.ok(stored.updatedAt > longAgo);
+  });
 });

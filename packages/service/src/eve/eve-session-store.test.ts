@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
 import { createCollection, createOrganization } from "../test-support/organization.test-utils.ts";
-import { createEveSessionStore } from "./eve-session-store.ts";
+import { createEveSessionStore, eveCollectionExists } from "./eve-session-store.ts";
 
 const createdSession = z.object({ continuationToken: z.string(), sessionId: z.string() });
 
@@ -32,6 +32,14 @@ const startSession = async (publicId: string) => {
 
 describe("createEveSessionStore", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
+
+  test("tells a collection that exists from one that doesn't", async () => {
+    const organization = await createOrganization("acme");
+    await createCollection(organization.id, { publicId: "demo" });
+
+    assert.equal(await eveCollectionExists("demo"), true);
+    assert.equal(await eveCollectionExists("missing"), false);
+  });
 
   test("keeps the session an eve handler creates, readable under its collection only", async () => {
     const organization = await createOrganization("acme");
