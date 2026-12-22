@@ -20,9 +20,6 @@ export const createQueryClient = () =>
       hydrate: {
         deserializeData: (data) => serializer.deserialize(data),
       },
-      mutations: {
-        networkMode: "always",
-      },
       queries: {
         retry: (failureCount, error) =>
           !environmentManager.isServer() && shouldRetryQuery(failureCount, error),
