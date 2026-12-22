@@ -6,14 +6,15 @@ import { toast } from "@repo/ui/components/sonner";
 import { useMutation } from "@tanstack/react-query";
 
 import { authClient } from "#/lib/auth-client.ts";
+import { authFailureOf } from "#/lib/auth-failure.ts";
 
 export const SignOutButton = () => {
   const router = useRouter();
 
   const signOut = useMutation({
     mutationFn: async () => await authClient.signOut(),
-    onError: () => {
-      toast.error("Failed to sign out");
+    onError: (error) => {
+      toast.error(authFailureOf(error).message);
     },
     onSuccess: () => {
       router.replace("/auth/login");

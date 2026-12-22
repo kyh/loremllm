@@ -99,17 +99,31 @@ const proveOne = async (browser: Browser, name: FlowName, flow: Flow, cookie: st
     }
   };
 
-  const outcome = await settle();
+  const capture = async () => {
+    try {
+      await page.screenshot({
+        caret: "initial",
+        fullPage: true,
+        path: path.join(dir, "after.png"),
+      });
+      await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
 
-  await page.screenshot({ caret: "initial", fullPage: true, path: path.join(dir, "after.png") });
-  await writeFile(path.join(dir, "a11y.txt"), await page.locator("body").ariaSnapshot());
+      return null;
+    } catch (error) {
+      return `could not capture the page: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  };
+
+  const outcome = await settle();
+  const captureError = await capture();
+  const error = outcome.error ?? captureError;
 
   const result = {
     consoleErrors,
     durationMs: Math.round(performance.now() - startedAt),
-    error: outcome.error,
+    error,
     flow: name,
-    passed: outcome.error === null,
+    passed: error === null,
     seen: outcome.seen,
     url: page.url(),
   };
