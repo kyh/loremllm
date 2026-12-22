@@ -24,16 +24,6 @@ const exec = (command: string) => {
   execSync(command, { cwd: ROOT_DIR, stdio: "inherit" });
 };
 
-const commandExists = (command: string) => {
-  try {
-    execSync(`command -v ${command}`, { stdio: "ignore" });
-
-    return true;
-  } catch {
-    return false;
-  }
-};
-
 const readEnvValue = (name: string) => {
   const line = fs
     .readFileSync(ENV_PATH, "utf-8")
@@ -92,18 +82,6 @@ const checkDatabaseUrl = () => {
   ok("TURSO_DATABASE_URL is not a local file: using it as is");
 };
 
-const checkAgentTooling = () => {
-  if (commandExists("agent-browser")) {
-    ok("agent-browser found");
-
-    return;
-  }
-
-  console.log(
-    `  ${dim("○ agent-browser not found (optional): npm i -g agent-browser && agent-browser install")}`,
-  );
-};
-
 const main = () => {
   console.log("\n  Bootstrapping loremllm\n");
 
@@ -113,7 +91,6 @@ const main = () => {
   ok("schema pushed");
   exec("pnpm db:seed");
   ok("seeded dev@loremllm.local (sign in with a code: pnpm sign-in-code)");
-  checkAgentTooling();
 
   console.log(`\n  ${styleText("green", "Ready.")} pnpm dev:web, then pnpm smoke\n`);
 };
