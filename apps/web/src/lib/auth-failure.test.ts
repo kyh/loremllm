@@ -32,4 +32,13 @@ describe("authFailureOf", () => {
       "Something went wrong. Try again.",
     );
   });
+
+  it("falls back when a crashed server answers with no JSON", () => {
+    for (const body of [undefined, null, "", "<html>Bad Gateway</html>"]) {
+      assert.deepEqual(authFailureOf(new BetterFetchError(502, "", body)), {
+        code: undefined,
+        message: "Something went wrong. Try again.",
+      });
+    }
+  });
 });
