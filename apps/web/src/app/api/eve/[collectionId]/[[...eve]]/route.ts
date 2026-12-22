@@ -4,7 +4,16 @@ import { createEveSessionStore, eveCollectionExists } from "@repo/service/eve/ev
 
 import { findBestMatch } from "#/lib/best-match.ts";
 
+import { toEveTurnError } from "./eve-error.ts";
 import { markdownToEveParts } from "./eve-parts.ts";
+
+const matchForTurn = async (collectionId: string, query: string) => {
+  try {
+    return await findBestMatch(collectionId, query);
+  } catch (error) {
+    throw error instanceof Error ? toEveTurnError(error) : error;
+  }
+};
 
 const handleEveRequest = async (
   request: Request,
@@ -30,7 +39,7 @@ const handleEveRequest = async (
           .map((part) => part.text)
           .join("\n") ?? "";
 
-      const bestMatch = await findBestMatch(collectionId, query);
+      const bestMatch = await matchForTurn(collectionId, query);
 
       yield* markdownToEveParts(bestMatch.output, messages);
     },

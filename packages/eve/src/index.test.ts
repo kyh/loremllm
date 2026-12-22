@@ -8,7 +8,7 @@ import type { UIMessage } from "ai";
 import { z } from "zod";
 
 import type { EveStreamEvent } from "./index.ts";
-import { createMemoryEveSessionStore, createStaticEveHandler } from "./index.ts";
+import { EveTurnError, createMemoryEveSessionStore, createStaticEveHandler } from "./index.ts";
 
 const HOST = "https://mock.test";
 
@@ -554,6 +554,29 @@ describe("createStaticEveHandler", () => {
         assert.strictEqual(failed.data.code, "MOCK_RESPONSE_FAILED");
         assert.strictEqual(failed.data.sessionId, sessionId);
       }
+    });
+
+    test("reports an EveTurnError's own code on both failure events", async () => {
+      const handler = createStaticEveHandler({
+        // oxlint-disable-next-line require-yield -- a scripted failure throws before any chunk
+        async *mockResponse() {
+          throw new EveTurnError("OUT_OF_CREDITS", "No credits left.");
+        },
+      });
+
+      const { sessionId } = await createSession(handler);
+      const events = await streamEvents(handler, sessionId);
+
+      const failures = events.flatMap((event) =>
+        event.type === "turn.failed" || event.type === "session.failed"
+          ? [{ code: event.data.code, message: event.data.message, type: event.type }]
+          : [],
+      );
+
+      assert.deepEqual(failures, [
+        { code: "OUT_OF_CREDITS", message: "No credits left.", type: "turn.failed" },
+        { code: "OUT_OF_CREDITS", message: "No credits left.", type: "session.failed" },
+      ]);
     });
 
     test("treats an empty mockResponse as a failure", async () => {

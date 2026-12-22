@@ -39,6 +39,15 @@ Each turn is matched against the mock's scenarios, with the eve session id as th
 
 `error(...)` and `fault(...)` replies emit `turn.failed` with a `code` and `message`. A tool part with `errorText` becomes an `action.result` with `TOOL_EXECUTION_FAILED`. A mock that throws ends the session with `session.failed`, so you can test how your eve client recovers.
 
+When LoremLLM itself can't answer a turn, `turn.failed` and `session.failed` carry one of these codes, matching the [error types](/docs/reference/errors) of the other endpoints:
+
+| Code                   | Meaning                                                |
+| ---------------------- | ------------------------------------------------------ |
+| `NO_SCENARIO_MATCHED`  | Nothing in the mock matched the message                |
+| `FORBIDDEN`            | The mock is private and the caller has no access to it |
+| `LOREMLLM_RATE_LIMIT`  | A [platform limit](/docs/platform/limits) was hit      |
+| `MOCK_RESPONSE_FAILED` | The reply failed for any other reason                  |
+
 ## Self-hosting
 
 [@loremllm/eve](/docs/packages/eve) exposes the same handler as a function, `createStaticEveHandler`, that you can mount in any server that speaks `Request` and `Response`.
