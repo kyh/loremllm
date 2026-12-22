@@ -3,7 +3,6 @@ import type { Page } from "playwright-core";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
 
-/** What a flow gets: a page already signed in (unless the flow signs in itself) and the run's id. */
 interface FlowContext {
   readonly page: Page;
   readonly baseUrl: string;
