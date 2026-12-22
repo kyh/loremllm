@@ -17,10 +17,10 @@ export const describeResponse = async (response: Response) => {
 export const mintSignInCode = (email: string) =>
   execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
 
-/** Signs `email` in through the real email-code endpoint and returns the session cookie header. */
-export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
+/** Signs the seeded user in through the real email-code endpoint and returns the cookie header. */
+export const signIn = async (baseUrl: string) => {
   const response = await fetch(`${baseUrl}/api/auth/sign-in/email-otp`, {
-    body: JSON.stringify({ email, otp: mintSignInCode(email) }),
+    body: JSON.stringify({ email: SEEDED_EMAIL, otp: mintSignInCode(SEEDED_EMAIL) }),
     headers: { "content-type": "application/json", origin: baseUrl },
     method: "POST",
     signal: deadline(),
@@ -28,7 +28,7 @@ export const signIn = async (baseUrl: string, email = SEEDED_EMAIL) => {
 
   if (!response.ok) {
     throw new Error(
-      `sign-in as ${email} failed: ${await describeResponse(response)}. ` +
+      `sign-in as ${SEEDED_EMAIL} failed: ${await describeResponse(response)}. ` +
         "Is the database seeded? (pnpm db:seed)",
     );
   }

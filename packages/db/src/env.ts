@@ -4,8 +4,8 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** The app's database, or undefined when unset or blank. */
-export const tursoDatabaseUrl = () => text(process.env.TURSO_DATABASE_URL);
+/** The app's libSQL database, or undefined when unset or blank. */
+export const tursoUrl = () => text(process.env.TURSO_DATABASE_URL);
 
-/** The hosted database's token; drizzle-kit rejects a blank one, so blank is undefined. */
+/** The hosted database's token, or undefined when unset or blank: a local file needs none. */
 export const tursoAuthToken = () => text(process.env.TURSO_AUTH_TOKEN);

@@ -10,5 +10,5 @@ export const isDevelopment = process.env.NODE_ENV === "development";
 /** True in a production build or server. */
 export const isProduction = process.env.NODE_ENV === "production";
 
-/** When this build was made, as `next.config.ts` stamps it, or undefined when unset or blank. */
+/** When this build was made, or undefined when unset or blank. Next inlines it from `next.config.ts`. */
 export const builtAt = () => text(process.env.BUILT_AT);

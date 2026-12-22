@@ -1,11 +1,11 @@
 import type { Config } from "drizzle-kit";
 
-import { tursoAuthToken, tursoDatabaseUrl } from "./src/env.ts";
+import { tursoAuthToken, tursoUrl } from "./src/env.ts";
 
 export default {
   dbCredentials: {
     authToken: tursoAuthToken(),
-    url: tursoDatabaseUrl() ?? "",
+    url: tursoUrl() ?? "",
   },
   dialect: "turso",
   out: "./drizzle",

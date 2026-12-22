@@ -4,11 +4,11 @@ const text = (value: string | undefined) => {
   return trimmed === "" ? undefined : trimmed;
 };
 
-/** True when CI is set, where the database suites must run. */
-export const isCi = () => text(process.env.CI) !== undefined;
+/** The database the app's own connection opens, or undefined when unset or blank. */
+export const tursoUrl = () => text(process.env.TURSO_DATABASE_URL);
 
 /** The disposable database the suites run on, or undefined when unset or blank. */
-export const testDatabaseUrl = () => text(process.env.TEST_TURSO_DATABASE_URL);
+export const testTursoUrl = () => text(process.env.TEST_TURSO_DATABASE_URL);
 
-/** The database the app's own connection opens. */
-export const appDatabaseUrl = () => text(process.env.TURSO_DATABASE_URL);
+/** Whether this run is CI's, where a skipped database suite would hide a failure. */
+export const runsInCi = () => text(process.env.CI) !== undefined;

@@ -4,16 +4,17 @@ import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 
-import { appDatabaseUrl, isCi, testDatabaseUrl } from "./env.ts";
+import { runsInCi, testTursoUrl, tursoUrl } from "./env.ts";
 
-const testUrl = testDatabaseUrl();
+const testDatabaseUrl = testTursoUrl();
+const isUnset = testDatabaseUrl === undefined;
 
-if (testUrl === undefined && isCi()) {
+if (isUnset && runsInCi()) {
   throw new Error("CI must run the database suites: set TEST_TURSO_DATABASE_URL.");
 }
 
 // WARNING: fixtures and better-auth write through the app's connection, so under test it must be the test database.
-if (testUrl !== undefined && appDatabaseUrl() !== testUrl) {
+if (!isUnset && tursoUrl() !== testDatabaseUrl) {
   throw new Error(
     "TURSO_DATABASE_URL must equal TEST_TURSO_DATABASE_URL under test: run `pnpm test`.",
   );
@@ -23,18 +24,18 @@ if (testUrl !== undefined && appDatabaseUrl() !== testUrl) {
  * `skip` for a suite that needs a real database: it runs only when TEST_TURSO_DATABASE_URL names a
  * disposable libSQL database with the schema pushed. CI must set it, so there an unset one throws.
  */
-export const dbSuiteSkip = testUrl === undefined ? "TEST_TURSO_DATABASE_URL is unset" : false;
+export const dbSuiteSkip = isUnset ? "TEST_TURSO_DATABASE_URL is unset" : false;
 
 /**
  * Call once in a suite gated by `dbSuiteSkip`: every test starts from empty tables. The reset runs
  * on a connection opened from TEST_TURSO_DATABASE_URL itself, so it can empty no other database.
  */
 export const resetDatabaseBeforeEach = () => {
-  if (testUrl === undefined) {
+  if (isUnset) {
     throw new Error("TEST_TURSO_DATABASE_URL is unset: gate the suite with dbSuiteSkip.");
   }
 
-  const testDb = drizzle({ connection: { url: testUrl } });
+  const testDb = drizzle({ connection: { url: testDatabaseUrl } });
 
   beforeEach(async () => {
     // WARNING: over HTTP the reset's `PRAGMA foreign_keys = OFF` does not reach its deletes, so the app tables, which reference the auth ones, go first.

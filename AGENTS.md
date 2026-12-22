@@ -4,6 +4,22 @@
 
 One pnpm/Turbo monorepo: `apps/web` (Next.js App Router) on `packages/contract` (the oRPC contract) and `packages/service` (its implementation + better-auth), `packages/db` (Drizzle + Turso/libSQL), `packages/ui` (shadcn/Base UI), and the published npm packages: `packages/ai-sdk` (`@loremllm/ai-sdk`, the AI SDK chat transport), `packages/eve` (`@loremllm/eve`, the eve mock server, built on ai-sdk's `mockResponse` types and its `./internal` helpers) and `packages/transport` (deprecated `@loremllm/transport`, a re-export shim of both).
 
+## How we work
+
+The same text in every kyh repo: change it in `kyh/init` first, then copy it out. A stricter rule
+elsewhere in this repo wins.
+
+- **Test what you changed, once, as you go.** Run the full `pnpm verify` once, before you push, not
+  before each commit. Re-run a passing check only when a later change could affect it. Don't
+  benchmark or compare old and new unless asked.
+- **Go deeper where a mistake is costly**: a schema change or migration, auth, payments, a release,
+  or a bug that is hard to reproduce. Check those as much as they need.
+- **Do what was asked.** List other problems you notice at the end, and leave them alone.
+- **When a request is unclear, pick a sensible default, say which, and keep going.** Ask first only
+  when a wrong guess would be hard to undo.
+- **Visual work gets a fresh reviewer.** Before you call it done, have a subagent that hasn't seen
+  the work critique screenshots of it. Fix what it finds, in two rounds at most.
+
 ## Quickstart (headless)
 
 ```sh
@@ -18,7 +34,7 @@ Nothing else to install: the database is a local SQLite file (`packages/db/local
 
 - **`BETTER_AUTH_SECRET`** — any random string. Auth misbehaves without one.
 - **`AI_GATEWAY_API_KEY`** — needed for any **embedding** through the Vercel AI Gateway (which needs the key _and_ a network): both **writing** an interaction (its input is embedded — `packages/service/src/interaction/embedding-service.ts`) and **semantically querying** one (`interaction.query` embeds the query text). So the `/api/chat` `type:"chat"` and `/api/eve` recipes below 500 without it. Without a key you can still sign in, browse, delete, make output-only edits, and use the `lorem`/`markdown` chat types — `pnpm db:seed` detects the missing key, seeds the account and an empty Demo collection, and tells you to re-run once you have one.
-- **`TURSO_AUTH_TOKEN`** — only a hosted database needs one; blank reads as unset.
+- **`TURSO_AUTH_TOKEN`** — only for a hosted database. Leave it commented out locally; a blank one reads as unset.
 
 To reset the database, stop the app, `rm -f packages/db/local.db*`, then `pnpm db:push && pnpm db:seed`.
 
@@ -42,7 +58,7 @@ curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
 
 ## Verify a change end-to-end
 
-Static gate (mirrors `.github/workflows/ci.yml`, which also runs `pnpm build` — run before every commit):
+Static gate (mirrors `.github/workflows/ci.yml`, which also runs `pnpm build` — run before every push):
 
 ```sh
 pnpm verify     # typecheck · lint · format · knip · test
@@ -62,14 +78,16 @@ The database suites run against a real libSQL database with the schema pushed, n
 
 The config adds to the presets: type assertions are banned outright (`as const` and `satisfies` remain; the preset's safety-comment rule is off because every assertion it would comment on is already an error), a `switch` over a union is exhaustive or has a `default`, relative and `#/` imports carry their extension, the package walls below are `no-restricted-imports`, `process.env` is read only in `env.ts` files, and `loremllm/*` (`scripts/lint/loremllm-plugin.ts`) holds the rules only this repo needs. A recurring review finding becomes a rule there, not a sentence here. Strictness (`denyWarnings`, `reportUnusedDisableDirectives`, `typeAware`) lives in the config's `options`, so `pnpm lint`, `lint:fix` and the editor agree. Lint is type-aware (run by the `oxlint-tsgolint` devDependency), so every file it reads must sit in a tsconfig: the published packages' tests and `packages/db/drizzle.config.ts` are typechecked for that reason. What each addition follows is in the `practices-tooling` skill. Sequential awaits are a recursive function or `for await`, never an `await` in a loop (`eachInOrder` in `packages/ai-sdk/src/shared.ts` streams chunks in order). Fix the code rather than adding an `oxlint-disable` comment; when a rule is genuinely wrong for a line, disable that line with a `-- reason`.
 
-Evidence — drive the **real** web UI in Chromium and keep what it showed:
+Evidence — drive the **real** UI against a running `pnpm dev:web` and keep what it showed:
 
 ```sh
-pnpm prove --list         # the feature map: each flow, its route and the files behind it
-pnpm prove collections    # or several names, or --all; needs pnpm dev:web and pnpm db:seed
+pnpm prove --list                # the feature map: each flow, its route and the files behind it
+pnpm prove collection-create     # or several names, or --all
 ```
 
-Each flow starts signed in as the seeded user (or signs in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. `--all` makes the three sign-in requests the rate limit above allows, so a second run straight after can get a 429: wait out the window. Poke around by hand with whatever browser agent you have installed, then turn what you checked into a flow. What each check proves, and which a PR needs, is in the `practices-development` skill.
+Each flow starts signed in as the seeded user (or handles sign-in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Code sign-in allows three requests a minute, and locally every client shares that bucket: `--all` needs more, so `sign-in-mistyped`, its last flow, waits up to a minute for the window; the others don't, so wait a minute yourself after a smoke or an earlier run. Flows leave their collections and accounts in the local database. What each check proves, and which a PR needs, is in the `practices-development` skill.
+
+Explore by hand with [agent-browser](https://github.com/vercel-labs/agent-browser), then turn what you checked into a flow. Agents working in parallel each pass their own `--session <name>`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
 
 The public API is curl-able without auth against a public collection:
 
@@ -146,7 +164,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 
 - **Mutations go through oRPC or the better-auth client — never Next Server Actions** (lint-enforced). The better-auth client throws on failure (set once, in `apps/web/src/lib/auth-client.ts`), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`.
 - **Every `useMutation` declares its own `onSuccess` invalidation.** There is no global `MutationCache` net (`apps/web/src/orpc/query-client.ts`), so a mutation added without one leaves stale UI. Invalidate the router key you affected (`orpc.collection.key()` — a partial-match prefix covering every `collection.*` query) unless you can name the single procedure that moved; an interaction write also bumps its collection's `updatedAt`, and the sidebar is ordered by it.
-- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
+- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing, development) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
 - **Package walls are lint-enforced.** `apps/web` and `packages/ui` never import `@repo/db`; `packages/ui` never imports `@repo/service`. Database access from the web app goes through an oRPC procedure or a `@repo/service` export (`@repo/service/eve/eve-session-store`).
 - **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Type stripping resolves nothing for you, so an import names the file: relative and `#/` imports carry `.ts`/`.tsx` in every workspace (`import/extensions` enforces it; `tsc` too in the `NodeNext` workspaces), and in the workspaces Node runs syntax must be erasable (no enums, no parameter properties; `apps/web` sets `erasableSyntaxOnly` too). A package with no `exports` map needs its file path where Node loads a value from it: `NextRequest` from `next/server.js` in `api/orpc/[[...rest]]/route.test.ts`; a type-only import is erased, so it stays `next/server`.
@@ -160,7 +178,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **Org scoping lives in `requireActiveOrganization`** (the session's active organization), not in input schemas — don't re-declare it as procedure input.
 - **`cacheComponents` and `partialPrefetching` are on** (`apps/web/next.config.ts`): a `<Link>` prefetches its route's static App Shell. Request data (the session, `searchParams`, `connection()`) is read only inside `<Suspense>` — `(app)/layout.tsx` checks the session there (the real gate); `src/proxy.ts` first 307s a `/dashboard` request with no session cookie to `/auth/login?next=…` (optimistic, cookie presence only). No route segment config (`dynamic`, `revalidate`); cache static output with `"use cache"`.
 - **The legal pages are claims about the code.** `/privacy` and `/terms` (`apps/web/src/lib/agent/site-pages.ts`) follow General Legal's templates (GDPR-enhanced privacy policy, website terms of use, JAMS arbitration) with each clause resolved to what this product does: a change to what the code collects, stores or sends changes the copy in the same commit.
-- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime: `packages/service/src`, `packages/db/src`, `apps/web/src/lib`, `scripts`, and the test variables in `packages/service/src/test-support`. A blank value reads as unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
 
 ## Commands
 
@@ -168,7 +186,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 pnpm bootstrap        # First run: .env, schema into packages/db/local.db, seed (idempotent)
 pnpm verify           # typecheck + lint + format + knip + test — the gate CI runs, then pnpm build
 pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
-pnpm prove --all      # Drive the real UI in Chromium, evidence in .evidence/<flow>/ (--list: every flow)
+pnpm prove <flow>     # Drive a feature in Chromium; evidence in .evidence/ (--list, --all)
 pnpm dev              # Start all (studio, app)
 pnpm dev:web          # Web app only -> http://localhost:3000
 pnpm build            # Build all

@@ -80,10 +80,6 @@ const waitForServer = async () => {
   await pollHealth(performance.now(), 0, "no response at all");
 };
 
-const openSession = async () => {
-  cookie = await signIn(BASE_URL);
-};
-
 const SECURITY_HEADERS = {
   "content-security-policy": "frame-ancestors 'none'",
   "permissions-policy": "camera=(), microphone=(), geolocation=(), browsing-topics=()",
@@ -150,7 +146,9 @@ const main = async () => {
     }
   });
 
-  await step(`signed in as ${SEEDED_EMAIL}`, openSession);
+  await step(`signed in as ${SEEDED_EMAIL}`, async () => {
+    cookie = await signIn(BASE_URL);
+  });
 
   await step("read the seeded Demo collection", async () => {
     const collections = await client.collection.list();

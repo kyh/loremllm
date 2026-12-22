@@ -18,12 +18,12 @@
     "format:fix": "oxfmt --write",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
+    "prove": "dotenv -e .env -- node scripts/prove/prove.ts",
     "smoke": "dotenv -e .env -- node scripts/smoke.ts",
     "test": "turbo run test --continue",
     "typecheck": "tsc --noEmit && turbo run typecheck",
     "verify": "pnpm typecheck && pnpm lint && pnpm format && pnpm knip && pnpm test",
-    "knip": "TURSO_DATABASE_URL=http://db.invalid knip",
-    "prove": "dotenv -e .env -- node scripts/prove/prove.ts"
+    "knip": "TURSO_DATABASE_URL=http://db.invalid knip"
   },
   "devDependencies": {
     "@interfere/landmines": "^0.1.0",

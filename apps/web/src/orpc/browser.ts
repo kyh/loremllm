@@ -3,7 +3,6 @@ import { RPCLink } from "@orpc/client/fetch";
 import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 import type { ContractClient } from "@repo/contract";
-
 import { isDevelopment } from "#/lib/env.ts";
 
 const getBrowserOrigin = () => {

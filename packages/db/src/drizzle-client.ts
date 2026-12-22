@@ -2,11 +2,11 @@ import { createClient } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
 
 import { relations } from "./drizzle-relations.ts";
-import { tursoAuthToken, tursoDatabaseUrl } from "./env.ts";
+import { tursoAuthToken, tursoUrl } from "./env.ts";
 
 const client = createClient({
   authToken: tursoAuthToken(),
-  url: tursoDatabaseUrl() ?? "",
+  url: tursoUrl() ?? "",
 });
 
 export const db = drizzle({ client, relations });
