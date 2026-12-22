@@ -7,7 +7,10 @@ const problemSchema = {
     detail: { description: "Human-readable explanation of this failure.", type: "string" },
     status: { description: "The HTTP status code.", type: "integer" },
     title: { description: "Short summary of the status.", type: "string" },
-    type: { description: "Always `about:blank`.", type: "string" },
+    type: {
+      description: `What went wrong, as a link to its entry in ${siteConfig.url}/docs/reference/errors, or \`about:blank\` when the status says it all.`,
+      type: "string",
+    },
   },
   required: ["type", "title", "status", "detail"],
   type: "object",
@@ -140,6 +143,7 @@ export const buildOpenApiDocument = () => ({
           "404": problemResponse(
             "Unknown collection, an empty collection, or no interaction above its similarity threshold.",
           ),
+          "429": problemResponse("Too many chat requests from this client. Retry in a minute."),
           "500": problemResponse("Unexpected failure, e.g. the embedding provider is unavailable."),
         },
         security: [],

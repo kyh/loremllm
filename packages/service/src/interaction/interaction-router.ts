@@ -115,6 +115,7 @@ export const interactionRouter = {
 
     if (!collection) {
       throw new ORPCError("NOT_FOUND", {
+        data: { missing: "collection" },
         message: "Collection not found",
       });
     }

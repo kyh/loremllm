@@ -14,13 +14,13 @@ Scripted errors from `error(...)` use each provider's own error shape. Errors fr
 }
 ```
 
-| Type                    | Status | Meaning                                                    |
-| ----------------------- | ------ | ---------------------------------------------------------- |
-| `invalid-request`       | 400    | The body isn't valid for this endpoint                     |
-| `unauthorized`          | 401    | A private mock was called without a valid key              |
-| `forbidden`             | 403    | The key lacks the scope, or the mock is in another project |
-| `mock-not-found`        | 404    | No mock has this slug                                      |
-| `no-scenario-matched`   | 404    | The mock has no fallback and nothing matched               |
-| `reply-schema-mismatch` | 422    | A `json` reply doesn't fit the request's schema            |
-| `loremllm-rate-limit`   | 429    | A [platform limit](/docs/platform/limits) was hit          |
-| `internal`              | 500    | Something broke on our side                                |
+| Type                                                            | Status | Meaning                                                    |
+| --------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
+| <span id="invalid-request">`invalid-request`</span>             | 400    | The body isn't valid for this endpoint                     |
+| <span id="unauthorized">`unauthorized`</span>                   | 401    | A private mock was called without a valid key              |
+| <span id="forbidden">`forbidden`</span>                         | 403    | The key lacks the scope, or the mock is in another project |
+| <span id="mock-not-found">`mock-not-found`</span>               | 404    | No mock has this slug                                      |
+| <span id="no-scenario-matched">`no-scenario-matched`</span>     | 404    | The mock has no fallback and nothing matched               |
+| <span id="reply-schema-mismatch">`reply-schema-mismatch`</span> | 422    | A `json` reply doesn't fit the request's schema            |
+| <span id="loremllm-rate-limit">`loremllm-rate-limit`</span>     | 429    | A [platform limit](/docs/platform/limits) was hit          |
+| <span id="internal">`internal`</span>                           | 500    | Something broke on our side                                |

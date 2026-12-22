@@ -25,7 +25,7 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
         publicId: "missing",
         query: "hi",
       }),
-      { code: "NOT_FOUND" },
+      { code: "NOT_FOUND", data: { missing: "collection" } },
     );
   });
 

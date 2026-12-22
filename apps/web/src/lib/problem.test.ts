@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { z } from "zod";
 
-import { PROBLEM_CONTENT_TYPE, problemResponse, readProblemDetail } from "./problem.ts";
+import {
+  PROBLEM_CONTENT_TYPE,
+  problemResponse,
+  readProblemDetail,
+  typedProblemResponse,
+} from "./problem.ts";
 
 describe("problemResponse", () => {
   test("is an RFC 9457 document with the problem content type", async () => {
@@ -21,6 +26,18 @@ describe("problemResponse", () => {
   test("falls back to a generic title for unmapped statuses", async () => {
     const body = z.object({ title: z.string() }).parse(await problemResponse(418, "teapot").json());
     assert.equal(body.title, "Error");
+  });
+});
+
+test("typedProblemResponse links the documented type, whatever host serves it", async () => {
+  const response = typedProblemResponse("loremllm-rate-limit", "Try again in 9s.");
+  assert.equal(response.status, 429);
+  assert.equal(response.headers.get("content-type"), PROBLEM_CONTENT_TYPE);
+  assert.deepEqual(await response.json(), {
+    detail: "Try again in 9s.",
+    status: 429,
+    title: "LoremLLM rate limit",
+    type: "https://www.loremllm.com/docs/reference/errors#loremllm-rate-limit",
   });
 });
 
