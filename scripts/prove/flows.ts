@@ -48,10 +48,10 @@ const signInThroughForm = async (page: Page, email: string) => {
 };
 
 const enterCodeWithinRateLimit = async (page: Page, code: string) => {
-  const answered = page.waitForResponse("**/api/auth/sign-in/email-otp");
-
-  await page.locator(CODE_INPUT).fill(code);
-  const response = await answered;
+  const [response] = await Promise.all([
+    page.waitForResponse("**/api/auth/sign-in/email-otp"),
+    page.locator(CODE_INPUT).fill(code),
+  ]);
 
   if (response.status() === 429) {
     await sleep(Number(response.headers()["x-retry-after"] ?? "60") * 1000);
