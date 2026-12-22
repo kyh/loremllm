@@ -4,15 +4,17 @@ import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 
-const testDatabaseUrl = process.env.TEST_TURSO_DATABASE_URL;
-const isUnset = testDatabaseUrl === undefined || testDatabaseUrl === "";
+import { runsInCi, testTursoUrl, tursoUrl } from "./env.ts";
 
-if (isUnset && process.env.CI !== undefined && process.env.CI !== "") {
+const testDatabaseUrl = testTursoUrl();
+const isUnset = testDatabaseUrl === undefined;
+
+if (isUnset && runsInCi()) {
   throw new Error("CI must run the database suites: set TEST_TURSO_DATABASE_URL.");
 }
 
 // WARNING: fixtures and better-auth write through the app's connection, so under test it must be the test database.
-if (!isUnset && process.env.TURSO_DATABASE_URL !== testDatabaseUrl) {
+if (!isUnset && tursoUrl() !== testDatabaseUrl) {
   throw new Error(
     "TURSO_DATABASE_URL must equal TEST_TURSO_DATABASE_URL under test: run `pnpm test`.",
   );
