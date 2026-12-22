@@ -16,6 +16,9 @@ next-env.d.ts
 # build output
 dist/
 
+# pnpm prove output
+.evidence/
+
 # misc
 .DS_Store
 *.pem

@@ -21,6 +21,10 @@ export default defineConfig({
   options: { denyWarnings: true, reportUnusedDisableDirectives: "error", typeAware: true },
   ignorePatterns: [...(core.ignorePatterns ?? []), ".source", ".claude", ".codex", ".agents"],
   overrides: [
+    {
+      files: ["**/env.ts"],
+      rules: { "node/no-process-env": "off" },
+    },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
     {
       files: ["apps/web/**"],
@@ -34,6 +38,7 @@ export default defineConfig({
   rules: {
     "anti-slop/require-safety-comment-for-type-assertion": "off",
     "import/extensions": ["error", "always", { checkTypeImports: true, ignorePackages: true }],
+    "node/no-process-env": "error",
     "typescript/consistent-type-assertions": ["error", { assertionStyle: "never" }],
     "typescript/no-floating-promises": [
       "error",

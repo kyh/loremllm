@@ -287,6 +287,9 @@ importers:
       oxlint-tsgolint:
         specifier: ^7.1.2000
         version: 7.1.2000
+      playwright-core:
+        specifier: 1.66.1
+        version: 1.66.1
       turbo:
         specifier: ^2.11.17
         version: 2.11.17
