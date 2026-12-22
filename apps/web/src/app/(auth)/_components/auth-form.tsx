@@ -190,7 +190,6 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
   const github = useMutation({
     mutationFn: async () =>
       await authClient.signIn.social({ callbackURL: nextPath, provider: "github" }),
-    networkMode: "always",
     onError: toastFailure,
     onMutate: () => {
       dispatch({ type: "github-started" });

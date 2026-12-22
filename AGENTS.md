@@ -81,11 +81,11 @@ The config adds to the presets: type assertions are banned outright (`as const` 
 Evidence — drive the **real** UI against a running `pnpm dev:web` and keep what it showed:
 
 ```sh
-pnpm prove --list                # the feature map: each flow, its route and the files behind it
-pnpm prove collection-create     # or several names, or --all
+pnpm e2e --list                # the feature map: each flow, its route and the files behind it
+pnpm e2e collection-create     # or several names, or --all
 ```
 
-Each flow starts signed in as the seeded user (or handles sign-in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. Code sign-in allows three requests a minute, and locally every client shares that bucket: `--all` needs more, so `sign-in-mistyped`, its last flow, waits up to a minute for the window; the others don't, so wait a minute yourself after a smoke or an earlier run. Flows leave their collections and accounts in the local database. What each check proves, and which a PR needs, is in the `practices-development` skill.
+Each flow starts signed in as the seeded user (or handles sign-in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/e2e/flows.ts`. Where playwright-core's own Chromium is missing, set `E2E_CHROMIUM` to a Chromium binary. Code sign-in allows three requests a minute, and locally every client shares that bucket: `--all` needs more, so `sign-in-mistyped`, its last flow, waits up to a minute for the window; the others don't, so wait a minute yourself after a smoke or an earlier run. Flows leave their collections and accounts in the local database. What each check proves, and which a PR needs, is in the `practices-development` skill.
 
 Explore by hand with [agent-browser](https://github.com/vercel-labs/agent-browser), then turn what you checked into a flow. Agents working in parallel each pass their own `--session <name>`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
 
@@ -126,7 +126,7 @@ If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next d
 
 | Surface                       | Command                         | Agent-verifiable at runtime?                                   |
 | ----------------------------- | ------------------------------- | -------------------------------------------------------------- |
-| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — `pnpm prove`, `pnpm smoke`                           |
+| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — `pnpm e2e`, `pnpm smoke`                             |
 | `@loremllm/ai-sdk` (npm)      | `pnpm -F @loremllm/ai-sdk test` | **Yes** — node:test, no network                                |
 | `@loremllm/eve` (npm)         | `pnpm -F @loremllm/eve test`    | **Yes** — node:test; the eve client one uses a loopback server |
 | Public API (`/api/chat`, eve) | `pnpm dev:web` + curl           | **Yes** — plain HTTP, no auth needed                           |
@@ -186,7 +186,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 pnpm bootstrap        # First run: .env, schema into packages/db/local.db, seed (idempotent)
 pnpm verify           # typecheck + lint + format + knip + test — the gate CI runs, then pnpm build
 pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
-pnpm prove <flow>     # Drive a feature in Chromium; evidence in .evidence/ (--list, --all)
+pnpm e2e <flow>     # Drive a feature in Chromium; evidence in .evidence/ (--list, --all)
 pnpm dev              # Start all (studio, app)
 pnpm dev:web          # Web app only -> http://localhost:3000
 pnpm build            # Build all

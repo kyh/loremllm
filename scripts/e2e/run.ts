@@ -13,9 +13,9 @@ const EVIDENCE_DIR = path.resolve(import.meta.dirname, "../../.evidence");
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
-const USAGE = `pnpm prove --list            the feature map: every flow, its route and its files
-pnpm prove <flow> [flow...]  drive those flows in Chromium
-pnpm prove --all             drive every flow
+const USAGE = `pnpm e2e --list            the feature map: every flow, its route and its files
+pnpm e2e <flow> [flow...]  drive those flows in Chromium
+pnpm e2e --all             drive every flow
 
 Evidence lands in .evidence/<flow>/: before.png, after.png, a11y.txt, result.json.
 Needs the dev server (pnpm dev:web) and a seeded database (pnpm db:seed).`;
@@ -45,7 +45,7 @@ const launch = async () => {
     throw new Error(
       `could not launch Chromium (${reason}). ` +
         "Run `pnpm exec playwright-core install chromium-headless-shell`, " +
-        "or point PROVE_CHROMIUM at a Chromium you have.",
+        "or point E2E_CHROMIUM at a Chromium you have.",
       { cause: error },
     );
   }
@@ -61,7 +61,7 @@ const cookiesFor = (cookie: string) => {
   });
 };
 
-const proveOne = async (browser: Browser, name: FlowName, flow: Flow, cookie: string | null) => {
+const runOne = async (browser: Browser, name: FlowName, flow: Flow, cookie: string | null) => {
   const dir = path.join(EVIDENCE_DIR, name);
   const consoleErrors: string[] = [];
   const startedAt = performance.now();
@@ -134,9 +134,9 @@ const proveOne = async (browser: Browser, name: FlowName, flow: Flow, cookie: st
   return result;
 };
 
-type Result = Awaited<ReturnType<typeof proveOne>>;
+type Result = Awaited<ReturnType<typeof runOne>>;
 
-const proveAll: (
+const runAll: (
   browser: Browser,
   names: readonly FlowName[],
   cookie: string | null,
@@ -148,7 +148,7 @@ const proveAll: (
     return done;
   }
 
-  const result = await proveOne(browser, name, FLOWS[name], cookie);
+  const result = await runOne(browser, name, FLOWS[name], cookie);
   const mark = result.passed ? "✓" : "✗";
 
   process.stdout.write(`${mark} ${name} (${result.durationMs} ms) → .evidence/${name}/\n`);
@@ -161,7 +161,7 @@ const proveAll: (
     process.stdout.write(`  console errors: ${result.consoleErrors.length} (see result.json)\n`);
   }
 
-  return await proveAll(browser, rest, cookie, [...done, result]);
+  return await runAll(browser, rest, cookie, [...done, result]);
 };
 
 const main = async () => {
@@ -193,7 +193,7 @@ const main = async () => {
   const browser = await launch();
 
   try {
-    const results = await proveAll(browser, names, cookie);
+    const results = await runAll(browser, names, cookie);
 
     return results.every((result) => result.passed) ? 0 : 1;
   } finally {

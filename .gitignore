@@ -16,7 +16,7 @@ next-env.d.ts
 # build output
 dist/
 
-# pnpm prove output
+# pnpm e2e output
 .evidence/
 
 # misc

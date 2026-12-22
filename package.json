@@ -18,7 +18,7 @@
     "format:fix": "oxfmt --write",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
-    "prove": "dotenv -e .env -- node scripts/prove/prove.ts",
+    "e2e": "dotenv -e .env -- node scripts/e2e/run.ts",
     "smoke": "dotenv -e .env -- node scripts/smoke.ts",
     "test": "turbo run test --continue",
     "typecheck": "tsc --noEmit && turbo run typecheck",

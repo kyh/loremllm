@@ -9,7 +9,7 @@ interface FlowContext {
   readonly stamp: string;
 }
 
-/** One feature an agent can reach directly, and the words on screen that prove it worked. */
+/** One feature an agent can reach directly, and the words on screen that show it worked. */
 export interface Flow {
   readonly summary: string;
   readonly route: string;
@@ -80,13 +80,13 @@ const createCollection = async (page: Page, baseUrl: string, name: string) => {
   return created;
 };
 
-/** Every flow `pnpm prove` can drive, by name. `pnpm prove --list` prints this map. */
+/** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "collection-create": {
     files: [`${DASHBOARD}/mock-dashboard.tsx`, `${DASHBOARD}/endpoint-card.tsx`],
     route: "/dashboard",
     run: async ({ baseUrl, page, stamp }) => {
-      const name = `Proved ${stamp}`;
+      const name = `E2E ${stamp}`;
       const created = await createCollection(page, baseUrl, name);
 
       return [
