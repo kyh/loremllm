@@ -40,6 +40,16 @@ The handler serves `POST /eve/v1/session`, `POST /eve/v1/session/:id`, `GET /eve
 | `cors`                                | `true` (default) allows any origin, `false` sends no CORS headers, `{ origin }` allows one |
 | `generateSessionId`, `now`            | Make ids and timestamps deterministic in tests                                             |
 
+## Failing a turn
+
+Throw from `mockResponse` to end the turn with `turn.failed` and `session.failed`. Both carry the code `MOCK_RESPONSE_FAILED`, or your own if you throw an `EveTurnError`:
+
+```ts
+import { EveTurnError } from "@loremllm/eve";
+
+throw new EveTurnError("OUT_OF_CREDITS", "No credits left.");
+```
+
 ## From a mock definition
 
 ```ts

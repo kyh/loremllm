@@ -48,7 +48,7 @@ Notes:
 - Supported parts on the eve wire: `text`, `reasoning`, `tool-*`, `dynamic-tool`, `step-start`. Parts with no eve representation (`file`, `source-*`, `data-*`) fail the turn loudly rather than dropping silently.
 - The handler routes on the `/eve/v1/` path segment, so any mount prefix works. CORS is on by default (any origin) since demos usually run cross-origin; pass `cors: { origin }` or `cors: false` to tighten.
 - Sessions live in memory by default. On serverless, pass a `sessionStore` backed by shared storage — the create request and the stream request for a turn can land on different instances.
-- A thrown `mockResponse` becomes a `turn.failed` + `session.failed` sequence, surfacing in `useEveAgent`'s `error`/`status`.
+- A thrown `mockResponse` becomes a `turn.failed` + `session.failed` sequence, surfacing in `useEveAgent`'s `error`/`status`. Its `code` is `MOCK_RESPONSE_FAILED`; throw `new EveTurnError(code, message)` to set your own.
 - HITL (`inputResponses`) turns and task-mode sessions aren't supported; every successful turn ends `session.waiting` (conversation mode).
 
 ## Session store
