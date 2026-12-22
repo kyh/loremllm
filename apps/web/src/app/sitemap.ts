@@ -1,17 +1,18 @@
 import { absoluteUrl } from "#/lib/agent/markdown.ts";
 import { buildSitemapEntries } from "#/lib/agent/sitemap-entries.ts";
+import { builtAt } from "#/lib/env.ts";
 import { source } from "#/lib/source.ts";
 
 import type { MetadataRoute } from "next";
 
 const sitemap = () => {
-  const builtAt = process.env.BUILT_AT;
+  const stamp = builtAt();
 
-  if (builtAt === undefined || builtAt === "") {
+  if (stamp === undefined) {
     throw new Error("BUILT_AT is unset: next.config.ts stamps it on every build");
   }
 
-  const lastModified = new Date(builtAt);
+  const lastModified = new Date(stamp);
   const entries = buildSitemapEntries(lastModified);
   const known = new Set(entries.map((entry) => entry.url));
 

@@ -18,7 +18,7 @@ Nothing else to install: the database is a local SQLite file (`packages/db/local
 
 - **`BETTER_AUTH_SECRET`** — any random string. Auth misbehaves without one.
 - **`AI_GATEWAY_API_KEY`** — needed for any **embedding** through the Vercel AI Gateway (which needs the key _and_ a network): both **writing** an interaction (its input is embedded — `packages/service/src/interaction/embedding-service.ts`) and **semantically querying** one (`interaction.query` embeds the query text). So the `/api/chat` `type:"chat"` and `/api/eve` recipes below 500 without it. Without a key you can still sign in, browse, delete, make output-only edits, and use the `lorem`/`markdown` chat types — `pnpm db:seed` detects the missing key, seeds the account and an empty Demo collection, and tells you to re-run once you have one.
-- Leave **`TURSO_AUTH_TOKEN`** commented out locally. `drizzle-kit` rejects an empty-string token, so `TURSO_AUTH_TOKEN=""` breaks `pnpm db:push`.
+- **`TURSO_AUTH_TOKEN`** — only a hosted database needs one; blank reads as unset.
 
 To reset the database, stop the app, `rm -f packages/db/local.db*`, then `pnpm db:push && pnpm db:seed`.
 
@@ -30,7 +30,7 @@ dev@loremllm.local  (no password: sign in with an emailed code)
 
 Created by `pnpm db:seed` (`packages/service/scripts/seed.ts`) with a personal organization and a public `demo` collection of 11 interactions. It signs in through better-auth's email-code API (`auth.api.signInEmailOTP`), not a raw insert, so the organization is provisioned by the same hook production uses. Idempotent — re-run any time.
 
-Sign-in is an emailed six-digit code (better-auth's `emailOTP`, five minutes, three tries); there are no passwords. `pnpm sign-in-code [email]` mints a code straight into the database (`auth.api.createVerificationOTP`), so nothing needs an inbox. Headless auth — exchange one for a session cookie and hand it to curl or agent-browser:
+Sign-in is an emailed six-digit code (better-auth's `emailOTP`, five minutes, three tries); there are no passwords. `pnpm sign-in-code [email]` mints a code straight into the database (`auth.api.createVerificationOTP`), so nothing needs an inbox. Headless auth — exchange one for a session cookie and hand it to curl or a browser agent:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
@@ -50,7 +50,7 @@ pnpm verify     # typecheck · lint · format · knip · test
 
 CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`, and that docs search (`/api/search`, fumadocs' `createFromSource`) finds a page.
 
-`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers, the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, payload parsing, markdown stream and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, payload parsing, markdown stream and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
 The database suites run against a real libSQL database with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of it before each test, so it must never be the dev one. The service `test` script defaults it to `packages/db/local.test.db` and pushes the schema first, so a plain `pnpm test` runs them, locally and in CI. Run the files outside that script without the variable and they report skipped; with `CI` set they fail rather than skip.
 
@@ -60,25 +60,16 @@ The database suites run against a real libSQL database with the schema pushed, n
 - **No explicit return types.** Pin a contract with `satisfies` or a typed const (`const handler: StaticEveHandler = …; return handler;`). In the published packages, check that `pnpm -F @loremllm/ai-sdk -F @loremllm/eve build` emits the same `dist/*.d.ts` signatures: an inferred type can silently change the published API.
 - **Tests use real implementations**: no module mocks, `mock.fn(impl)`, stubbed globals, stubbed queries or fake responses; spies only observe (`mock.method(console, "info")`, `mock.fn()`). No fixed sleeps: await the operation. Test files are `<subject>.test.ts` beside their subject, shared helpers are `src/test-support/<name>.test-utils.ts`, and a package declares explicit `exports`, never a `./*` → `./src/*` wildcard. A test that touches the database gates its suite with `{ skip: dbSuiteSkip }`, calls `resetDatabaseBeforeEach()` in it, inserts its rows through Drizzle (`test-support/organization.test-utils.ts`) and asserts on what comes back and what is stored. See the `practices-testing` skill.
 
-The config adds to the presets: type assertions are banned outright (`as const` and `satisfies` remain; the preset's safety-comment rule is off because every assertion it would comment on is already an error), a `switch` over a union is exhaustive or has a `default`, relative and `#/` imports carry their extension, and the package walls below are `no-restricted-imports`. Strictness (`denyWarnings`, `reportUnusedDisableDirectives`, `typeAware`) lives in the config's `options`, so `pnpm lint`, `lint:fix` and the editor agree. Lint is type-aware (run by the `oxlint-tsgolint` devDependency), so every file it reads must sit in a tsconfig: the published packages' tests and `packages/db/drizzle.config.ts` are typechecked for that reason. What each addition follows is in the `practices-tooling` skill. Sequential awaits are a recursive function or `for await`, never an `await` in a loop (`eachInOrder` in `packages/ai-sdk/src/shared.ts` streams chunks in order). Fix the code rather than adding an `oxlint-disable` comment; when a rule is genuinely wrong for a line, disable that line with a `-- reason`.
+The config adds to the presets: type assertions are banned outright (`as const` and `satisfies` remain; the preset's safety-comment rule is off because every assertion it would comment on is already an error), a `switch` over a union is exhaustive or has a `default`, relative and `#/` imports carry their extension, the package walls below are `no-restricted-imports`, `process.env` is read only in `env.ts` files, and `loremllm/*` (`scripts/lint/loremllm-plugin.ts`) holds the rules only this repo needs. A recurring review finding becomes a rule there, not a sentence here. Strictness (`denyWarnings`, `reportUnusedDisableDirectives`, `typeAware`) lives in the config's `options`, so `pnpm lint`, `lint:fix` and the editor agree. Lint is type-aware (run by the `oxlint-tsgolint` devDependency), so every file it reads must sit in a tsconfig: the published packages' tests and `packages/db/drizzle.config.ts` are typechecked for that reason. What each addition follows is in the `practices-tooling` skill. Sequential awaits are a recursive function or `for await`, never an `await` in a loop (`eachInOrder` in `packages/ai-sdk/src/shared.ts` streams chunks in order). Fix the code rather than adding an `oxlint-disable` comment; when a rule is genuinely wrong for a line, disable that line with a `-- reason`.
 
-Runtime — drive the real web UI with [agent-browser](https://github.com/vercel-labs/agent-browser):
+Evidence — drive the **real** web UI in Chromium and keep what it showed:
 
 ```sh
-agent-browser open http://localhost:3000/auth/login
-agent-browser wait '[data-test="email-input"]' # the form streams in under <Suspense>
-agent-browser snapshot                        # accessibility tree with @eN refs
-agent-browser fill @e8 dev@loremllm.local     # email  (also has data-test="email-input")
-agent-browser click @e9                       # Continue with email: the code lands in pnpm dev:web's log
-agent-browser snapshot
-agent-browser fill @e8 <code>                 # data-test="code-input"; or a fresh one: pnpm sign-in-code
-agent-browser click @e9                       # Sign in
-agent-browser snapshot                        # assert the Demo collection renders in the sidebar
+pnpm prove --list         # the feature map: each flow, its route and the files behind it
+pnpm prove collections    # or several names, or --all; needs pnpm dev:web and pnpm db:seed
 ```
 
-Refs are assigned per snapshot — read them from your own snapshot rather than trusting the numbers above.
-
-Agents working in parallel each pass their own `--session <name>` to `agent-browser`, or they share one browser. Locate by `snapshot -i` refs or `find role … --name`, never `find text`, which can match a hidden duplicate label. A background tab gets no animation frames, so menus won't open: `agent-browser tab keep live` fixes it.
+Each flow starts signed in as the seeded user (or signs in itself), runs, and writes `.evidence/<flow>/` (`before.png`, `after.png`, `a11y.txt`, `result.json` with the words it saw and any console errors). Touched a feature? Run its flow and cite the evidence in the PR; no flow covers it? Add one to `scripts/prove/flows.ts`. Where playwright-core's own Chromium is missing, set `PROVE_CHROMIUM` to a Chromium binary. `--all` makes the three sign-in requests the rate limit above allows, so a second run straight after can get a 429: wait out the window. Poke around by hand with whatever browser agent you have installed, then turn what you checked into a flow. What each check proves, and which a PR needs, is in the `practices-development` skill.
 
 The public API is curl-able without auth against a public collection:
 
@@ -117,7 +108,7 @@ If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next d
 
 | Surface                       | Command                         | Agent-verifiable at runtime?                                   |
 | ----------------------------- | ------------------------------- | -------------------------------------------------------------- |
-| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — headless via agent-browser                           |
+| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — `pnpm prove`, `pnpm smoke`                           |
 | `@loremllm/ai-sdk` (npm)      | `pnpm -F @loremllm/ai-sdk test` | **Yes** — node:test, no network                                |
 | `@loremllm/eve` (npm)         | `pnpm -F @loremllm/eve test`    | **Yes** — node:test; the eve client one uses a loopback server |
 | Public API (`/api/chat`, eve) | `pnpm dev:web` + curl           | **Yes** — plain HTTP, no auth needed                           |
@@ -153,9 +144,9 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 
 ## Rules that matter
 
-- **Mutations go through oRPC or the better-auth client — never Next Server Actions.** There are none in `apps/web/src`; keep it that way.
+- **Mutations go through oRPC or the better-auth client — never Next Server Actions** (lint-enforced). The better-auth client throws on failure (set once, in `apps/web/src/lib/auth-client.ts`), so wrap a call in a TanStack mutation and show `authFailureOf(error).message`.
 - **Every `useMutation` declares its own `onSuccess` invalidation.** There is no global `MutationCache` net (`apps/web/src/orpc/query-client.ts`), so a mutation added without one leaves stale UI. Invalidate the router key you affected (`orpc.collection.key()` — a partial-match prefix covering every `collection.*` query) unless you can name the single procedure that moved; an interaction write also bumps its collection's `updatedAt`, and the sidebar is ordered by it.
-- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
+- **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: development, tooling, drizzle, better-auth, orpc, nextjs, ui, testing) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
 - **Package walls are lint-enforced.** `apps/web` and `packages/ui` never import `@repo/db`; `packages/ui` never imports `@repo/service`. Database access from the web app goes through an oRPC procedure or a `@repo/service` export (`@repo/service/eve/eve-session-store`).
 - **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Type stripping resolves nothing for you, so an import names the file: relative and `#/` imports carry `.ts`/`.tsx` in every workspace (`import/extensions` enforces it; `tsc` too in the `NodeNext` workspaces), and in the workspaces Node runs syntax must be erasable (no enums, no parameter properties; `apps/web` sets `erasableSyntaxOnly` too). A package with no `exports` map needs its file path where Node loads a value from it: `NextRequest` from `next/server.js` in `api/orpc/[[...rest]]/route.test.ts`; a type-only import is erased, so it stays `next/server`.
@@ -169,7 +160,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **Org scoping lives in `requireActiveOrganization`** (the session's active organization), not in input schemas — don't re-declare it as procedure input.
 - **`cacheComponents` and `partialPrefetching` are on** (`apps/web/next.config.ts`): a `<Link>` prefetches its route's static App Shell. Request data (the session, `searchParams`, `connection()`) is read only inside `<Suspense>` — `(app)/layout.tsx` checks the session there (the real gate); `src/proxy.ts` first 307s a `/dashboard` request with no session cookie to `/auth/login?next=…` (optimistic, cookie presence only). No route segment config (`dynamic`, `revalidate`); cache static output with `"use cache"`.
 - **The legal pages are claims about the code.** `/privacy` and `/terms` (`apps/web/src/lib/agent/site-pages.ts`) follow General Legal's templates (GDPR-enhanced privacy policy, website terms of use, JAMS arbitration) with each clause resolved to what this product does: a change to what the code collects, stores or sends changes the copy in the same commit.
-- **Server env is read in one place.** `packages/service/src/env.ts` parses it; nothing else in service touches `process.env`, bar the database-suite gate (`test-support/db-suite.test-utils.ts`), which reads the test variables. A new key goes in the schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A blank value reads as unset. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime; each turns a blank value into unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
 
 ## Commands
 
@@ -177,6 +168,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 pnpm bootstrap        # First run: .env, schema into packages/db/local.db, seed (idempotent)
 pnpm verify           # typecheck + lint + format + knip + test — the gate CI runs, then pnpm build
 pnpm smoke            # Drive a running app end-to-end (SMOKE_URL for a deployment; CI runs it)
+pnpm prove --all      # Drive the real UI in Chromium, evidence in .evidence/<flow>/ (--list: every flow)
 pnpm dev              # Start all (studio, app)
 pnpm dev:web          # Web app only -> http://localhost:3000
 pnpm build            # Build all

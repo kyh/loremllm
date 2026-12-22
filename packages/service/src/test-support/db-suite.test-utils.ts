@@ -4,15 +4,16 @@ import * as schemaAuth from "@repo/db/drizzle-schema-auth";
 import { drizzle } from "drizzle-orm/libsql";
 import { reset } from "drizzle-seed";
 
-const testDatabaseUrl = process.env.TEST_TURSO_DATABASE_URL;
-const isUnset = testDatabaseUrl === undefined || testDatabaseUrl === "";
+import { appDatabaseUrl, isCi, testDatabaseUrl } from "./env.ts";
 
-if (isUnset && process.env.CI !== undefined && process.env.CI !== "") {
+const testUrl = testDatabaseUrl();
+
+if (testUrl === undefined && isCi()) {
   throw new Error("CI must run the database suites: set TEST_TURSO_DATABASE_URL.");
 }
 
 // WARNING: fixtures and better-auth write through the app's connection, so under test it must be the test database.
-if (!isUnset && process.env.TURSO_DATABASE_URL !== testDatabaseUrl) {
+if (testUrl !== undefined && appDatabaseUrl() !== testUrl) {
   throw new Error(
     "TURSO_DATABASE_URL must equal TEST_TURSO_DATABASE_URL under test: run `pnpm test`.",
   );
@@ -22,18 +23,18 @@ if (!isUnset && process.env.TURSO_DATABASE_URL !== testDatabaseUrl) {
  * `skip` for a suite that needs a real database: it runs only when TEST_TURSO_DATABASE_URL names a
  * disposable libSQL database with the schema pushed. CI must set it, so there an unset one throws.
  */
-export const dbSuiteSkip = isUnset ? "TEST_TURSO_DATABASE_URL is unset" : false;
+export const dbSuiteSkip = testUrl === undefined ? "TEST_TURSO_DATABASE_URL is unset" : false;
 
 /**
  * Call once in a suite gated by `dbSuiteSkip`: every test starts from empty tables. The reset runs
  * on a connection opened from TEST_TURSO_DATABASE_URL itself, so it can empty no other database.
  */
 export const resetDatabaseBeforeEach = () => {
-  if (isUnset) {
+  if (testUrl === undefined) {
     throw new Error("TEST_TURSO_DATABASE_URL is unset: gate the suite with dbSuiteSkip.");
   }
 
-  const testDb = drizzle({ connection: { url: testDatabaseUrl } });
+  const testDb = drizzle({ connection: { url: testUrl } });
 
   beforeEach(async () => {
     // WARNING: over HTTP the reset's `PRAGMA foreign_keys = OFF` does not reach its deletes, so the app tables, which reference the auth ones, go first.

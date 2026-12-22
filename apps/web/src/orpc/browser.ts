@@ -4,6 +4,8 @@ import { createTanstackQueryUtils } from "@orpc/tanstack-query";
 
 import type { ContractClient } from "@repo/contract";
 
+import { isDevelopment } from "#/lib/env.ts";
+
 const getBrowserOrigin = () => {
   if (typeof window === "undefined") {
     throw new TypeError(
@@ -21,7 +23,7 @@ const link = new RPCLink({
       try {
         return await options.next();
       } catch (error) {
-        if (process.env.NODE_ENV === "development") {
+        if (isDevelopment) {
           console.error(error);
         }
 

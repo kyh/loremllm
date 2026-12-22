@@ -1,39 +1,33 @@
 "use client";
 
-import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
+import { useMutation } from "@tanstack/react-query";
 
 import { authClient } from "#/lib/auth-client.ts";
 
 export const SignOutButton = () => {
   const router = useRouter();
-  const [signingOut, setSigningOut] = useState(false);
 
-  const handleSignOut = async () => {
-    setSigningOut(true);
-    await authClient.signOut({
-      fetchOptions: {
-        onError: () => {
-          toast.error("Failed to sign out");
-          setSigningOut(false);
-        },
-        onSuccess: () => {
-          router.replace("/auth/login");
-          router.refresh();
-        },
-      },
-    });
-  };
+  const signOut = useMutation({
+    mutationFn: async () => await authClient.signOut(),
+    onError: () => {
+      toast.error("Failed to sign out");
+    },
+    onSuccess: () => {
+      router.replace("/auth/login");
+      router.refresh();
+    },
+  });
 
   return (
     <Button
       variant="ghost"
       size="sm"
-      loading={signingOut}
+      loading={signOut.isPending || signOut.isSuccess}
       onClick={() => {
-        void handleSignOut();
+        signOut.mutate();
       }}
     >
       Sign out

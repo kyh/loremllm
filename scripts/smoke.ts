@@ -1,4 +1,3 @@
-import { execFileSync } from "node:child_process";
 import { setTimeout as sleep } from "node:timers/promises";
 import { styleText } from "node:util";
 import { createORPCClient } from "@orpc/client";
@@ -6,11 +5,10 @@ import { RPCLink } from "@orpc/client/fetch";
 import type { ContractClient } from "@repo/contract";
 import { z } from "zod";
 
-const BASE_URL = (
-  process.env.SMOKE_URL ?? `http://localhost:${process.env.PORT ?? "3000"}`
-).replace(/\/$/u, "");
+import { describeResponse, SEEDED_EMAIL, signIn } from "./app-session.ts";
+import { appUrl } from "./env.ts";
 
-const EMAIL = "dev@loremllm.local";
+const BASE_URL = appUrl().replace(/\/$/u, "");
 
 const deadline = () => AbortSignal.timeout(15_000);
 
@@ -38,13 +36,6 @@ const link = new RPCLink({
 });
 
 const client: ContractClient = createORPCClient(link);
-
-const describeResponse = async (response: Response) => {
-  const body = await response.text().catch(() => "<unreadable body>");
-  const trimmed = body.replaceAll(/\s+/gu, " ").trim();
-
-  return `HTTP ${response.status} — ${trimmed.slice(0, 400) || "<empty body>"}`;
-};
 
 const probeHealth = async () => {
   try {
@@ -89,33 +80,8 @@ const waitForServer = async () => {
   await pollHealth(performance.now(), 0, "no response at all");
 };
 
-const mintSignInCode = () =>
-  execFileSync("pnpm", ["sign-in-code", EMAIL], { encoding: "utf-8" }).trim();
-
-const signIn = async () => {
-  const otp = mintSignInCode();
-
-  const response = await fetch(url("/api/auth/sign-in/email-otp"), {
-    body: JSON.stringify({ email: EMAIL, otp }),
-    headers: { ...BROWSER_HEADERS, "content-type": "application/json" },
-    method: "POST",
-    signal: deadline(),
-  });
-
-  if (!response.ok) {
-    fail(
-      `sign-in as ${EMAIL} failed: ${await describeResponse(response)}. ` +
-        "Is the database seeded? (pnpm db:seed)",
-    );
-  }
-
-  const cookies = response.headers.getSetCookie();
-
-  if (cookies.length === 0) {
-    fail("sign-in succeeded but set no session cookie");
-  }
-
-  cookie = cookies.map((value) => value.split(";")[0]).join("; ");
+const openSession = async () => {
+  cookie = await signIn(BASE_URL);
 };
 
 const SECURITY_HEADERS = {
@@ -184,7 +150,7 @@ const main = async () => {
     }
   });
 
-  await step(`signed in as ${EMAIL}`, signIn);
+  await step(`signed in as ${SEEDED_EMAIL}`, openSession);
 
   await step("read the seeded Demo collection", async () => {
     const collections = await client.collection.list();

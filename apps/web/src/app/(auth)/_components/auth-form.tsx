@@ -9,9 +9,11 @@ import { OTPInput } from "@repo/ui/components/otp-input";
 import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
 import { useForm } from "@tanstack/react-form";
+import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { authClient } from "#/lib/auth-client.ts";
+import { authFailureOf } from "#/lib/auth-failure.ts";
 import { authFlowReducer, initialAuthFlow } from "./auth-flow.ts";
 
 const CODE_LENGTH = 6;
@@ -24,17 +26,22 @@ const CODE_ERRORS = new Map([
   ["TOO_MANY_ATTEMPTS", "Too many tries. Send a new code."],
 ]);
 
-const errorMessageOf = (error: { code?: string; message?: string }) =>
-  CODE_ERRORS.get(error.code ?? "") ?? error.message ?? "Something went wrong. Try again.";
+const toastFailure = (thrown: Error) => {
+  const failure = authFailureOf(thrown);
+
+  toast.error(CODE_ERRORS.get(failure.code ?? "") ?? failure.message);
+};
 
 const sendCode = async (email: string) => {
-  const { error } = await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
+  try {
+    await authClient.emailOtp.sendVerificationOtp({ email, type: "sign-in" });
 
-  if (error) {
-    toast.error(errorMessageOf(error));
+    return true;
+  } catch (error) {
+    toastFailure(error instanceof Error ? error : new Error("Sign-in failed."));
+
+    return false;
   }
-
-  return error === null;
 };
 
 const EmailStep = ({ onSent }: { onSent: (email: string) => void }) => {
@@ -139,19 +146,15 @@ const CodeStep = ({
           verify={async (otp) => {
             const [emailPrefix] = email.split("@");
 
-            const { error } = await authClient.signIn.emailOtp({
-              email,
-              name: emailPrefix ?? "User",
-              otp,
-            });
+            try {
+              await authClient.signIn.emailOtp({ email, name: emailPrefix ?? "User", otp });
 
-            if (error) {
-              toast.error(errorMessageOf(error));
+              return true;
+            } catch (error) {
+              toastFailure(error instanceof Error ? error : new Error("Sign-in failed."));
 
               return false;
             }
-
-            return true;
           }}
           onSuccess={() => {
             router.replace(nextPath);
@@ -184,21 +187,17 @@ type AuthFormProps = {
 export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
   const [flow, dispatch] = useReducer(authFlowReducer, initialAuthFlow);
 
-  const handleAuthWithGithub = async () => {
-    dispatch({ type: "github-started" });
-    await authClient.signIn.social({
-      callbackURL: nextPath,
-      fetchOptions: {
-        onError: (ctx) => {
-          toast.error(ctx.error.message);
-        },
-        onResponse: () => {
-          dispatch({ type: "github-settled" });
-        },
-      },
-      provider: "github",
-    });
-  };
+  const github = useMutation({
+    mutationFn: async () =>
+      await authClient.signIn.social({ callbackURL: nextPath, provider: "github" }),
+    onError: toastFailure,
+    onMutate: () => {
+      dispatch({ type: "github-started" });
+    },
+    onSettled: () => {
+      dispatch({ type: "github-settled" });
+    },
+  });
 
   const handleResend = async (email: string) => {
     dispatch({ type: "resend-started" });
@@ -237,7 +236,7 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
         type="button"
         loading={flow.github === "redirecting"}
         onClick={() => {
-          void handleAuthWithGithub();
+          github.mutate();
         }}
       >
         Continue with Github
