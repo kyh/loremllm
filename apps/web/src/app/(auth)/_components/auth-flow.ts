@@ -1,34 +1,23 @@
 /**
- * The sign-in form's steps: pick a method (Github, or an email that gets a
- * code), then enter the code. Each step carries only the request it can have
- * in flight, so a Github redirect and a code resend can never overlap.
+ * The sign-in form's steps: enter an email, then the code sent to it. Only the
+ * code step can have a resend in flight, so only it carries one.
  */
 export type AuthFlow =
-  | { step: "method"; github: "idle" | "redirecting" }
+  | { step: "email" }
   | { step: "code"; email: string; resend: "idle" | "sending" };
 
 export type AuthFlowEvent =
-  | { type: "github-started" }
-  | { type: "github-settled" }
   | { type: "code-sent"; email: string }
   | { type: "back" }
   | { type: "resend-started" }
   | { type: "resend-settled" };
 
-export const initialAuthFlow = { github: "idle", step: "method" } satisfies AuthFlow;
+export const initialAuthFlow = { step: "email" } satisfies AuthFlow;
 
 type AuthFlowTransition = (flow: AuthFlow, event: AuthFlowEvent) => AuthFlow;
 
 export const authFlowReducer: AuthFlowTransition = (flow, event) => {
   switch (event.type) {
-    case "github-started": {
-      return flow.step === "method" ? { github: "redirecting", step: "method" } : flow;
-    }
-
-    case "github-settled": {
-      return flow.step === "method" ? initialAuthFlow : flow;
-    }
-
     case "code-sent": {
       return { email: event.email, resend: "idle", step: "code" };
     }

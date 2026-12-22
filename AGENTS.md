@@ -107,18 +107,7 @@ curl -X POST localhost:3000/api/eve/demo/eve/v1/session -H 'content-type: applic
 
 Don't stop at typecheck and tests — exercise the actual flow and observe the result.
 
-## OAuth without the internet
-
-Email codes need no external service: without `RESEND_API_KEY` they land in the server log. To exercise the **Github** button offline, use [emulate](https://github.com/vercel-labs/emulate), a local OAuth provider (fixtures in `emulate.config.yaml`). Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env`, then:
-
-```sh
-pnpm emulate     # GitHub emulator on :4000
-pnpm dev:web     # must be on :3000 — the registered redirect_uri is hardcoded there
-```
-
-With the var set, the shipped "Continue with Github" button routes through a dev-only `genericOAuth` provider aimed at the emulator — same button, no diverging prod path (unset ⇒ the real provider; see `packages/service/src/auth/auth.ts`). Open `/auth/login`, click it, and the emulator's user picker (`octocat`) completes sign-in.
-
-Pure HTTP: `POST /api/auth/sign-in/social {"provider":"github"}` returns the authorize URL directly — the same flow the button triggers.
+## Another port
 
 If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next dev -p 3011`). The auth URL is derived from it (`packages/service/src/auth/app-url.ts`: `BETTER_AUTH_URL` when set, else the Vercel deployment's URL, else `http://localhost:$PORT`), and it feeds better-auth's trusted origins — a mismatch breaks sign-in and every other `/api/auth/*` call.
 
@@ -202,7 +191,6 @@ pnpm db:push          # Push DB schema locally
 pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
 pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
 pnpm db:push-remote   # Print the plan for production, apply after a typed yes (denied to agents)
-pnpm emulate          # Local GitHub OAuth emulator on :4000
 ```
 
 ### Package-specific

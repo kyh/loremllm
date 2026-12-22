@@ -13,7 +13,6 @@
     "sign-in-code": "pnpm --silent -F @repo/service sign-in-code",
     "dev": "turbo watch studio dev --continue",
     "dev:web": "turbo watch dev --filter=@repo/web --continue",
-    "emulate": "npx emulate@0.9.0 --service github",
     "format": "oxfmt --check",
     "format:fix": "oxfmt --write",
     "lint": "oxlint",

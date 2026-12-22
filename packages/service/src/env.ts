@@ -33,11 +33,6 @@ const configSchema = z.object({
 
   EMAIL_FROM: textOr("LoremLLM <noreply@kyh.io>"),
 
-  GITHUB_CLIENT_ID: textOr(""),
-  GITHUB_CLIENT_SECRET: textOr(""),
-
-  NEXT_PUBLIC_GITHUB_EMULATOR_URL: origin,
-
   PORT: port,
 
   RESEND_API_KEY: optionalText,

@@ -5,7 +5,6 @@
       "Bash(pnpm verify:*)",
       "Bash(pnpm db:push:*)",
       "Bash(pnpm db:seed:*)",
-      "Bash(pnpm emulate:*)",
       "Bash(pnpm -F db studio:*)",
       "Bash(pnpm e2e:*)",
       "Bash(pnpm bootstrap:*)",

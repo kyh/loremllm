@@ -9,7 +9,6 @@ import { OTPInput } from "@repo/ui/components/otp-input";
 import { toast } from "@repo/ui/components/sonner";
 import { cn } from "cn";
 import { useForm } from "@tanstack/react-form";
-import { useMutation } from "@tanstack/react-query";
 import { z } from "zod";
 
 import { authClient } from "#/lib/auth-client.ts";
@@ -177,8 +176,8 @@ type AuthFormProps = {
   /**
    * Resolved server-side (see next-path.ts) and passed in, so the form has no
    * `useSearchParams` hook and renders in a single pass — no client-side
-   * Suspense boundary, and therefore no hydration gap where the Github button is
-   * missing from the server-rendered DOM. (The page's own Suspense around the
+   * Suspense boundary, and therefore no hydration gap where the form is missing
+   * from the server-rendered DOM. (The page's own Suspense around the
    * searchParams read is filled in the same server response.)
    */
   nextPath: string;
@@ -186,19 +185,6 @@ type AuthFormProps = {
 
 export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
   const [flow, dispatch] = useReducer(authFlowReducer, initialAuthFlow);
-
-  const github = useMutation({
-    mutationFn: async () =>
-      await authClient.signIn.social({ callbackURL: nextPath, provider: "github" }),
-    networkMode: "always",
-    onError: toastFailure,
-    onMutate: () => {
-      dispatch({ type: "github-started" });
-    },
-    onSettled: () => {
-      dispatch({ type: "github-settled" });
-    },
-  });
 
   const handleResend = async (email: string) => {
     dispatch({ type: "resend-started" });
@@ -232,24 +218,6 @@ export const AuthForm = ({ className, nextPath, ...props }: AuthFormProps) => {
 
   return (
     <div className={cn("grid gap-6", className)} {...props}>
-      <Button
-        variant="outline"
-        type="button"
-        loading={flow.github === "redirecting"}
-        onClick={() => {
-          github.mutate();
-        }}
-      >
-        Continue with Github
-      </Button>
-      <div className="relative">
-        <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t" />
-        </div>
-        <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-background text-muted-foreground px-2">Or</span>
-        </div>
-      </div>
       <EmailStep
         onSent={(email) => {
           dispatch({ email, type: "code-sent" });

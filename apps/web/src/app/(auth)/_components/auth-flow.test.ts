@@ -45,22 +45,6 @@ describe("authFlowReducer", () => {
     );
   });
 
-  test("a Github redirect only runs from the method step", () => {
-    assert.deepEqual(run([{ type: "github-started" }]), {
-      github: "redirecting",
-      step: "method",
-    });
-    assert.deepEqual(
-      run([{ type: "github-started" }, { type: "github-settled" }]),
-      initialAuthFlow,
-    );
-    assert.deepEqual(run([{ email: "a@b.co", type: "code-sent" }, { type: "github-started" }]), {
-      email: "a@b.co",
-      resend: "idle",
-      step: "code",
-    });
-  });
-
   test("a resend that settles after going back is ignored", () => {
     assert.deepEqual(
       run([{ email: "a@b.co", type: "code-sent" }, { type: "back" }, { type: "resend-settled" }]),

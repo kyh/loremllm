@@ -6,11 +6,11 @@ import { betterAuth } from "better-auth";
 // WARNING: not `better-auth/adapters/drizzle`, which reads `db._.fullSchema`, gone in drizzle 1.0.
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
-import { admin, emailOTP, genericOAuth, oAuthProxy, organization } from "better-auth/plugins";
+import { admin, emailOTP, organization } from "better-auth/plugins";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
-import { APP_URL, VERCEL_PRODUCTION_URL } from "./app-url.ts";
+import { APP_URL } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
 import { FALLBACK_ORGANIZATION_SLUG, slugify } from "./utils.ts";
 
@@ -21,8 +21,6 @@ if (!sendsEmail) {
 }
 
 const trustedOrigins = [APP_URL];
-
-const emulatorUrl = env.NEXT_PUBLIC_GITHUB_EMULATOR_URL;
 
 const generateAvailableSlug = async (slug: string, attempt = 0) => {
   const org = await db.query.organization.findFirst({
@@ -103,10 +101,6 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    oAuthProxy({
-      currentURL: APP_URL,
-      productionURL: VERCEL_PRODUCTION_URL ?? APP_URL,
-    }),
     organization(),
     emailOTP({
       sendVerificationOTP: async ({ email, otp, type }) => {
@@ -122,22 +116,6 @@ export const auth = betterAuth({
       },
     }),
     admin(),
-    ...(emulatorUrl === undefined
-      ? []
-      : [
-          genericOAuth({
-            config: [
-              {
-                authorizationUrl: `${emulatorUrl}/login/oauth/authorize`,
-                clientId: "loremllm-local-github",
-                clientSecret: "loremllm-local-github-secret",
-                providerId: "github",
-                tokenUrl: `${emulatorUrl}/login/oauth/access_token`,
-                userInfoUrl: `${emulatorUrl}/user`,
-              },
-            ],
-          }),
-        ]),
   ],
   rateLimit: {
     enabled: true,
@@ -146,13 +124,6 @@ export const auth = betterAuth({
     window: 60,
   },
   secret: env.BETTER_AUTH_SECRET,
-  socialProviders: {
-    github: {
-      clientId: env.GITHUB_CLIENT_ID,
-      clientSecret: env.GITHUB_CLIENT_SECRET,
-      redirectURI: `${APP_URL}/api/auth/callback/github`,
-    },
-  },
   trustedOrigins,
 });
 

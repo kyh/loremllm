@@ -31,5 +31,3 @@ export const appUrlOf = (source: AppUrlEnv) => {
 };
 
 export const APP_URL = appUrlOf(env);
-
-export const VERCEL_PRODUCTION_URL = vercelProductionUrlOf(env);
