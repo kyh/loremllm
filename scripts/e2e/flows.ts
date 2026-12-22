@@ -216,7 +216,9 @@ export const FLOWS = {
       await page.getByRole("button", { name: "Sign out" }).click();
       await page.waitForURL(/\/auth\/login/u, { timeout: SEEN_WITHIN_MS });
 
-      return [refused, landed, `signed out to ${new URL(page.url()).pathname}`];
+      await page.getByRole("textbox", { name: "Email" }).waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [refused, landed, `signed out to ${new URL(page.url()).pathname}, asked for an email`];
     },
     signsInItself: true,
     summary: "Mistype the emailed code, correct it, then sign out",

@@ -8,5 +8,8 @@ const text = (value: string | undefined) => {
 export const appUrl = () =>
   text(process.env.SMOKE_URL) ?? `http://localhost:${text(process.env.PORT) ?? "3000"}`;
 
+/** The database this process was pointed at, or undefined when unset or blank. */
+export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
+
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
