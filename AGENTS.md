@@ -107,18 +107,7 @@ curl -X POST localhost:3000/api/eve/demo/eve/v1/session -H 'content-type: applic
 
 Don't stop at typecheck and tests — exercise the actual flow and observe the result.
 
-## OAuth without the internet
-
-Email codes need no external service: without `RESEND_API_KEY` they land in the server log. To exercise the **Github** button offline, use [emulate](https://github.com/vercel-labs/emulate), a local OAuth provider (fixtures in `emulate.config.yaml`). Uncomment `NEXT_PUBLIC_GITHUB_EMULATOR_URL` in `.env`, then:
-
-```sh
-pnpm emulate     # GitHub emulator on :4000
-pnpm dev:web     # must be on :3000 — the registered redirect_uri is hardcoded there
-```
-
-With the var set, the shipped "Continue with Github" button routes through a dev-only `genericOAuth` provider aimed at the emulator — same button, no diverging prod path (unset ⇒ the real provider; see `packages/service/src/auth/auth.ts`). Open `/auth/login`, click it, and the emulator's user picker (`octocat`) completes sign-in.
-
-Pure HTTP: `POST /api/auth/sign-in/social {"provider":"github"}` returns the authorize URL directly — the same flow the button triggers.
+## Another port
 
 If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next dev -p 3011`). The auth URL is derived from it (`packages/service/src/auth/app-url.ts`: `BETTER_AUTH_URL` when set, else the Vercel deployment's URL, else `http://localhost:$PORT`), and it feeds better-auth's trusted origins — a mismatch breaks sign-in and every other `/api/auth/*` call.
 
@@ -178,7 +167,7 @@ There is no mobile, desktop, or extension target. Everything this repo ships can
 - **Org scoping lives in `requireActiveOrganization`** (the session's active organization), not in input schemas — don't re-declare it as procedure input.
 - **`cacheComponents` and `partialPrefetching` are on** (`apps/web/next.config.ts`): a `<Link>` prefetches its route's static App Shell. Request data (the session, `searchParams`, `connection()`) is read only inside `<Suspense>` — `(app)/layout.tsx` checks the session there (the real gate); `src/proxy.ts` first 307s a `/dashboard` request with no session cookie to `/auth/login?next=…` (optimistic, cookie presence only). No route segment config (`dynamic`, `revalidate`); cache static output with `"use cache"`.
 - **The legal pages are claims about the code.** `/privacy` and `/terms` (`apps/web/src/lib/agent/site-pages.ts`) follow General Legal's templates (GDPR-enhanced privacy policy, website terms of use, JAMS arbitration) with each clause resolved to what this product does: a change to what the code collects, stores or sends changes the copy in the same commit.
-- **Env is read only in `env.ts` files** (lint-enforced), one per runtime: `packages/service/src`, `packages/db/src`, `apps/web/src/lib`, `scripts`, and the test variables in `packages/service/src/test-support`. A blank value reads as unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, leaving GitHub (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
+- **Env is read only in `env.ts` files** (lint-enforced), one per runtime: `packages/service/src`, `packages/db/src`, `apps/web/src/lib`, `scripts`, and the test variables in `packages/service/src/test-support`. A blank value reads as unset. The server's is `packages/service/src/env.ts`: a new key goes in its schema, `turbo.json` `globalEnv` and `.env.example` together, or `env.test.ts` fails. A missing key disables its feature rather than crashing boot. Without `RESEND_API_KEY`, mail is logged, sign-in codes included, outside production only; a production deployment sends and logs nothing, warns once at boot, and refuses sign-in by email code up front, so nobody can sign in (`packages/service/src/email/send-email.ts`): a live code in production logs would hand the account to anyone who reads them. Turbo runs in strict env mode and strips a variable `turbo.json` does not list.
 
 ## Commands
 
@@ -202,7 +191,6 @@ pnpm db:push          # Push DB schema locally
 pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
 pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
 pnpm db:push-remote   # Print the plan for production, apply after a typed yes (denied to agents)
-pnpm emulate          # Local GitHub OAuth emulator on :4000
 ```
 
 ### Package-specific

@@ -339,7 +339,7 @@ const privacySections: ProseBlock[] = [
     "**Third-party sources.** We may combine personal information we receive from you with personal information falling within one of the categories identified above that we obtain from other sources, such as:",
   ),
   bullets(
-    "**Third-party services, such as GitHub, that you use to log into, or otherwise link to, your Service account.** This data may include your username, profile picture and other information associated with your account on that third-party service that is made available to us based on your account settings on that service. If you sign in with GitHub, we receive your GitHub name (or, if you have not set one, your username), your email address, the URL of your profile picture and your GitHub account ID, and we store the access token GitHub issues for the sign-in, which can read your GitHub profile and email addresses.",
+    "**Third-party services you used to log into your Service account.** The Service used to offer sign-in with GitHub. If you used it, your Service account still holds the GitHub name (or, if you had not set one, username), email address, profile picture URL and account ID, and the access token, that GitHub gave us then. That token can read your GitHub profile and email addresses.",
     "**Service providers** that provide services on our behalf or help us operate the Service or our business.",
   ),
   paragraph(
@@ -360,7 +360,7 @@ const privacySections: ProseBlock[] = [
     "**Cookies and other technologies.** Some of our automatic data collection is facilitated by cookies and other technologies. The Service uses only the following, all of them first-party technologies served by us:",
   ),
   bullets(
-    "**Essential.** These cookies are necessary to allow the technical operation of the Service. One keeps you signed in to the dashboard; it expires seven days after it is set and is cleared when you sign out. Another is set only while you sign in with GitHub, to tie GitHub's reply to the sign-in you started, and expires after five minutes. You can block or delete them in your browser settings, but you will then be unable to sign in; the documentation and the public API keep working without them.",
+    "**Essential.** This cookie is necessary to allow the technical operation of the Service. It keeps you signed in to the dashboard; it expires seven days after it is set and is cleared when you sign out. You can block or delete it in your browser settings, but you will then be unable to sign in; the documentation and the public API keep working without them.",
     "**Functionality / performance.** These enhance the performance and functionality of the Service. We use browser web storage (your browser's local storage), not a cookie, to remember whether you chose the light or the dark theme. The choice never leaves your device, and clearing your browser's site data resets it.",
   ),
   paragraph(
@@ -419,7 +419,7 @@ const privacySections: ProseBlock[] = [
     "Lorem and markdown requests to the API are answered and discarded.",
     "A question sent to a collection through `/api/chat` is embedded to find the closest match and is not stored in our database.",
     "The eve endpoint stores the conversation each session carries, the messages sent and the replies streamed back, so the session can continue. A session is kept until the collection it belongs to is deleted.",
-    "Your account and the collections and interactions you create, including the text of each interaction and the embedding vector made from it, stay in our database until you delete them or your account is deleted. If you sign in with GitHub, the access token it issued is kept with your account the same way.",
+    "Your account and the collections and interactions you create, including the text of each interaction and the embedding vector made from it, stay in our database until you delete them or your account is deleted. If you signed in with GitHub when the Service offered it, the access token it issued is kept with your account the same way.",
     "Session records, with the IP address and user agent each was created from, are deleted when you sign out or when your account is deleted.",
     "Rate-limit counters, keyed by IP address and the path requested, are deleted automatically by later authentication requests once they are more than a minute old.",
     "Vercel keeps its request logs for the short period its retention settings allow. The same logs hold the errors our server records, and when embedding a question or an interaction fails, the error can include the text being embedded.",
@@ -463,7 +463,7 @@ const privacySections: ProseBlock[] = [
     "**Third parties designated by you.** We may share your personal information with third parties where you have instructed us or provided your consent to do so.",
   ),
   paragraph(
-    "**Linked third-party services.** If you log into the Service with, or otherwise link your Service account to, a social media or other third-party service, we may share your personal information with that third-party service. The third party's use of the shared information will be governed by its privacy policy and the settings associated with your account with the third-party service. The Service offers sign-in with [GitHub](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement), used only if you choose it.",
+    "**Linked third-party services.** If you log into the Service with, or otherwise link your Service account to, a social media or other third-party service, we may share your personal information with that third-party service. The third party's use of the shared information will be governed by its privacy policy and the settings associated with your account with the third-party service. The Service currently offers no sign-in through a third party.",
   ),
   paragraph(
     "**Professional advisors.** Professional advisors, such as lawyers, auditors, bankers and insurers, in the course of the professional services that they render to us.",
@@ -638,7 +638,7 @@ const privacySections: ProseBlock[] = [
         "None",
       ],
       [
-        "Profile data, including your GitHub account ID, profile picture URL and access token if you sign in with GitHub",
+        "Profile data, including your GitHub account ID, profile picture URL and access token if you signed in with GitHub when the Service offered it",
         "Identifiers; California Customer Records; Sensitive personal information (account log-in credentials)",
         disclosurePurposes,
         disclosureRecipients,
@@ -710,7 +710,7 @@ const privacySections: ProseBlock[] = [
     [
       [
         "Service delivery and operations",
-        "Contact data; Profile data; Communications data; User-generated content and input data; data from GitHub, if you sign in with it; Device data",
+        "Contact data; Profile data; Communications data; User-generated content and input data; data from GitHub, if you signed in with it when the Service offered it; Device data",
         "Contractual Necessity.",
       ],
       [
@@ -904,7 +904,7 @@ const termsSections: ProseBlock[] = [
 
   heading("5. Third-Party Services & Other Users"),
   paragraph(
-    '5.1 **Third-Party Services.** The Site may include links to or integrations with third-party websites or services, such as sign-in with GitHub (collectively, "**Third-Party Services**"). We do not control, endorse, or take responsibility for any Third-Party Services. You use all Third-Party Services at your own risk, and you acknowledge and agree that the applicable third party\'s own terms and privacy practices will apply to such use.',
+    '5.1 **Third-Party Services.** The Site may include links to or integrations with third-party websites or services, such as GitHub, where our source code is published (collectively, "**Third-Party Services**"). We do not control, endorse, or take responsibility for any Third-Party Services. You use all Third-Party Services at your own risk, and you acknowledge and agree that the applicable third party\'s own terms and privacy practices will apply to such use.',
   ),
   paragraph(
     "5.2 **Other Users.** Your interactions with other users of the Site are solely between you and those users. We are not responsible for any loss or harm resulting from those interactions, and we reserve the right, but have no obligation, to get involved in disputes between users.",
@@ -1047,7 +1047,7 @@ const utilityPages: ProsePage[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "An interactive sign-in form (an emailed code, or GitHub). An account is only needed to create collections; the lorem and markdown API and the npm transport work without one.",
+        text: "An interactive sign-in form (an emailed code). An account is only needed to create collections; the lorem and markdown API and the npm transport work without one.",
       },
     ],
     description: `Sign in to ${siteConfig.name}.`,
