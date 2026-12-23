@@ -64,6 +64,17 @@ export const planEdit = (stored: StoredInteraction, fields: InteractionFields) =
   };
 };
 
+/** While this holds, a vector made from the text in `stored` is still the right one to save. */
+export const isTextUnchanged = (
+  stored: Pick<StoredInteraction, "description" | "id" | "input" | "title">,
+) =>
+  and(
+    eq(mockInteraction.id, stored.id),
+    sql`${mockInteraction.title} is ${stored.title}`,
+    sql`${mockInteraction.description} is ${stored.description}`,
+    sql`${mockInteraction.input} is ${stored.input}`,
+  );
+
 /**
  * Writes only the fields that changed, so an edit saved meanwhile keeps its own. With an
  * `embedding`, made from the text in `stored`, it writes only while that text is still the stored
@@ -78,20 +89,12 @@ export const saveEdit = async (
   }: { changes: ReturnType<typeof planEdit>["changes"]; embedding: number[] | null },
 ) => {
   const now = new Date();
-  const isStored = eq(mockInteraction.id, stored.id);
-
-  const isTextUnchanged = and(
-    isStored,
-    sql`${mockInteraction.title} is ${stored.title}`,
-    sql`${mockInteraction.description} is ${stored.description}`,
-    sql`${mockInteraction.input} is ${stored.input}`,
-  );
 
   return await db.transaction(async (tx) => {
     const [saved] = await tx
       .update(mockInteraction)
       .set({ ...changes, updatedAt: now, vector: embedding ?? undefined })
-      .where(embedding === null ? isStored : isTextUnchanged)
+      .where(embedding === null ? eq(mockInteraction.id, stored.id) : isTextUnchanged(stored))
       .returning(interactionReturning);
 
     if (saved) {

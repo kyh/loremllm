@@ -1,10 +1,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
-import { eq } from "@repo/db";
 import { db } from "@repo/db/drizzle-client";
 import { mockInteraction } from "@repo/db/drizzle-schema";
 
 import { generateEmbedding } from "../src/interaction/embedding-service.ts";
-import { buildEmbeddingText } from "../src/interaction/interaction-edit.ts";
+import { buildEmbeddingText, isTextUnchanged } from "../src/interaction/interaction-edit.ts";
 
 const BATCH_SIZE = 10;
 const DELAY_MS = 500;
@@ -17,6 +16,7 @@ const main = async () => {
 
   let successCount = 0;
   let errorCount = 0;
+  let skippedCount = 0;
 
   const backfill = async (interaction: (typeof interactions)[number], index: number) => {
     try {
@@ -24,13 +24,21 @@ const main = async () => {
 
       const vector = await generateEmbedding(buildEmbeddingText(interaction));
 
-      await db
+      const [saved] = await db
         .update(mockInteraction)
         .set({
           updatedAt: new Date(),
           vector,
         })
-        .where(eq(mockInteraction.id, interaction.id));
+        .where(isTextUnchanged(interaction))
+        .returning({ id: mockInteraction.id });
+
+      if (!saved) {
+        skippedCount += 1;
+        console.log("   Skipped: edited or deleted meanwhile");
+
+        return;
+      }
 
       successCount += 1;
       console.log(`   Done (${vector.length}d)`);
@@ -64,6 +72,7 @@ const main = async () => {
   console.log(`\n${"=".repeat(40)}`);
   console.log("Backfill complete");
   console.log(`Success: ${successCount}`);
+  console.log(`Skipped: ${skippedCount}`);
   console.log(`Errors: ${errorCount}`);
 };
 
