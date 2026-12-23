@@ -89,19 +89,19 @@ const DEMO_INTERACTION_CONFIGS = [
 ];
 
 const ensureUser = async () => {
-  const existingUser = await db.query.user.findFirst({
-    where: { email: USER_EMAIL },
+  const membership = await db.query.member.findFirst({
+    where: { user: { email: USER_EMAIL } },
   });
 
-  if (existingUser) {
-    console.log(`   ✅ User already exists: ${existingUser.email}`);
+  if (membership) {
+    console.log(`   ✅ User already exists: ${USER_EMAIL}`);
 
-    return existingUser.id;
+    return membership.userId;
   }
 
   const { user } = await signInWithCode(USER_EMAIL, USER_NAME);
 
-  console.log(`   ✅ User created: ${USER_EMAIL}`);
+  console.log(`   ✅ User ready: ${USER_EMAIL}`);
   console.log("   🔑 Sign in with a code: pnpm sign-in-code");
   console.log(`   ℹ️  Personal organization provisioned by the session hook`);
 
