@@ -1,5 +1,9 @@
 # @loremllm/ai-sdk
 
+## Unreleased
+
+- fix: an empty `text` or `reasoning` part ends like any other instead of staying in the `streaming` state
+
 ## 0.8.1 — 2026-12-20
 
 - internal: transport state modeled as an explicit reducer; no API change
