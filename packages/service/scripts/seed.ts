@@ -103,7 +103,7 @@ const ensureUser = async () => {
 
   console.log(`   ✅ User created: ${USER_EMAIL}`);
   console.log("   🔑 Sign in with a code: pnpm sign-in-code");
-  console.log(`   ℹ️  Personal organization provisioned by the signup hook`);
+  console.log(`   ℹ️  Personal organization provisioned by the session hook`);
 
   return user.id;
 };
@@ -115,7 +115,7 @@ const resolveOrganizationId = async (userId: string) => {
 
   if (!membership) {
     throw new Error(
-      `No organization found for ${USER_EMAIL}. The signup hook that creates the personal organization did not run — check packages/service/src/auth/auth.ts.`,
+      `No organization found for ${USER_EMAIL}. The session hook that creates the personal organization did not run — check packages/service/src/auth/auth.ts.`,
     );
   }
 

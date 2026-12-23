@@ -1,7 +1,5 @@
-import type { User } from "better-auth";
-import { eq } from "@repo/db";
+import { randomUUID } from "node:crypto";
 import { db } from "@repo/db/drizzle-client";
-import { session as sessionSchema, user as userSchema } from "@repo/db/drizzle-schema-auth";
 import { betterAuth } from "better-auth";
 // WARNING: not `better-auth/adapters/drizzle`, which reads `db._.fullSchema`, gone in drizzle 1.0.
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
@@ -12,7 +10,7 @@ import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts
 import { env } from "../env.ts";
 import { APP_URL } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
-import { FALLBACK_ORGANIZATION_SLUG, slugify } from "./utils.ts";
+import { FALLBACK_ORGANIZATION_SLUG, isSlugCollision, slugify } from "./utils.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
 
@@ -34,29 +32,10 @@ const generateAvailableSlug = async (slug: string, attempt = 0) => {
   return slug;
 };
 
-const setActiveOrganization = async (session: { userId: string }) => {
-  const firstOrg = await db.query.member.findFirst({
-    where: { userId: session.userId },
-  });
+const MAX_SLUG_ATTEMPTS = 3;
 
-  return {
-    data: {
-      ...session,
-      activeOrganizationId: firstOrg?.organizationId,
-    },
-  };
-};
-
-const backfillActiveOrganization = async (userId: string, organizationId: string) => {
-  try {
-    await db
-      .update(sessionSchema)
-      .set({ activeOrganizationId: organizationId })
-      .where(eq(sessionSchema.userId, userId));
-  } catch (error) {
-    console.error("Failed to set active organization on sign-up session:", error);
-  }
-};
+const slugFor = async (baseSlug: string, attempt: number) =>
+  attempt === 1 ? await generateAvailableSlug(baseSlug) : `${baseSlug}-${randomUUID().slice(0, 8)}`;
 
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
 const guardSignInCodes = createAuthMiddleware(async (ctx) => {
@@ -88,15 +67,10 @@ export const auth = betterAuth({
   databaseHooks: {
     session: {
       create: {
-        before: async (session) => await setActiveOrganization(session),
-      },
-    },
-    user: {
-      create: {
-        after: async (user) => {
-          const defaultOrganization = await createDefaultOrganization(user);
-          await backfillActiveOrganization(user.id, defaultOrganization.id);
-        },
+        // WARNING: create the organization here, not in user.create.after: a server that dies mid-sign-up never runs that again, and the next sign-in does run this.
+        before: async (session) => ({
+          data: { activeOrganizationId: await activeOrganizationIdOf(session.userId) },
+        }),
       },
     },
   },
@@ -131,8 +105,8 @@ type Auth = typeof auth;
 
 export type Session = Auth["$Infer"]["Session"];
 
-const createDefaultOrganization = async (user: User) => {
-  const slug = await generateAvailableSlug(slugify(user.name) || FALLBACK_ORGANIZATION_SLUG);
+const createPersonalOrganization = async (user: { id: string; name: string }, attempt = 1) => {
+  const slug = await slugFor(slugify(user.name) || FALLBACK_ORGANIZATION_SLUG, attempt);
 
   try {
     return await auth.api.createOrganization({
@@ -146,7 +120,28 @@ const createDefaultOrganization = async (user: User) => {
       },
     });
   } catch (error) {
-    await db.delete(userSchema).where(eq(userSchema.id, user.id));
+    if (attempt < MAX_SLUG_ATTEMPTS && isSlugCollision(error)) {
+      return await createPersonalOrganization(user, attempt + 1);
+    }
+
     throw error;
   }
+};
+
+const activeOrganizationIdOf = async (userId: string) => {
+  const membership = await db.query.member.findFirst({ where: { userId } });
+
+  if (membership) {
+    return membership.organizationId;
+  }
+
+  const user = await db.query.user.findFirst({ where: { id: userId } });
+
+  if (!user) {
+    throw new Error(`No user ${userId} to start a session for`);
+  }
+
+  const created = await createPersonalOrganization(user);
+
+  return created.id;
 };
