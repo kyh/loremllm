@@ -4,6 +4,7 @@ import { db } from "@repo/db/drizzle-client";
 import { mockInteraction } from "@repo/db/drizzle-schema";
 
 import { generateEmbedding } from "../src/interaction/embedding-service.ts";
+import { buildEmbeddingText } from "../src/interaction/interaction-edit.ts";
 
 const BATCH_SIZE = 10;
 const DELAY_MS = 500;
@@ -21,7 +22,7 @@ const main = async () => {
     try {
       console.log(`[${index + 1}/${interactions.length}] ${interaction.title}...`);
 
-      const vector = await generateEmbedding(interaction.input);
+      const vector = await generateEmbedding(buildEmbeddingText(interaction));
 
       await db
         .update(mockInteraction)
