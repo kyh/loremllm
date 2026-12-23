@@ -1,5 +1,6 @@
 import type { EveSessionStore } from "@loremllm/eve";
 import { parseEveSessionRecord } from "@loremllm/eve";
+import { and, eq, sql } from "@repo/db";
 import { db } from "@repo/db/drizzle-client";
 import { mockEveSession } from "@repo/db/drizzle-schema";
 import { z } from "zod";
@@ -34,6 +35,23 @@ export const createEveSessionStore = (collectionPublicId: string) =>
     },
     async set(sessionId, record) {
       const now = new Date();
+
+      if (record.turnCount > 1) {
+        const saved = await db
+          .update(mockEveSession)
+          .set({ record, updatedAt: now })
+          .where(
+            and(
+              eq(mockEveSession.id, sessionId),
+              eq(mockEveSession.collectionPublicId, collectionPublicId),
+              sql`json_extract(${mockEveSession.record}, '$.turnCount') = ${record.turnCount - 1}`,
+            ),
+          )
+          .returning({ id: mockEveSession.id });
+
+        return saved.length > 0;
+      }
+
       await db
         .insert(mockEveSession)
         .values({
@@ -47,5 +65,7 @@ export const createEveSessionStore = (collectionPublicId: string) =>
           set: { record, updatedAt: now },
           target: mockEveSession.id,
         });
+
+      return true;
     },
   }) satisfies EveSessionStore;

@@ -500,6 +500,83 @@ describe("createStaticEveHandler", () => {
       assert.strictEqual(new Set(sequences).size, sequences.length);
     });
 
+    test("keeps every turn when two messages are answered at once, in the order they finish", async () => {
+      const store = createMemoryEveSessionStore();
+      const secondReplied = Promise.withResolvers<null>();
+      const seen: string[][] = [];
+
+      const handler = createStaticEveHandler({
+        async *mockResponse({ messages }) {
+          const texts = messages.flatMap((message) =>
+            message.role === "user"
+              ? message.parts.flatMap((part) => (part.type === "text" ? [part.text] : []))
+              : [],
+          );
+
+          seen.push(texts);
+
+          if (texts.join(",") === "first,third") {
+            await secondReplied.promise;
+          }
+
+          yield { text: `reply to ${texts.at(-1)}`, type: "text" };
+        },
+        sessionStore: store,
+      });
+
+      const { sessionId } = await createSession(handler, "first");
+      const third = handler(postJson(`/eve/v1/session/${sessionId}`, { message: "third" }));
+      const second = await handler(postJson(`/eve/v1/session/${sessionId}`, { message: "second" }));
+      secondReplied.resolve(null);
+
+      const thirdResponse = await third;
+      assert.deepEqual([second.status, thirdResponse.status], [200, 200]);
+
+      const record = await store.get(sessionId);
+      assert.deepEqual(
+        record?.messages.map((message) => message.id),
+        [
+          "turn-1:user",
+          "turn-1:assistant",
+          "turn-2:user",
+          "turn-2:assistant",
+          "turn-3:user",
+          "turn-3:assistant",
+        ],
+      );
+      assert.equal(record?.turnCount, 3);
+      assert.deepEqual(seen.at(-1), ["first", "second", "third"]);
+
+      const sequences = record?.events.flatMap((event) =>
+        "data" in event && "sequence" in event.data ? [event.data.sequence] : [],
+      );
+
+      assert.deepEqual(sequences, [...new Set(sequences)]);
+    });
+
+    test("fails instead of answering a turn its store keeps refusing", async () => {
+      const store = createMemoryEveSessionStore();
+
+      const handler = createStaticEveHandler({
+        async *mockResponse() {
+          yield { text: "x", type: "text" };
+        },
+        sessionStore: {
+          get: store.get,
+          async set(sessionId, record) {
+            return record.turnCount === 1 && (await store.set(sessionId, record));
+          },
+        },
+      });
+
+      const { sessionId } = await createSession(handler);
+
+      await assert.rejects(
+        handler(postJson(`/eve/v1/session/${sessionId}`, { message: "again" })),
+        /refused turn 2/u,
+      );
+    });
+
     test("rejects turns for unknown sessions, continuation tokens, and HITL-only bodies", async () => {
       const handler = textHandler();
       const { sessionId, continuationToken } = await createSession(handler);
