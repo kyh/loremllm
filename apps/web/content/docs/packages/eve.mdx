@@ -40,6 +40,8 @@ The handler serves `POST /eve/v1/session`, `POST /eve/v1/session/:id`, `GET /eve
 | `cors`                                | `true` (default) allows any origin, `false` sends no CORS headers, `{ origin }` allows one |
 | `generateSessionId`, `now`            | Make ids and timestamps deterministic in tests                                             |
 
+In your own `sessionStore`, `set` should save only while the stored `turnCount` is one less than the record's, and resolve `false` otherwise. Then two messages answered at once both keep their turn: the handler calls `mockResponse` again for the second, with the newer history.
+
 ## Failing a turn
 
 Throw from `mockResponse` to end the turn with `turn.failed` and `session.failed`. Both carry the code `MOCK_RESPONSE_FAILED`, or your own if you throw an `EveTurnError`:

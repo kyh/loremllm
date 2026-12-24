@@ -93,17 +93,15 @@ export const collectionRouter = {
   update: scoped.update.handler(async ({ context, input }) => {
     const collection = await findOwnedCollection(context, input.collectionId);
 
+    // WARNING: write only what was sent (Drizzle skips undefined): the values read above may be stale, and writing isPublic back can undo a "Make private".
     const [updatedCollection] = await context.db
       .update(mockCollection)
       .set({
-        description:
-          input.description === undefined
-            ? collection.description
-            : input.description.trim() || null,
-        isPublic: input.isPublic ?? collection.isPublic,
-        metadata: input.metadata ?? collection.metadata,
-        minSimilarity: input.minSimilarity ?? collection.minSimilarity,
-        name: input.name ?? collection.name,
+        description: input.description === undefined ? undefined : input.description.trim() || null,
+        isPublic: input.isPublic,
+        metadata: input.metadata,
+        minSimilarity: input.minSimilarity,
+        name: input.name,
         updatedAt: new Date(),
       })
       .where(eq(mockCollection.id, collection.id))

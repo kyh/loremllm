@@ -1,5 +1,10 @@
 # @loremllm/eve
 
+## Unreleased
+
+- fix: two messages answered at once both keep their turn; the second used to overwrite the first
+- `EveSessionStore.set` may resolve `false` to refuse a turn that no longer follows the stored one; a store that resolves nothing works as before
+
 ## 0.8.1 — 2026-12-20
 
 - internal: explicit reducers and a simpler turn builder; no API change

@@ -970,6 +970,36 @@ describe("StaticChatTransport", () => {
 
       assert.strictEqual(textDeltaChunks.length, 0);
     });
+
+    test("ends empty text and reasoning, so neither is left streaming", async () => {
+      const transport = new StaticChatTransport({
+        async *mockResponse() {
+          yield { text: "", type: "reasoning" };
+          yield { text: "", type: "text" };
+        },
+      });
+
+      const chunks = await readAllChunks(
+        await transport.sendMessages({
+          ...createSendContext({ messages: [createUserMessage("Hello")] }),
+          abortSignal: undefined,
+        }),
+      );
+
+      assert.deepEqual(
+        chunks.map((chunk) => chunk.type),
+        [
+          "start",
+          "start-step",
+          "reasoning-start",
+          "reasoning-end",
+          "text-start",
+          "text-end",
+          "finish-step",
+          "finish",
+        ],
+      );
+    });
   });
 
   describe("Stream Control", () => {

@@ -186,10 +186,6 @@ const createTextLikeChunks = (
       : { id, providerMetadata, type: "reasoning-start" },
   );
 
-  if (part.text.length === 0) {
-    return;
-  }
-
   const pushDelta = (delta: string) => {
     if (delta.length > 0) {
       chunks.push(

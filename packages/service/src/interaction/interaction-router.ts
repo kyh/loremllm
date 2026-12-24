@@ -5,26 +5,13 @@ import { ORPCError } from "@orpc/server";
 import { findOwnedCollection, findOwnedInteraction, touchCollection } from "../collection/owned.ts";
 import { os, rateLimitByClientIp, requireActiveOrganization, requireSession } from "../orpc.ts";
 import { generateEmbedding } from "./embedding-service.ts";
+import {
+  buildEmbeddingText,
+  interactionReturning,
+  planEdit,
+  saveEdit,
+} from "./interaction-edit.ts";
 import { findSimilarInteractions } from "./interaction-search.ts";
-
-const buildEmbeddingText = (interaction: {
-  title?: string | null;
-  description?: string | null;
-  input: string;
-}) => `${interaction.title ?? ""} ${interaction.description ?? ""} ${interaction.input}`;
-
-// WARNING: never return `vector`: libsql cannot serialize a BLOB in RETURNING.
-const interactionReturning = {
-  collectionId: mockInteraction.collectionId,
-  createdAt: mockInteraction.createdAt,
-  description: mockInteraction.description,
-  id: mockInteraction.id,
-  input: mockInteraction.input,
-  output: mockInteraction.output,
-  responseSchema: mockInteraction.responseSchema,
-  title: mockInteraction.title,
-  updatedAt: mockInteraction.updatedAt,
-};
 
 const embedOrThrow = async (text: string, subject: string) => {
   try {
@@ -179,57 +166,24 @@ export const interactionRouter = {
 
   update: scoped.update.handler(async ({ context, input }) => {
     const { collection, interaction } = await findOwnedInteraction(context, input.interactionId);
+    const stored = { ...interaction, collectionId: collection.id };
 
-    const title = input.title ?? interaction.title;
-
-    const description =
-      input.description === undefined ? interaction.description : input.description.trim() || null;
-
-    const matchInput = input.input ?? interaction.input;
-    const output = input.output ?? interaction.output;
-
-    const matchingTextChanged =
-      title !== interaction.title ||
-      description !== interaction.description ||
-      matchInput !== interaction.input;
-
-    const embedding = matchingTextChanged
-      ? await embedOrThrow(
-          buildEmbeddingText({ description, input: matchInput, title }),
-          "interaction input",
-        )
-      : null;
-
-    const now = new Date();
-
-    const fieldUpdates = {
-      description,
-      input: matchInput,
-      output,
-      title,
-      updatedAt: now,
-    };
-
-    return await context.db.transaction(async (tx) => {
-      const [updatedInteraction] = await tx
-        .update(mockInteraction)
-        .set(
-          embedding
-            ? { ...fieldUpdates, vector: sql`vector32(${JSON.stringify(embedding)})` }
-            : fieldUpdates,
-        )
-        .where(eq(mockInteraction.id, interaction.id))
-        .returning(interactionReturning);
-
-      if (!updatedInteraction) {
-        throw new ORPCError("INTERNAL_SERVER_ERROR", {
-          message: "Failed to update interaction",
-        });
-      }
-
-      await touchCollection(tx, collection.id, now);
-
-      return updatedInteraction;
+    const { changes, embeddingText } = planEdit(stored, {
+      ...input,
+      description: input.description === undefined ? undefined : input.description.trim() || null,
     });
+
+    const embedding =
+      embeddingText === null ? null : await embedOrThrow(embeddingText, "interaction input");
+
+    const updatedInteraction = await saveEdit(context.db, stored, { changes, embedding });
+
+    if (!updatedInteraction) {
+      throw new ORPCError("CONFLICT", {
+        message: "This interaction changed while you were saving. Reload the page and try again.",
+      });
+    }
+
+    return updatedInteraction;
   }),
 };
