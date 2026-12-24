@@ -189,7 +189,15 @@ export interface EveSessionRecord<UI_MESSAGE extends UIMessage = UIMessage> {
  */
 export interface EveSessionStore<UI_MESSAGE extends UIMessage = UIMessage> {
   get: (sessionId: string) => Promise<EveSessionRecord<UI_MESSAGE> | undefined>;
-  set: (sessionId: string, record: EveSessionRecord<UI_MESSAGE>) => Promise<void>;
+  /**
+   * Saves `record`, which adds one turn. When two messages are answered at once, both add theirs to
+   * the same record, so save only while the stored `turnCount` is `record.turnCount - 1`, checked
+   * and written atomically, and resolve `false` otherwise: the handler then plays that turn again on
+   * the newer record. A first turn (`turnCount` 1) is always saved. A store that never resolves
+   * `false` keeps only the last of two such turns.
+   */
+  // oxlint-disable-next-line typescript/no-invalid-void-type -- `void` keeps a store that resolves nothing assignable
+  set: (sessionId: string, record: EveSessionRecord<UI_MESSAGE>) => Promise<boolean | void>;
 }
 
 /** Creates the default in-memory {@link EveSessionStore}. */
@@ -201,9 +209,14 @@ export const createMemoryEveSessionStore = <UI_MESSAGE extends UIMessage = UIMes
       return await Promise.resolve(sessions.get(sessionId));
     },
     async set(sessionId, record) {
-      sessions.set(sessionId, record);
+      const follows =
+        record.turnCount === 1 || sessions.get(sessionId)?.turnCount === record.turnCount - 1;
 
-      await Promise.resolve();
+      if (follows) {
+        sessions.set(sessionId, record);
+      }
+
+      return await Promise.resolve(follows);
     },
   };
 
@@ -829,12 +842,12 @@ export const createStaticEveHandler = <UI_MESSAGE extends UIMessage = UIMessage>
       status,
     });
 
-  const runTurn = async (
+  const runTurn: (
     sessionId: string,
     record: EveSessionRecord<UI_MESSAGE>,
     userMessage: ParsedUserMessage,
     clientContext: JsonValue | undefined,
-  ) => {
+  ) => Promise<string> = async (sessionId, record, userMessage, clientContext) => {
     const turnId = `turn-${record.turnCount + 1}`;
     const deliveryId = generateId("dlv");
     const isFirstTurn = record.turnCount === 0;
@@ -891,27 +904,37 @@ export const createStaticEveHandler = <UI_MESSAGE extends UIMessage = UIMessage>
     }
 
     // WARNING: eve's client drops every event until one carries this turn's delivery id.
-    record.events.push(
-      ...turn.events.map((event) => ({
-        ...event,
-        meta: { at: event.meta?.at ?? at(), deliveryIds: [deliveryId] },
-      })),
-    );
-    record.nextSequence = turn.nextSequence;
-    record.turnCount += 1;
-    record.messages.push(userUiMessage);
+    const deliveredEvents = turn.events.map((event) => ({
+      ...event,
+      meta: { at: event.meta?.at ?? at(), deliveryIds: [deliveryId] },
+    }));
 
-    if (assistantParts.length > 0) {
-      record.messages.push({
-        id: `${turnId}:assistant`,
-        parts: assistantParts,
-        role: "assistant",
-      });
+    const assistantMessages: EveMessage<UI_MESSAGE>[] =
+      assistantParts.length > 0
+        ? [{ id: `${turnId}:assistant`, parts: assistantParts, role: "assistant" }]
+        : [];
+
+    const saved = await sessionStore.set(sessionId, {
+      continuationToken: record.continuationToken,
+      events: [...record.events, ...deliveredEvents],
+      messages: [...contextMessages, ...assistantMessages],
+      nextSequence: turn.nextSequence,
+      turnCount: record.turnCount + 1,
+    });
+
+    if (saved !== false) {
+      return deliveryId;
     }
 
-    await sessionStore.set(sessionId, record);
+    const latest = await sessionStore.get(sessionId);
 
-    return deliveryId;
+    if (!latest || latest.turnCount <= record.turnCount) {
+      throw new Error(
+        `StaticEveHandler: sessionStore refused turn ${record.turnCount + 1} of session "${sessionId}", but holds no newer one.`,
+      );
+    }
+
+    return await runTurn(sessionId, latest, userMessage, clientContext);
   };
 
   const streamResponse = (

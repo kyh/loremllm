@@ -55,6 +55,8 @@ Notes:
 
 `EveSessionStore` is the persistence seam: `createMemoryEveSessionStore()` is the default, and `parseEveSessionRecord` validates records you read back from your own storage (a database row, KV, Redis).
 
+Two messages can be answered at once, and each saves the whole record. So a store's `set` should save only while the stored `turnCount` is one less than the record's, and resolve `false` otherwise; the handler then calls `mockResponse` again with the newer history. A store whose `set` never resolves `false` still works, but keeps only the last of two such turns.
+
 ## Migrating from `@loremllm/transport/eve`
 
 `@loremllm/transport` is deprecated. Replace `@loremllm/transport/eve` with `@loremllm/eve`; the API is unchanged.

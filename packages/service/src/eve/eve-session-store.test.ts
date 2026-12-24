@@ -67,4 +67,28 @@ describe("createEveSessionStore", { skip: dbSuiteSkip }, () => {
     const replaced = await store.get(sessionId);
     assert.equal(replaced?.turnCount, first.turnCount + 1);
   });
+
+  test("refuses the second of two turns that follow the same one", async () => {
+    const organization = await createOrganization("acme");
+    await createCollection(organization.id, { publicId: "demo" });
+    const store = createEveSessionStore("demo");
+    const { sessionId } = await startSession("demo");
+    const first = await store.get(sessionId);
+    assert.ok(first);
+
+    const turnOf = (id: string) => ({
+      ...first,
+      messages: [...first.messages, { id, parts: [], role: "user" as const }],
+      turnCount: 2,
+    });
+
+    const saved = await Promise.all([
+      store.set(sessionId, turnOf("one")),
+      store.set(sessionId, turnOf("other")),
+    ]);
+
+    assert.deepEqual(saved, [true, false]);
+    const stored = await store.get(sessionId);
+    assert.equal(stored?.messages.at(-1)?.id, "one");
+  });
 });

@@ -28,6 +28,8 @@ const handleEveRequest = async (
     );
   }
 
+  let matching: ReturnType<typeof matchForTurn> | undefined;
+
   const handler = createStaticEveHandler({
     chunkDelayMs: 20,
     async *mockResponse({ messages }) {
@@ -39,7 +41,9 @@ const handleEveRequest = async (
           .map((part) => part.text)
           .join("\n") ?? "";
 
-      const bestMatch = await matchForTurn(collectionId, query);
+      // WARNING: a turn that lost a race runs this again in the same request: look its answer up once, or it spends the rate limit twice.
+      matching ??= matchForTurn(collectionId, query);
+      const bestMatch = await matching;
 
       yield* markdownToEveParts(bestMatch.output, messages);
     },
