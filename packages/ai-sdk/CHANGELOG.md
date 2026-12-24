@@ -1,6 +1,6 @@
 # @loremllm/ai-sdk
 
-## Unreleased
+## 0.8.2 — 2026-12-24
 
 - fix: an empty `text` or `reasoning` part ends like any other instead of staying in the `streaming` state
 
