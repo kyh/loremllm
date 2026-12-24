@@ -36,6 +36,7 @@ describe("chat endpoint CORS", () => {
     );
 
     assert.equal(invalid.status, 400);
+    assert.match(await invalid.text(), /reference\/errors#invalid-request/u);
 
     for (const response of [OPTIONS(), GET(), invalid]) {
       assertPublicCors(response);

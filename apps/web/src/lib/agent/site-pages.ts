@@ -121,12 +121,12 @@ curl -N -X POST ${siteConfig.url}/api/chat \\
     { kind: "heading", text: "Errors" },
     {
       kind: "paragraph",
-      text: "Failures are `application/problem+json` (RFC 9457) with `type`, `title`, `status` and `detail`. `400` is an invalid body, `403` a private collection, `404` an unknown collection or no interaction above the collection's similarity threshold, `500` anything unexpected.",
+      text: "Failures are `application/problem+json` (RFC 9457) with `type`, `title`, `status` and `detail`. `400` is an invalid body, `403` a private collection, `404` an unknown collection or no interaction above the collection's similarity threshold, `429` too many requests, `500` anything unexpected. `type` tells the two `404`s apart: it ends in `#mock-not-found` or `#no-scenario-matched`.",
     },
     {
       kind: "code",
       language: "json",
-      text: '{\n  "type": "about:blank",\n  "title": "Bad Request",\n  "status": 400,\n  "detail": "Unknown request type \\"foo\\". Expected \\"chat\\", \\"markdown\\", or \\"lorem\\"."\n}',
+      text: '{\n  "type": "https://www.loremllm.com/docs/reference/errors#invalid-request",\n  "title": "Invalid request",\n  "status": 400,\n  "detail": "Unknown request type \\"foo\\". Expected \\"chat\\", \\"markdown\\", or \\"lorem\\"."\n}',
     },
     { kind: "heading", text: "Collections" },
     {

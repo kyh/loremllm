@@ -1,20 +1,15 @@
-import { COMMON_ERROR_STATUSES, ORPCError } from "@orpc/server";
 import { z } from "zod";
 
 import { loremIpsum } from "lorem-ipsum";
 
-import { findBestMatch } from "#/lib/best-match.ts";
-import { problemResponse } from "#/lib/problem.ts";
+import { findBestMatch, matchFailureType } from "#/lib/best-match.ts";
+import { problemResponse, typedProblemResponse } from "#/lib/problem.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
 import { streamMarkdownResponse } from "./markdown-stream.ts";
 import { parseRequestPayload, PayloadError } from "./schema.ts";
 
-const errorCode = z.string();
-
 const jsonBody = z.json();
-
-const orpcErrorStatus: Record<string, number | undefined> = COMMON_ERROR_STATUSES;
 
 // WARNING: never echo Origin or allow credentials here: a "chat" request reads a private collection for its signed-in member.
 const CORS_HEADERS = {
@@ -78,6 +73,13 @@ const respond = async (request: ReturnType<typeof parseRequestPayload>) => {
   }
 };
 
+const failureResponse = (error: Error) => {
+  const type =
+    error instanceof PayloadError ? "invalid-request" : (matchFailureType(error) ?? "internal");
+
+  return typedProblemResponse(type, error.message);
+};
+
 export const OPTIONS = () => applyCors(new Response(null, { status: 200 }));
 
 export const GET = () =>
@@ -95,17 +97,6 @@ export const POST = async (request: Request) => {
   } catch (error) {
     console.error("Error processing request:", error);
 
-    let status = 500;
-
-    if (error instanceof PayloadError) {
-      status = 400;
-    } else if (error instanceof ORPCError) {
-      const code = errorCode.safeParse(error.code);
-      status = (code.success ? orpcErrorStatus[code.data] : undefined) ?? 500;
-    }
-
-    return applyCors(
-      problemResponse(status, error instanceof Error ? error.message : "Unknown error"),
-    );
+    return applyCors(failureResponse(error instanceof Error ? error : new Error("Unknown error")));
   }
 };
