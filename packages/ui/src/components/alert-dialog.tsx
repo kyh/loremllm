@@ -4,6 +4,7 @@ import * as React from "react";
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 import { cn } from "cn";
+import { alertDialog, alertDialogStore } from "#/lib/alert-dialog.ts";
 import { rendersContent } from "#/lib/renders-content.ts";
 import { Button } from "#/components/button.tsx";
 
@@ -141,113 +142,19 @@ export {
   AlertDialogTrigger,
 };
 
-/**
- * Imperative global alert dialog. Call `alertDialog.open(title, options)` from
- * anywhere; render <GlobalAlertDialog /> once at the root.
- */
-export interface AlertState {
-  open: boolean;
-  title: React.ReactNode;
-  description?: React.ReactNode;
-  action?: {
-    hidden?: boolean;
-    label?: React.ReactNode;
-    onClick?: () => void | Promise<void>;
-  };
-  cancel?: {
-    hidden?: boolean;
-    label?: React.ReactNode;
-    onClick?: () => void | Promise<void>;
-  };
-}
-
-type Listener = () => void;
-
-const initialAlertState: AlertState = { open: false, title: "" };
-const initialListeners: Listener[] = [];
-
-const alertDialogStore = {
-  emitChange: () => {
-    for (const listener of alertDialogStore.listeners) {
-      listener();
-    }
-  },
-  getSnapshot: () => alertDialogStore.state,
-  listeners: initialListeners,
-  state: initialAlertState,
-  subscribe: (listener: Listener) => {
-    alertDialogStore.listeners.push(listener);
-
-    return () => {
-      alertDialogStore.listeners = alertDialogStore.listeners.filter((l) => l !== listener);
-    };
-  },
-};
-
-export const alertDialog = {
-  close: () => {
-    alertDialogStore.state = { ...alertDialogStore.state, open: false };
-    alertDialogStore.emitChange();
-  },
-  open: (title: React.ReactNode, options: Omit<AlertState, "open" | "title">) => {
-    alertDialogStore.state = { open: true, title, ...options };
-    alertDialogStore.emitChange();
-  },
-};
-
-const runAndClose = async (
-  onClick: (() => void | Promise<void>) | undefined,
-  onSettled: () => void,
-) => {
-  try {
-    await onClick?.();
-  } finally {
-    onSettled();
-    alertDialog.close();
-  }
-};
-
-type AlertChoice = "action" | "cancel";
-
-type AlertPending = AlertChoice | null;
-
-const pendingReducer = (
-  pending: AlertPending,
-  event: { type: "start"; choice: AlertChoice } | { type: "settle" },
-) => {
-  if (event.type === "settle") {
-    return null;
-  }
-
-  return pending ?? event.choice;
-};
-
 export const GlobalAlertDialog = () => {
-  const [pending, dispatch] = React.useReducer(pendingReducer, null);
-
   const alertState = React.useSyncExternalStore(
     alertDialogStore.subscribe,
     alertDialogStore.getSnapshot,
     alertDialogStore.getSnapshot,
   );
 
-  const choose = (choice: AlertChoice) => {
-    if (pending !== null) {
-      return;
-    }
-
-    dispatch({ choice, type: "start" });
-    void runAndClose(alertState[choice]?.onClick, () => {
-      dispatch({ type: "settle" });
-    });
-  };
+  const { pending } = alertState;
 
   const onOpenChange = (open: boolean) => {
-    if (open || pending !== null) {
-      return;
+    if (!open && pending === null) {
+      alertDialog.close();
     }
-
-    alertDialog.close();
   };
 
   return (
@@ -263,7 +170,7 @@ export const GlobalAlertDialog = () => {
           {alertState.action?.hidden !== true && (
             <Button
               onClick={() => {
-                choose("action");
+                void alertDialogStore.choose("action");
               }}
               loading={pending === "action"}
               disabled={pending === "cancel"}
@@ -275,7 +182,7 @@ export const GlobalAlertDialog = () => {
             <Button
               variant="secondary"
               onClick={() => {
-                choose("cancel");
+                void alertDialogStore.choose("cancel");
               }}
               loading={pending === "cancel"}
               disabled={pending === "action"}

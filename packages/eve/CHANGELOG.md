@@ -1,6 +1,6 @@
 # @loremllm/eve
 
-## Unreleased
+## 0.8.2 — 2026-12-24
 
 - fix: two messages answered at once both keep their turn; the second used to overwrite the first
 - `EveSessionStore.set` may resolve `false` to refuse a turn that no longer follows the stored one; a store that resolves nothing works as before

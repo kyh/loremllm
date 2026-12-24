@@ -1,7 +1,7 @@
 "use client";
 
 import type { SubmitEvent } from "react";
-import { alertDialog } from "@repo/ui/components/alert-dialog";
+import { alertDialog } from "@repo/ui/lib/alert-dialog";
 import { Badge } from "@repo/ui/components/badge";
 import { Button } from "@repo/ui/components/button";
 import {
