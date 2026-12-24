@@ -10,7 +10,7 @@
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsrs --noEmit",
     "test": "export TEST_TURSO_DATABASE_URL=${TEST_TURSO_DATABASE_URL:-file:../../packages/db/local.test.db} && pnpm -F @repo/db push:test && TURSO_DATABASE_URL=$TEST_TURSO_DATABASE_URL node --test --test-concurrency=1 'src/**/*.test.ts'",
     "seed": "pnpm with-env node scripts/seed.ts",
     "sign-in-code": "pnpm --silent with-env node scripts/sign-in-code.ts",
