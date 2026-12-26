@@ -38,6 +38,17 @@ Nothing else to install: the database is a local SQLite file (`packages/db/local
 
 To reset the database, stop the app, `rm -f packages/db/local.db*`, then `pnpm db:push && pnpm db:seed`.
 
+## Cloud sessions
+
+The same text in every kyh repo: change it in `kyh/init` first, then copy it out.
+
+A Claude Code cloud session, on this repo alone or on several in a project thread, is set up by the
+"kyh" cloud environment's setup script. It installs dependencies, writes `.env` from each
+`.env.example` with fresh secrets, adds the user Postgres runs as (sessions run as root) and links
+the Vercel Blob stores, with no real key in the session. It starts no process, so carry on from the
+quickstart as on a laptop. Anything else a cloud session needs goes in that script: a `SessionStart`
+hook doesn't run in project threads.
+
 ## Seeded login
 
 ```
