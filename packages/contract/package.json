@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./organization/organization-schema": "./src/organization/organization-schema.ts",
+    "./surface-parity": "./src/surface-parity.ts",
     "./client/query-retry": "./src/client/query-retry.ts"
   },
   "scripts": {
