@@ -3,6 +3,7 @@ import { z } from "zod";
 import { loremIpsum } from "lorem-ipsum";
 
 import { findBestMatch, matchFailureType } from "#/lib/best-match.ts";
+import { EXPOSED_LIMIT_HEADERS, platformLimitHeaders } from "#/lib/platform-limit.ts";
 import { problemResponse, typedProblemResponse } from "#/lib/problem.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
@@ -16,6 +17,7 @@ const CORS_HEADERS = {
   "Access-Control-Allow-Headers": "Content-Type, Authorization",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Access-Control-Allow-Origin": "*",
+  "Access-Control-Expose-Headers": EXPOSED_LIMIT_HEADERS,
 };
 
 const applyCors = (response: Response) => {
@@ -77,7 +79,7 @@ const failureResponse = (error: Error) => {
   const type =
     error instanceof PayloadError ? "invalid-request" : (matchFailureType(error) ?? "internal");
 
-  return typedProblemResponse(type, error.message);
+  return typedProblemResponse(type, error.message, platformLimitHeaders(error));
 };
 
 export const OPTIONS = () => applyCors(new Response(null, { status: 200 }));

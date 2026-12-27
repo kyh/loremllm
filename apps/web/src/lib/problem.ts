@@ -51,8 +51,8 @@ export const problemResponse = (status: number, detail: string, headers?: Header
   );
 
 /** A problem of a documented type, which sets its status and title. */
-export const typedProblemResponse = (type: ProblemType, detail: string) =>
-  respondWith({ ...PROBLEM_TYPES[type], detail, type: `${PROBLEM_TYPE_BASE}#${type}` });
+export const typedProblemResponse = (type: ProblemType, detail: string, headers?: HeadersInit) =>
+  respondWith({ ...PROBLEM_TYPES[type], detail, type: `${PROBLEM_TYPE_BASE}#${type}` }, headers);
 
 const problemDetail = z.object({ detail: z.string() });
 

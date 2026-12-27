@@ -3,17 +3,10 @@ import { createStaticEveHandler } from "@loremllm/eve";
 import { createEveSessionStore, eveCollectionExists } from "@repo/service/eve/eve-session-store";
 
 import { findBestMatch } from "#/lib/best-match.ts";
+import { withPlatformLimitHeaders } from "#/lib/platform-limit.ts";
 
 import { toEveTurnError } from "./eve-error.ts";
 import { markdownToEveParts } from "./eve-parts.ts";
-
-const matchForTurn = async (collectionId: string, query: string) => {
-  try {
-    return await findBestMatch(collectionId, query);
-  } catch (error) {
-    throw error instanceof Error ? toEveTurnError(error) : error;
-  }
-};
 
 const handleEveRequest = async (
   request: Request,
@@ -28,7 +21,25 @@ const handleEveRequest = async (
     );
   }
 
-  let matching: ReturnType<typeof matchForTurn> | undefined;
+  let matching: ReturnType<typeof findBestMatch> | undefined;
+  let matchFailure: Error | undefined;
+
+  const matchForTurn = async (query: string) => {
+    try {
+      // WARNING: a turn that lost a race runs this again in the same request: look its answer up once, or it spends the rate limit twice.
+      matching ??= findBestMatch(collectionId, query);
+
+      return await matching;
+    } catch (error) {
+      if (!(error instanceof Error)) {
+        throw error;
+      }
+
+      matchFailure = error;
+
+      throw toEveTurnError(error);
+    }
+  };
 
   const handler = createStaticEveHandler({
     chunkDelayMs: 20,
@@ -41,16 +52,16 @@ const handleEveRequest = async (
           .map((part) => part.text)
           .join("\n") ?? "";
 
-      // WARNING: a turn that lost a race runs this again in the same request: look its answer up once, or it spends the rate limit twice.
-      matching ??= matchForTurn(collectionId, query);
-      const bestMatch = await matching;
+      const bestMatch = await matchForTurn(query);
 
       yield* markdownToEveParts(bestMatch.output, messages);
     },
     sessionStore: createEveSessionStore(collectionId),
   });
 
-  return await handler(request);
+  const response = await handler(request);
+
+  return withPlatformLimitHeaders(response, matchFailure);
 };
 
 export const GET = handleEveRequest;

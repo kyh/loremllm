@@ -15,6 +15,10 @@ const lorem = (headers: Record<string, string>) =>
 const assertPublicCors = (response: Response) => {
   assert.equal(response.headers.get("access-control-allow-origin"), "*");
   assert.equal(response.headers.get("access-control-allow-credentials"), null);
+  assert.equal(
+    response.headers.get("access-control-expose-headers"),
+    "loremllm-limit, Retry-After",
+  );
 };
 
 describe("chat endpoint CORS", () => {
