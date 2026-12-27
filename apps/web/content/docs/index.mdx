@@ -1,53 +1,47 @@
 ---
 title: Introduction
-description: LoremLLM is a mock LLM API. Script completions, streams, tool calls and MCP servers, then point your code at them.
+description: LoremLLM mocks LLM replies. Store questions and answers in a collection, or script replies in code, and stream them into your chat UI.
 ---
 
-LoremLLM gives you a fake model that behaves exactly like a real one, except it says what you tell it to.
+LoremLLM stands in for the model behind a chat UI. You decide what it says, and it streams that back the way a real model would.
 
-You describe a **mock**: which requests it should recognise and what it should answer. LoremLLM serves that mock behind OpenAI, Anthropic, Vercel AI SDK, MCP and eve compatible endpoints. Your app talks to it the same way it talks to a provider. You change a base URL, nothing else.
+There are two ways to use it:
 
-```ts
-import OpenAI from "openai";
+- **Hosted.** Save questions and answers in a collection. Its endpoint finds the stored question closest in meaning to the one asked, and streams that answer. It speaks the Vercel AI SDK's stream format and the [eve](https://eve.dev) agent protocol.
+- **In your code.** Install a package and write the reply as a function. Nothing leaves the browser or your test process, and you need no account.
 
-const openai = new OpenAI({
-  baseURL: "https://api.loremllm.com/m/support-bot/v1",
-  apiKey: process.env.LOREMLLM_KEY,
-});
-
-const stream = await openai.chat.completions.create({
-  model: "gpt-4.1",
-  messages: [{ role: "user", content: "Refund order A-1042" }],
-  stream: true,
-});
+```bash
+curl -N -X POST https://www.loremllm.com/api/chat \
+  -H "content-type: application/json" \
+  -d '{"type":"lorem","units":"sentences","count":3}'
 ```
 
-That call streams back the reply you scripted for "refund": a `lookupOrder` tool call, then a `refund` tool call, then the final answer. It does the same thing on every run.
+That streams three sentences of lorem ipsum. It works right now, with no account and no key.
 
 ## Why mock a model
 
-- **Deterministic tests.** Agent code branches on what the model says. A mock says the same thing every time, so your tests stop flaking.
-- **Failures on demand.** Rate limits, timeouts, malformed chunks and streams that die halfway are rare against a real provider. A mock gives you each one whenever you ask.
-- **Build before the backend exists.** Front-end work on a chat UI needs realistic streams, tool calls and reasoning. You don't need a prompt that works yet.
-- **No bill, no key, no latency.** CI runs offline. Demos never go off script.
+- **Build before the backend exists.** A chat UI needs streams, tool calls and errors to design against. You don't need a prompt that works yet.
+- **Tests that don't flake.** A scripted reply is the same on every run.
+- **Demos that stay on script.** You wrote the answers.
+- **No tokens to pay for.** Nothing is generated.
 
-## How it fits together
+## Where to go next
 
 <Cards>
   <Card title="Quickstart" href="/docs/getting-started/quickstart">
-    Create a mock and stream from it in five minutes.
+    Stream a reply, then make your own collection.
   </Card>
-  <Card title="Concepts" href="/docs/getting-started/concepts">
-    Projects, mocks, scenarios and replies.
+  <Card title="Collections" href="/docs/collections/managing">
+    Store questions and answers, and choose who can ask.
   </Card>
-  <Card title="Endpoints" href="/docs/endpoints/openai">
-    Every provider format a mock speaks.
+  <Card title="Endpoints" href="/docs/endpoints/chat">
+    Call a collection from the AI SDK, eve or curl.
   </Card>
   <Card title="Packages" href="/docs/packages">
-    Mock and record from inside your code.
+    Script replies in your own code.
   </Card>
 </Cards>
 
 ## What LoremLLM is not
 
-LoremLLM never runs a language model and never calls one, except when you explicitly [record](/docs/guides/record-and-replay) real traffic. If you need novel answers, use a real provider. If you need the same answer every time, use LoremLLM.
+It doesn't write answers. It replays what you stored, and uses an embedding model only to compare questions. It isn't a stand-in for a provider's API either: there is no OpenAI or Anthropic compatible endpoint, so an SDK for one of those can't be pointed at it.

@@ -7,7 +7,7 @@ This directory contains markdown files with the output content for demo interact
 - `greeting.md` - Generic greeting message
 - `what-is-loremllm.md` - Explanation of LoremLLM platform
 - `main-features.md` - Overview of key features
-- `pricing.md` - Pricing tiers and information
+- `pricing.md` - What it costs
 - `getting-started.md` - Quick start guide
 - `use-cases.md` - Common use cases and examples
 - `api-integration.md` - Integration guide
@@ -22,10 +22,12 @@ These files are loaded by the `seed.ts` script to populate the demo collection w
 
 ## Editing
 
+The answers describe the real product. `apps/web/src/lib/docs-parity.test.ts` checks their links, packages and request bodies.
+
 To update an interaction response:
 
 1. Edit the corresponding `.md` file
-2. Run the seed script again to update the collection
+2. Delete the old interaction in the dashboard, then run the seed script again: it skips a question that is already there
 
 The markdown format supports:
 

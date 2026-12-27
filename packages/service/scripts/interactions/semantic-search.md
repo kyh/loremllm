@@ -1,42 +1,29 @@
 # Semantic Search in LoremLLM
 
-Our smart matching uses **semantic search** to find the best response for user queries:
+LoremLLM matches questions by **meaning**, not by wording.
 
 ## 🧠 How It Works
 
-1. **Embedding Generation**
-   - When you create an interaction, we generate an embedding (vector) of the input
-   - Embeddings capture the _meaning_ of text, not just keywords
+1. **Saving**
+   - When you save an interaction, we turn its question into an embedding
+   - An embedding is a list of numbers that captures what the text means
 
-2. **Similarity Matching**
-   - When a user query comes in, we generate its embedding
-   - We compare it against all interaction embeddings in your collection
-   - The closest match is returned as the response
+2. **Matching**
+   - When a question comes in, we embed it the same way
+   - The stored question closest to it wins, and its answer streams back
 
-3. **Intelligent Fallbacks**
-   - If no close match is found, you can set a default response
-   - Configurable similarity threshold
+3. **Refusing Weak Matches**
+   - By default, the closest answer always wins
+   - Set a match threshold, and anything below it gets a 404 instead
 
-## ✨ Benefits
-
-**Handles Variations:**
+## ✨ Example
 
 ```
-Input: "What is LoremLLM?"
+Stored: "What is LoremLLM?"
 Also matches:
 - "Tell me about LoremLLM"
 - "Explain what LoremLLM does"
 - "What's this platform for?"
 ```
 
-**Different Phrasing:**
-
-```
-Input: "How much does it cost?"
-Also matches:
-- "What's the pricing?"
-- "How expensive is this?"
-- "Tell me about your plans"
-```
-
-No need to create interactions for every possible variation!
+No need to store every way of asking!

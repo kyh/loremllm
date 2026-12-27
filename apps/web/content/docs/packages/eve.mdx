@@ -1,15 +1,17 @@
 ---
 title: "@loremllm/eve"
-description: Serve scripted turns over the eve agent protocol from any server.
+description: A request handler that streams the reply you write to an eve client.
 ---
 
 ```bash
 npm install @loremllm/eve
 ```
 
+It needs `ai` version 6 or 7.
+
 `createStaticEveHandler` returns a `(request: Request) => Promise<Response>` function. Mount it in a Next.js route handler, Hono, Bun, a service worker, or a stubbed `fetch` in tests.
 
-```ts title="app/api/eve/[[...eve]]/route.ts"
+```ts title="app/api/mock/[[...eve]]/route.ts"
 import { createStaticEveHandler } from "@loremllm/eve";
 
 const handler = createStaticEveHandler({
@@ -22,25 +24,33 @@ const handler = createStaticEveHandler({
   },
 });
 
-export { handler as GET, handler as POST };
+export { handler as GET, handler as OPTIONS, handler as POST };
 ```
 
-`mockResponse` yields the same parts as [@loremllm/ai-sdk](/docs/packages/ai-sdk), so one generator can back both. Its context matches the AI SDK transport's, except `messages` is the eve session history.
+`mockResponse` is the same function [@loremllm/ai-sdk](/docs/packages/ai-sdk) takes, so one can back both. Its context matches the AI SDK transport's, except `messages` is the eve session history.
 
-The handler serves `POST /eve/v1/session`, `POST /eve/v1/session/:id`, `GET /eve/v1/session/:id/stream` and `GET /eve/v1/health`. See the [eve endpoint](/docs/endpoints/eve) for the event list. Human-in-the-loop `inputResponses` turns aren't supported yet.
+Point the client at the folder you mounted it in:
+
+```ts
+import { useEveAgent } from "eve/react";
+
+const agent = useEveAgent({ host: "/api/mock" });
+```
+
+The handler serves `POST /eve/v1/session`, `POST /eve/v1/session/:id`, `GET /eve/v1/session/:id/stream` and `GET /eve/v1/health`. See the [eve endpoint](/docs/endpoints/eve) for the event list. Human-in-the-loop `inputResponses` turns aren't supported.
 
 ## Options
 
 | Option                                | What it does                                                                               |
 | ------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `mockResponse(context)`               | Yields parts for each turn: `text`, `reasoning`, `tool-*`, `dynamic-tool`, `step-start`    |
+| `mockResponse`                        | Yields parts for each turn: `text`, `reasoning`, `tool-*`, `dynamic-tool`, `step-start`    |
 | `chunkDelayMs`                        | Delay between events                                                                       |
 | `autoChunkText`, `autoChunkReasoning` | How text and reasoning split into `message.appended` events                                |
 | `sessionStore`                        | Where sessions live. Defaults to `createMemoryEveSessionStore()`                           |
 | `cors`                                | `true` (default) allows any origin, `false` sends no CORS headers, `{ origin }` allows one |
 | `generateSessionId`, `now`            | Make ids and timestamps deterministic in tests                                             |
 
-In your own `sessionStore`, `set` should save only while the stored `turnCount` is one less than the record's, and resolve `false` otherwise. Then two messages answered at once both keep their turn: the handler calls `mockResponse` again for the second, with the newer history.
+Sessions live in memory unless you pass a `sessionStore`. On serverless hosting, back it with a database, because two requests of one session can reach different instances. In your own store, `set` should save only while the stored `turnCount` is one less than the record's, and resolve `false` otherwise. Then two messages answered at once both keep their turn: the handler calls `mockResponse` again for the second, with the newer history.
 
 ## Failing a turn
 
@@ -50,12 +60,4 @@ Throw from `mockResponse` to end the turn with `turn.failed` and `session.failed
 import { EveTurnError } from "@loremllm/eve";
 
 throw new EveTurnError("OUT_OF_CREDITS", "No credits left.");
-```
-
-## From a mock definition
-
-```ts
-import { mockEveHandler } from "@loremllm/eve";
-
-const handler = mockEveHandler(supportBot);
 ```

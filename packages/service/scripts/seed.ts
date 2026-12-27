@@ -39,7 +39,7 @@ const DEMO_INTERACTION_CONFIGS = [
     title: "Main Features",
   },
   {
-    description: "Details about LoremLLM pricing tiers",
+    description: "What LoremLLM costs",
     input: "How much does it cost?",
     outputFile: "pricing.md",
     title: "Pricing Information",

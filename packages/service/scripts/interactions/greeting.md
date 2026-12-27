@@ -1,1 +1,1 @@
-Hello! 👋 Welcome to LoremLLM! I'm here to help you create and manage mock LLM endpoints for your applications. Whether you're building a chatbot, testing AI features, or need placeholder responses for development, I can assist you. What would you like to know?
+Hello! 👋 Welcome to LoremLLM! Every answer here was written ahead of time and matched to your question. What would you like to know?

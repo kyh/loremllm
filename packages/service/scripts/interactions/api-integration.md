@@ -1,40 +1,41 @@
 # Integrating LoremLLM
 
-LoremLLM provides a simple REST API that's compatible with most AI SDKs:
+Every public collection has an endpoint. No API key needed.
 
-## 📦 Using with Vercel AI SDK
+## 📦 With the Vercel AI SDK
 
-```typescript
-import { createOpenAI } from "@ai-sdk/openai";
-import { streamText } from "ai";
+```tsx
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 
-const loremllm = createOpenAI({
-  baseURL: "https://api.loremllm.com/v1/collections/{publicId}",
-  apiKey: "not-needed", // No API key required for public collections
-});
-
-const result = await streamText({
-  model: loremllm("mock"),
-  messages: [{ role: "user", content: "Hello!" }],
-});
-```
-
-## 🔌 Direct API Call
-
-```javascript
-const response = await fetch("https://api.loremllm.com/v1/collections/{publicId}/chat", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({
-    message: "What is LoremLLM?",
-    stream: true, // Optional: enable streaming
+const { messages, sendMessage } = useChat({
+  transport: new DefaultChatTransport({
+    api: "https://www.loremllm.com/api/chat",
+    body: { type: "chat", collectionId: "<collectionId>" },
   }),
 });
 ```
 
-## ⚙️ Configuration
+## 🤖 With eve
 
-- Get your `publicId` from the dashboard
-- Optional: Set custom headers for tracking
-- Supports both streaming and non-streaming responses
-- Works with OpenAI-compatible clients
+```tsx
+import { useEveAgent } from "eve/react";
+
+const agent = useEveAgent({
+  host: "https://www.loremllm.com/api/eve/<collectionId>",
+});
+```
+
+## 🔌 With curl
+
+```bash
+curl -N -X POST https://www.loremllm.com/api/chat \
+  -H "content-type: application/json" \
+  -d '{"type":"chat","collectionId":"<collectionId>","messages":[{"role":"user","parts":[{"type":"text","text":"What is LoremLLM?"}]}]}'
+```
+
+## 📴 With no network
+
+Install `@loremllm/ai-sdk` or `@loremllm/eve` and write the replies in your own code.
+
+Read more in the [docs](https://www.loremllm.com/docs).

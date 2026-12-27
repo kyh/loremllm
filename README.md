@@ -8,8 +8,7 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 - **Testing** - Create consistent test cases and validate edge cases
 - **Demos** - Control exactly what's shown to stakeholders or customers
 - **Learning** - Teach AI concepts without incurring API costs
-- **High Volume Testing** - Serve thousands of similar queries efficiently
-- **Offline Development** - Work without internet or API access
+- **Offline Development** - Work without internet access, with the npm packages
 
 ## Packages
 
@@ -30,7 +29,7 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 - 🎯 **Define specific input/output pairs** - Map user queries to exact responses
 - 🔄 **Semantic search matching** - Automatically match similar queries using embeddings
 - 🎚️ **Match thresholds** - Optionally 404 instead of replying when no mock is similar enough
-- 🚀 **Deploy endpoints** - Generate API endpoints that mimic real LLM behavior
+- 🚀 **Two endpoints per collection** - One for the Vercel AI SDK, one for the eve agent framework
 - 💰 **Save costs** - Eliminate API costs during development and testing
 - 🧪 **Perfect for testing** - Get consistent, predictable responses for your test suites
 - 📚 **Ideal for demos** - Control exactly what's shown in product demonstrations
@@ -50,7 +49,7 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 { "type": "lorem", "units": "sentences", "count": 3 }
 ```
 
-Responses stream in the [AI SDK UI message format](https://v6.ai-sdk.dev/docs/ai-sdk-ui/transport), so `useChat` works out of the box. Chat responses include the matched interaction's id, title, and similarity as message metadata. Errors are `application/problem+json` (RFC 9457) with meaningful status codes: `400` invalid payload, `403` private collection, `404` unknown collection or no match above the collection's similarity threshold. Full contract: [`/openapi.json`](https://www.loremllm.com/openapi.json) and [`/docs`](https://www.loremllm.com/docs).
+Responses stream in the [AI SDK UI message format](https://v6.ai-sdk.dev/docs/ai-sdk-ui/transport), so `useChat` works out of the box. Chat responses include the matched interaction's id, title, and similarity as message metadata. Errors are `application/problem+json` (RFC 9457) with meaningful status codes: `400` invalid payload, `403` private collection, `404` unknown collection or no match above the collection's similarity threshold, `429` too many questions. Full contract: [`/openapi.json`](https://www.loremllm.com/openapi.json) and [`/docs`](https://www.loremllm.com/docs).
 
 ## Releasing
 

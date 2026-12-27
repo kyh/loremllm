@@ -1,40 +1,35 @@
 # Troubleshooting Guide
 
-Let's get your endpoint working! Here are common issues:
+Let's get your endpoint working! The error's `type` says which of these it is:
 
-## ❌ "404 Not Found"
+## ❌ `mock-not-found` (404)
 
-**Cause:** Invalid collection ID
+**Cause:** No collection has that id
 
-- ✅ Double-check your `publicId` in the dashboard
-- ✅ Make sure you're using the public ID, not the internal UUID
-- ✅ Verify the collection isn't deleted
+- ✅ Copy the Collection ID from the dashboard again
+- ✅ Check that the collection wasn't deleted
 
-## ❌ "No matching interaction found"
+## ❌ `no-scenario-matched` (404)
 
-**Cause:** Query doesn't match any interactions closely enough
+**Cause:** Nothing in the collection is close enough to the question
 
-- ✅ Add more interaction examples to your collection
-- ✅ Check your similarity threshold settings
-- ✅ Set a default/fallback response
-- ✅ Test with exact input text from your interactions
+- ✅ Check that the collection has interactions
+- ✅ Lower its match threshold
+- ✅ Add an interaction for that question
 
-## ❌ "Rate limit exceeded"
+## ❌ `forbidden` (403)
 
-**Cause:** Too many requests in a short time
+**Cause:** The collection is private
 
-- ✅ Check your current tier limits
-- ✅ Implement request caching on your end
-- ✅ Upgrade to a higher tier if needed
+- ✅ Choose "Make public" in the dashboard
 
-## ❌ Responses are slow
+## ❌ `loremllm-rate-limit` (429)
 
-**Cause:** Collection has many interactions
+**Cause:** More than 20 questions in a minute
 
-- ✅ Consider splitting into multiple focused collections
-- ✅ Archive old/unused interactions
-- ✅ Contact support for optimization help
+- ✅ Wait a minute
+- ✅ In tests, use the npm packages, which have no limit
 
-## 🆘 Still having issues?
+## 🆘 Still stuck?
 
-Reach out to our support team at support@loremllm.com or check our documentation at docs.loremllm.com
+Open an issue on [GitHub](https://github.com/kyh/loremllm/issues) or read about [errors](https://www.loremllm.com/docs/reference/errors) in the docs.
