@@ -39,7 +39,6 @@ export const createSignedInContext = async (
   }
 
   return {
-    clientIp: undefined,
     db,
     session: { session: createdSession, user: createdUser },
   } satisfies ORPCContext;

@@ -17,10 +17,11 @@ Any other header can be matched with `when: { header }`.
 
 ## Response headers
 
-| Header                | Value                                                                   |
-| --------------------- | ----------------------------------------------------------------------- |
-| `loremllm-scenario`   | Name or index of the matched scenario                                   |
-| `loremllm-result`     | Name or index of the `oneOf` result routing picked                      |
-| `loremllm-request-id` | Id to look up in the inspector                                          |
-| `loremllm-version`    | Mock version that answered                                              |
-| `loremllm-limit`      | Present only when a platform limit, not a scenario, caused the response |
+| Header                | Value                                                                                                                                 |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `loremllm-scenario`   | Name or index of the matched scenario                                                                                                 |
+| `loremllm-result`     | Name or index of the `oneOf` result routing picked                                                                                    |
+| `loremllm-request-id` | Id to look up in the inspector                                                                                                        |
+| `loremllm-version`    | Mock version that answered                                                                                                            |
+| `loremllm-limit`      | The [platform limit](/docs/platform/limits) that caused the response, such as `requests-per-minute`. Absent when a scenario caused it |
+| `retry-after`         | Seconds until that limit lifts                                                                                                        |
