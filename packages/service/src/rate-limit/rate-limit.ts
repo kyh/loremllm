@@ -1,25 +1,17 @@
 import { sql } from "@repo/db";
+import { ORPCError } from "@orpc/server";
 import type { Db } from "@repo/db/drizzle-client";
 import { rateLimit } from "@repo/db/drizzle-schema-auth";
 
-const NO_TRUSTED_IP = "no-trusted-ip";
-
-export interface RateLimitRule {
+interface RateLimitRule {
   max: number;
   windowSeconds: number;
 }
 
 /**
- * The `rate_limit` key for one client of one limited operation. With no trusted client IP (off
- * Vercel) every caller shares one bucket per operation, as better-auth's own limiter does.
- */
-export const rateLimitKeyOf = (operation: string, clientIp: string | undefined) =>
-  `${operation}:${clientIp ?? NO_TRUSTED_IP}`;
-
-/**
- * Counts one request against `key` in better-auth's `rate_limit` table, with its rule: a window
- * restarts once `windowSeconds` pass after the last allowed request. One upsert decides, so
- * concurrent requests cannot all pass a stale read.
+ * Counts one request against `key` in better-auth's `rate_limit` table, in fixed windows:
+ * `lastRequest` holds the window's first request, so a steady caller under the cap is never
+ * refused. One upsert decides, so concurrent requests cannot all pass a stale read.
  */
 export const consumeRateLimit = async (
   db: Db,
@@ -36,7 +28,7 @@ export const consumeRateLimit = async (
     .onConflictDoUpdate({
       set: {
         count: sql`CASE WHEN ${windowOver} THEN 1 ELSE ${rateLimit.count} + 1 END`,
-        lastRequest: sql`CASE WHEN ${windowOver} OR ${rateLimit.count} < ${rule.max} THEN ${now} ELSE ${rateLimit.lastRequest} END`,
+        lastRequest: sql`CASE WHEN ${windowOver} THEN ${now} ELSE ${rateLimit.lastRequest} END`,
       },
       target: rateLimit.key,
     })
@@ -50,4 +42,16 @@ export const consumeRateLimit = async (
     allowed: false,
     retryAfterSeconds: Math.max(1, Math.ceil((row.lastRequest + windowMs - now) / 1000)),
   } as const;
+};
+
+/** Counts one request against `key`, and fails with TOO_MANY_REQUESTS (a 429) over the cap. */
+export const enforceRateLimit = async (db: Db, key: string, rule: RateLimitRule) => {
+  const decision = await consumeRateLimit(db, key, rule);
+
+  if (!decision.allowed) {
+    throw new ORPCError("TOO_MANY_REQUESTS", {
+      data: { retryAfterSeconds: decision.retryAfterSeconds },
+      message: `Too many requests. Try again in ${decision.retryAfterSeconds}s.`,
+    });
+  }
 };

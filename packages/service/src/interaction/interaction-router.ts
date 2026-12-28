@@ -3,7 +3,8 @@ import { mockInteraction } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
 import { findOwnedCollection, findOwnedInteraction, touchCollection } from "../collection/owned.ts";
-import { os, rateLimitByClientIp, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { enforceRateLimit } from "../rate-limit/rate-limit.ts";
 import { generateEmbedding } from "./embedding-service.ts";
 import {
   buildEmbeddingText,
@@ -29,11 +30,7 @@ const asPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const scoped = os.interaction.use(requireSession).use(requireActiveOrganization);
 
 // WARNING: keep the window at or under better-auth's longest (60s): its pruning deletes `rate_limit` rows older than that.
-const QUERY_RATE_LIMIT = { max: 20, windowSeconds: 60 };
-
-const rateLimitedQuery = os.interaction.query.use(
-  rateLimitByClientIp("interaction.query", QUERY_RATE_LIMIT),
-);
+const QUERY_RATE_LIMIT = { max: 600, windowSeconds: 60 };
 
 export const interactionRouter = {
   create: scoped.create.handler(async ({ context, input }) => {
@@ -93,9 +90,10 @@ export const interactionRouter = {
    *
    * Public collections are queryable by anyone. Private collections are only
    * queryable by members of the owning organization (for dashboard previews).
-   * Every query embeds its text through the AI Gateway, so each client is rate limited.
+   * Every query embeds its text through the AI Gateway, so each organization's
+   * collections share a rate limit. A refused caller never counts against it.
    */
-  query: rateLimitedQuery.handler(async ({ context, input }) => {
+  query: os.interaction.query.handler(async ({ context, input }) => {
     const collection = await context.db.query.mockCollection.findFirst({
       where: { publicId: input.publicId },
     });
@@ -123,6 +121,12 @@ export const interactionRouter = {
         });
       }
     }
+
+    await enforceRateLimit(
+      context.db,
+      `interaction.query:${collection.organizationId}`,
+      QUERY_RATE_LIMIT,
+    );
 
     const queryEmbedding = await embedOrThrow(input.query, "query");
 

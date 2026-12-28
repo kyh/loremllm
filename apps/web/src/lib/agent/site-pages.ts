@@ -421,7 +421,7 @@ const privacySections: ProseBlock[] = [
     "The eve endpoint stores the conversation each session carries, the messages sent and the replies streamed back, so the session can continue. A session is kept until the collection it belongs to is deleted.",
     "Your account and the collections and interactions you create, including the text of each interaction and the embedding vector made from it, stay in our database until you delete them or your account is deleted. If you signed in with GitHub when the Service offered it, the access token it issued is kept with your account the same way.",
     "Session records, with the IP address and user agent each was created from, are deleted when you sign out or when your account is deleted.",
-    "Rate-limit counters, keyed by IP address and the path requested, are deleted automatically by later authentication requests once they are more than a minute old.",
+    "Rate-limit counters, keyed by IP address and the path requested for authentication requests and by organization for questions sent to a collection, are deleted automatically by later authentication requests once they are more than a minute old.",
     "Vercel keeps its request logs for the short period its retention settings allow. The same logs hold the errors our server records, and when embedding a question or an interaction fails, the error can include the text being embedded.",
     "Sign-in codes expire five minutes after they are sent.",
     "Your theme choice stays in your browser until you clear it.",
