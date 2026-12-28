@@ -57,6 +57,8 @@ An unknown collection answers `404` on every route, and a message with no text a
 
 The first four are the chat endpoint's [error types](/docs/reference/errors) in eve's casing.
 
+When a rate limit fails the turn, the message still gets its `202` or `200`, plus the [`loremllm-limit` and `retry-after`](/docs/reference/limits) headers.
+
 ## Hosting your own
 
 [@loremllm/eve](/docs/packages/eve) is the handler behind this endpoint. Mount it in your own server to script replies in code.

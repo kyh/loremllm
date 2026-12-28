@@ -17,6 +17,7 @@ import { renderLlmsTxt } from "./agent/llms-txt.ts";
 import { renderHomeMarkdown, renderProsePageMarkdown } from "./agent/markdown.ts";
 import { buildOpenApiDocument } from "./agent/openapi.ts";
 import { headingId, prosePages } from "./agent/site-pages.ts";
+import { EXPOSED_LIMIT_HEADERS } from "./platform-limit.ts";
 import { PROBLEM_TYPES } from "./problem.ts";
 
 const WEB = path.resolve(import.meta.dirname, "../..");
@@ -265,6 +266,15 @@ describe("the docs cover the public API", () => {
       answers,
       [first, ...rest].map(([method, route, status]) => [`${method} ${route}`, Number(status)]),
     );
+  });
+
+  test("the limits page lists the headers a limit sends", () => {
+    const documented = matches(
+      docsPage("/docs/reference/limits"),
+      /^\| `(?<header>[^`]+)`/gmu,
+    ).flat();
+
+    assert.deepEqual(documented, EXPOSED_LIMIT_HEADERS.toLowerCase().split(", "));
   });
 
   test("the rate limit is the one the service applies", () => {

@@ -143,7 +143,21 @@ export const buildOpenApiDocument = () => ({
           "404": problemResponse(
             "Unknown collection, an empty collection, or no interaction above its similarity threshold.",
           ),
-          "429": problemResponse("Too many chat requests from this client. Retry in a minute."),
+          "429": {
+            ...problemResponse(
+              "The project the collection belongs to is over its requests a minute.",
+            ),
+            headers: {
+              "Retry-After": {
+                description: "Seconds until the limit lifts.",
+                schema: { type: "integer" },
+              },
+              "loremllm-limit": {
+                description: "The platform limit that was hit, such as `requests-per-minute`.",
+                schema: { type: "string" },
+              },
+            },
+          },
           "500": problemResponse("Unexpected failure, e.g. the embedding provider is unavailable."),
         },
         security: [],

@@ -25,7 +25,7 @@ Let's get your endpoint working! The error's `type` says which of these it is:
 
 ## ❌ `loremllm-rate-limit` (429)
 
-**Cause:** More than 20 questions in a minute
+**Cause:** More than 600 questions in a minute
 
 - ✅ Wait a minute
 - ✅ In tests, use the npm packages, which have no limit
