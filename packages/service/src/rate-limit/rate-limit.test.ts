@@ -2,11 +2,9 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { db } from "@repo/db/drizzle-client";
 import { rateLimit } from "@repo/db/drizzle-schema-auth";
-import { createRouterClient } from "@orpc/server";
 
-import { appRouter } from "../root-router.ts";
 import { dbSuiteSkip, resetDatabaseBeforeEach } from "../test-support/db-suite.test-utils.ts";
-import { consumeRateLimit, rateLimitKeyOf } from "./rate-limit.ts";
+import { consumeRateLimit, enforceRateLimit } from "./rate-limit.ts";
 
 const RULE = { max: 3, windowSeconds: 60 };
 const NOW = 1_800_000_000_000;
@@ -15,16 +13,6 @@ const consumeTimes = async (key: string, times: number, now = NOW) =>
   await Promise.all(
     Array.from({ length: times }, async () => await consumeRateLimit(db, key, RULE, now)),
   );
-
-describe("rateLimitKeyOf", () => {
-  test("keys each client per operation, and every untrusted client into one shared bucket", () => {
-    assert.equal(
-      rateLimitKeyOf("interaction.query", "198.51.100.7"),
-      "interaction.query:198.51.100.7",
-    );
-    assert.equal(rateLimitKeyOf("interaction.query", undefined), "interaction.query:no-trusted-ip");
-  });
-});
 
 describe("consumeRateLimit", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
@@ -51,7 +39,7 @@ describe("consumeRateLimit", { skip: dbSuiteSkip }, () => {
     });
   });
 
-  test("starts a new window once the last allowed request is a window old", async () => {
+  test("starts a new window once the window's first request is a window old", async () => {
     await consumeTimes("a", RULE.max + 2);
 
     assert.deepEqual(await consumeRateLimit(db, "a", RULE, NOW + 60_000), { allowed: true });
@@ -63,6 +51,18 @@ describe("consumeRateLimit", { skip: dbSuiteSkip }, () => {
     );
   });
 
+  test("never refuses a steady caller who stays under the cap", async () => {
+    const decisions = [
+      await consumeRateLimit(db, "a", RULE, NOW),
+      await consumeRateLimit(db, "a", RULE, NOW + 25_000),
+      await consumeRateLimit(db, "a", RULE, NOW + 50_000),
+      await consumeRateLimit(db, "a", RULE, NOW + 75_000),
+      await consumeRateLimit(db, "a", RULE, NOW + 100_000),
+    ];
+
+    assert.ok(decisions.every((decision) => decision.allowed));
+  });
+
   test("counts each key on its own", async () => {
     await consumeTimes("a", RULE.max);
 
@@ -70,28 +70,16 @@ describe("consumeRateLimit", { skip: dbSuiteSkip }, () => {
   });
 });
 
-describe("interaction.query rate limit", { skip: dbSuiteSkip }, () => {
+describe("enforceRateLimit", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
 
-  test("refuses a client over its cap with TOO_MANY_REQUESTS, before any lookup", async () => {
-    const client = createRouterClient(appRouter, {
-      context: { clientIp: "198.51.100.7", db, session: null },
+  test("fails over the cap with TOO_MANY_REQUESTS and the seconds left", async () => {
+    const rule = { max: 1, windowSeconds: 60 };
+    await enforceRateLimit(db, "a", rule);
+
+    await assert.rejects(enforceRateLimit(db, "a", rule), {
+      code: "TOO_MANY_REQUESTS",
+      data: { retryAfterSeconds: 60 },
     });
-
-    const query = async () => await client.interaction.query({ publicId: "missing", query: "hi" });
-
-    const outcomes = await Promise.allSettled(Array.from({ length: 21 }, query));
-
-    const codes = outcomes.map((outcome) =>
-      outcome.status === "rejected" && outcome.reason instanceof Error && "code" in outcome.reason
-        ? outcome.reason.code
-        : outcome.status,
-    );
-
-    assert.equal(codes.filter((code) => code === "NOT_FOUND").length, 20);
-    assert.deepEqual(
-      codes.filter((code) => code !== "NOT_FOUND"),
-      ["TOO_MANY_REQUESTS"],
-    );
   });
 });

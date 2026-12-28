@@ -15,7 +15,6 @@ catalog:
   "@types/node": ^26.6.12
   "@types/react": ^19.3.4
   "@types/react-dom": ^19.3.0
-  "@better-auth/core": ^1.7.32
   "@better-auth/drizzle-adapter": ^1.7.32
   better-auth: ^1.7.32
   cn: ^0.5.2

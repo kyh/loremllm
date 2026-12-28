@@ -48,6 +48,8 @@ When LoremLLM itself can't answer a turn, `turn.failed` and `session.failed` car
 | `LOREMLLM_RATE_LIMIT`  | A [platform limit](/docs/platform/limits) was hit      |
 | `MOCK_RESPONSE_FAILED` | The reply failed for any other reason                  |
 
+These failures arrive in the event stream, so the message itself still gets eve's usual `202` or `200`. When a platform limit was hit, that response carries the [`loremllm-limit` and `retry-after`](/docs/reference/headers) headers.
+
 ## Self-hosting
 
 [@loremllm/eve](/docs/packages/eve) exposes the same handler as a function, `createStaticEveHandler`, that you can mount in any server that speaks `Request` and `Response`.
