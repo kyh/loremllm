@@ -797,7 +797,7 @@ describe("createStaticEveHandler", () => {
   });
 });
 
-const importEveClient = async () => await import("eve/client");
+const { Client } = await import("eve/client");
 
 let routeToHandler: (request: Request) => Promise<Response> = async () =>
   await Promise.resolve(new Response(null, { status: 503 }));
@@ -864,8 +864,6 @@ describe("integration with the real eve client", () => {
   });
 
   test("completes a two-turn conversation through eve's ClientSession", async () => {
-    const { Client } = await importEveClient();
-
     const handler = createStaticEveHandler({
       autoChunkText: false,
       async *mockResponse({ messages }) {
@@ -893,8 +891,6 @@ describe("integration with the real eve client", () => {
   });
 
   test("surfaces scripted failures as a failed session", async () => {
-    const { Client } = await importEveClient();
-
     const handler = createStaticEveHandler({
       // oxlint-disable-next-line require-yield -- a scripted failure throws before any chunk
       async *mockResponse() {
@@ -915,8 +911,6 @@ describe("integration with the real eve client", () => {
   });
 
   test("renders tool turns through eve's default message reducer shape", async () => {
-    const { Client } = await importEveClient();
-
     const handler = createStaticEveHandler({
       autoChunkText: false,
       async *mockResponse() {
@@ -946,8 +940,6 @@ describe("integration with the real eve client", () => {
   });
 
   test("serves bounded reads through eve's ClientSession.snapshot", async () => {
-    const { Client } = await importEveClient();
-
     const handler = createStaticEveHandler({
       autoChunkText: false,
       async *mockResponse() {

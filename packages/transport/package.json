@@ -57,7 +57,7 @@
     "@loremllm/eve": "workspace:^"
   },
   "devDependencies": {
-    "ai": "^7.1.14",
+    "ai": "^7.1.21",
     "typescript": "catalog:"
   },
   "peerDependencies": {
