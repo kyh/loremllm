@@ -139,6 +139,26 @@ If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next d
 
 There is no mobile, desktop, or extension target. Everything this repo ships can be checked headlessly.
 
+## Surface parity
+
+The same text in every kyh repo with more than one way in, up to the list of surfaces: change it in
+`kyh/init` first, then copy it out.
+
+- **A capability ships on every surface in the same change.** A surface is a way in to the product:
+  an app, a command, a tool, an API, a published package. Adding, renaming or removing something, go
+  through the list below and say in the PR what changed on each.
+- **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
+  the same thing share its name and field names.
+- **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
+- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+
+The surfaces here:
+
+- **`/api/chat` and `/api/eve`** answer from the same match (`findBestMatch`). `openapi.test.ts` holds `/openapi.json` to `/api/chat`'s schema; the eve endpoint speaks eve's protocol and isn't in it.
+- **`@loremllm/ai-sdk` and `@loremllm/eve`** mock the same two in-process, with no collection.
+- **The dashboard alone**: managing collections and interactions.
+- **`apps/web/content/docs` describes a planned platform**: `api.loremllm.com`, a command line, an MCP server and a REST API that don't exist. Check the code before relying on a page.
+
 ## Stack
 
 - **Runtime**: Node 26.x, pnpm 12.25.1
