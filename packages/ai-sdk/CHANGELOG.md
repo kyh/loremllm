@@ -1,6 +1,6 @@
 # @loremllm/ai-sdk
 
-## Unreleased
+## 0.8.3 — 2026-12-29
 
 - fix: a `tool-<name>` part without a `toolName` streams as `<name>`, as in `@loremllm/eve`; it used to reach the UI as `tool-tool`
 

@@ -1,5 +1,9 @@
 # @loremllm/eve
 
+## 0.8.3 — 2026-12-29
+
+- internal: tool names come from the helper in `@loremllm/ai-sdk`, which it now needs at 0.8.3; no API change
+
 ## 0.8.2 — 2026-12-24
 
 - fix: two messages answered at once both keep their turn; the second used to overwrite the first
