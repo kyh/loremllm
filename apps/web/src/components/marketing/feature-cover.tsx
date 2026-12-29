@@ -74,10 +74,20 @@ const Motif = ({ motif }: { motif: CoverMotif }) => {
   }
 };
 
-export const FeatureCover = ({ motif, className }: { motif: CoverMotif; className?: string }) => (
+export const FeatureCover = ({
+  motif,
+  ground,
+}: {
+  motif: CoverMotif;
+  /** What the cover sits against: the page, or the footer's muted panel. */
+  ground: "page" | "panel";
+}) => (
   <div
     aria-hidden="true"
-    className={cn("text-foreground relative aspect-square w-full overflow-hidden", className)}
+    className={cn(
+      "text-foreground relative aspect-square w-full overflow-hidden",
+      ground === "page" ? "bg-muted rounded-2xl" : "bg-background rounded-xl",
+    )}
   >
     <svg
       viewBox="0 0 100 100"

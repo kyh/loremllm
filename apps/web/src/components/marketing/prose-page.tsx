@@ -15,7 +15,7 @@ import { buildProsePageGraph } from "#/lib/agent/structured-data.ts";
 import type { ProseBlock, ProseListItem, ProsePage } from "#/lib/agent/site-pages.ts";
 import type { Metadata } from "next";
 
-import { wrapperClass } from "./landing-sections.tsx";
+import { wrapperClass } from "./sections.tsx";
 import { MarketingShell } from "./marketing-shell.tsx";
 
 /**

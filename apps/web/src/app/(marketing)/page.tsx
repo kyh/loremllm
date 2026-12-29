@@ -1,5 +1,5 @@
 import { JsonLd } from "#/components/json-ld.tsx";
-import { HomeOutline } from "#/components/marketing/home-outline.tsx";
+import { Outline } from "#/components/marketing/outline.tsx";
 import {
   Capabilities,
   Faq,
@@ -9,7 +9,7 @@ import {
   Scenarios,
   Steps,
   UiTests,
-} from "#/components/marketing/landing-sections.tsx";
+} from "#/components/marketing/sections.tsx";
 import { MarketingShell } from "#/components/marketing/marketing-shell.tsx";
 import {
   canonicalAlternates,
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
 const Page = () => (
   <MarketingShell>
     <JsonLd graph={buildHomeGraph()} />
-    <HomeOutline />
+    <Outline />
     <Hero />
     <Scenarios />
     <Steps />

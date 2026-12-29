@@ -72,7 +72,7 @@ const HighlightedCode = ({
   const offsets = lineOffsets(code);
 
   return (
-    <pre style={{ backgroundColor: result.bg, color: result.fg }}>
+    <pre className="bg-background text-foreground">
       <code>
         {result.tokens.map((line, index) => (
           <Fragment key={offsets[index] ?? code.length}>
@@ -140,13 +140,13 @@ export const CodeBlock = ({
     <CodeBlockContext.Provider value={contextValue}>
       <div
         className={cn(
-          "group bg-background text-foreground relative h-full w-full overflow-hidden",
+          "group bg-background text-foreground relative size-full overflow-hidden",
           className,
         )}
         {...props}
       >
         <div className="relative">
-          <div className="[&>pre]:bg-background! [&>pre]:text-foreground! overflow-hidden dark:hidden [&_code]:font-mono [&_code]:text-sm [&>pre]:m-0 [&>pre]:p-4 [&>pre]:text-sm">
+          <div className="overflow-hidden dark:hidden [&_code]:font-mono [&_code]:text-sm [&>pre]:m-0 [&>pre]:p-4 [&>pre]:text-sm">
             {highlighted && (
               <HighlightedCode
                 code={highlighted.code}
@@ -155,7 +155,7 @@ export const CodeBlock = ({
               />
             )}
           </div>
-          <div className="[&>pre]:bg-background! [&>pre]:text-foreground! hidden overflow-hidden dark:block [&_code]:font-mono [&_code]:text-sm [&>pre]:m-0 [&>pre]:p-4 [&>pre]:text-sm">
+          <div className="hidden overflow-hidden dark:block [&_code]:font-mono [&_code]:text-sm [&>pre]:m-0 [&>pre]:p-4 [&>pre]:text-sm">
             {highlighted && (
               <HighlightedCode
                 code={highlighted.code}

@@ -5,7 +5,7 @@ import { siteConfig } from "#/lib/site-config.ts";
 
 import { FeatureCover } from "./feature-cover.tsx";
 import { coreFeatures, footerSections } from "./landing-data.ts";
-import { BrandMark, buttonVariants, wrapperClass } from "./landing-sections.tsx";
+import { BrandMark, buttonVariants, wrapperClass } from "./sections.tsx";
 import { Smoke } from "./smoke.tsx";
 
 const coverMotifs = [
@@ -14,7 +14,7 @@ const coverMotifs = [
   { motif: "grid" as const, title: "Structured output" },
 ];
 
-export const LandingFooter = () => (
+export const Footer = () => (
   <footer className="pb-8">
     <div className={wrapperClass}>
       <div className="bg-muted relative overflow-hidden rounded-3xl">
@@ -39,7 +39,9 @@ export const LandingFooter = () => (
                   Docs
                 </Link>
               </div>
-              <BrandMark className="text-foreground mt-12 text-sm font-medium" />
+              <div className="text-foreground mt-12 text-sm font-medium">
+                <BrandMark />
+              </div>
               <p className="text-muted-foreground mt-2 text-xs">
                 {`© 2026 ${siteConfig.author.name}`}
               </p>
@@ -67,7 +69,7 @@ export const LandingFooter = () => (
           <ul aria-hidden="true" className="mt-24 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {coverMotifs.map((cover) => (
               <li key={cover.title}>
-                <FeatureCover motif={cover.motif} className="bg-background rounded-xl" />
+                <FeatureCover motif={cover.motif} ground="panel" />
               </li>
             ))}
           </ul>

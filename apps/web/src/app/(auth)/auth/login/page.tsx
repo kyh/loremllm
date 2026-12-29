@@ -16,7 +16,7 @@ const Form = async ({ searchParams }: Pick<PageProps<"/auth/login">, "searchPara
 };
 
 const Page = ({ searchParams }: PageProps<"/auth/login">) => (
-  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
+  <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-87.5">
     <div className="flex flex-col text-center">
       <h1 className="text-lg font-light">Welcome back</h1>
     </div>

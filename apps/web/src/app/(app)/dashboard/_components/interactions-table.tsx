@@ -163,26 +163,28 @@ export const InteractionsTable = ({ interactions }: InteractionsTableProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Mock responses</CardTitle>
+        <CardTitle>Mock responses</CardTitle>
         <CardDescription>
           Incoming queries are matched against these inputs via semantic search.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         {interactions.length ? (
-          <Table className="text-sm">
+          <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="min-w-[14rem]">Interaction</TableHead>
-                <TableHead className="min-w-[16rem]">Input</TableHead>
-                <TableHead className="min-w-[22rem]">Response</TableHead>
-                <TableHead className="w-[1%] text-right">Actions</TableHead>
+                <TableHead className="min-w-56">Interaction</TableHead>
+                <TableHead className="min-w-64">Input</TableHead>
+                <TableHead className="min-w-88">Response</TableHead>
+                <TableHead align="end" className="w-[1%]">
+                  Actions
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {interactions.map((interaction) => (
                 <TableRow key={interaction.id}>
-                  <TableCell className="align-top whitespace-normal">
+                  <TableCell verticalAlign="top" className="whitespace-normal">
                     <div className="leading-6 font-medium">{interaction.title}</div>
                     {interaction.description !== null && interaction.description !== "" ? (
                       <p className="text-muted-foreground mt-1 text-xs leading-5">
@@ -190,21 +192,22 @@ export const InteractionsTable = ({ interactions }: InteractionsTableProps) => {
                       </p>
                     ) : null}
                   </TableCell>
-                  <TableCell className="text-muted-foreground align-top text-xs leading-5 whitespace-pre-wrap">
-                    {interaction.input}
+                  <TableCell verticalAlign="top">
+                    <p className="text-muted-foreground text-xs leading-5 whitespace-pre-wrap">
+                      {interaction.input}
+                    </p>
                   </TableCell>
-                  <TableCell className="align-top whitespace-normal">
+                  <TableCell verticalAlign="top" className="whitespace-normal">
                     <div className="prose prose-sm max-h-64 max-w-none overflow-y-auto text-sm">
                       <MessageResponse>{interaction.output}</MessageResponse>
                     </div>
                   </TableCell>
-                  <TableCell className="text-right align-top">
+                  <TableCell align="end" verticalAlign="top">
                     <div className="flex justify-end gap-1">
                       <EditInteractionDialog interaction={interaction} />
                       <Button
-                        variant="ghost"
+                        variant="destructive-ghost"
                         size="sm"
-                        className="text-destructive hover:text-destructive"
                         onClick={() => {
                           confirmDelete(interaction);
                         }}

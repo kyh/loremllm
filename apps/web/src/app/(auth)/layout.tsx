@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StreamPreview } from "#/components/marketing/stream-preview.tsx";
-import { BrandMark } from "#/components/marketing/landing-sections.tsx";
+import { BrandMark } from "#/components/marketing/sections.tsx";
 import { Smoke } from "#/components/marketing/smoke.tsx";
 
 export const metadata: Metadata = {
@@ -19,7 +19,7 @@ const Layout = (props: LayoutProps<"/">) => (
         <BrandMark />
       </Link>
       <div className="relative flex flex-col gap-6">
-        <StreamPreview className="rounded-2xl" />
+        <StreamPreview />
         <div>
           <p className="text-foreground text-2xl font-medium tracking-tight">
             Mock any LLM in seconds

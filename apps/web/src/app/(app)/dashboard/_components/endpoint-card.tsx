@@ -41,7 +41,7 @@ const agent = useEveAgent({
 export const EndpointCard = ({ publicId, isPublic }: EndpointCardProps) => (
   <Card>
     <CardHeader>
-      <CardTitle className="text-base">Endpoint</CardTitle>
+      <CardTitle>Endpoint</CardTitle>
       <CardDescription>
         {isPublic
           ? "Point your AI SDK or eve app at this collection — messages are matched against your mocks and streamed back."

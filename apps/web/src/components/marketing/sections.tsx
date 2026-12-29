@@ -22,7 +22,7 @@ import { StreamPreview } from "./stream-preview.tsx";
 export const wrapperClass = "mx-auto w-full max-w-340 px-4 lg:px-24 2xl:max-w-380";
 
 const buttonBase =
-  "inline-flex w-fit shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+  "inline-flex w-fit shrink-0 items-center justify-center rounded-lg font-medium whitespace-nowrap transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
 
 export const buttonVariants = {
   default: cn(buttonBase, "bg-foreground text-background hover:bg-foreground/90"),
@@ -32,8 +32,8 @@ export const buttonVariants = {
 
 const linkClass = "text-foreground hover:text-muted-foreground duration-300";
 
-export const BrandMark = ({ className }: { className?: string }) => (
-  <span className={cn("flex items-center gap-2", className)}>
+export const BrandMark = () => (
+  <span className="flex items-center gap-2">
     <Image
       src="/favicon/favicon-96x96.png"
       alt=""
@@ -111,7 +111,7 @@ export const Hero = () => (
     <Smoke fadeEdges />
     <div className={cn(wrapperClass, "relative pt-12 pb-2")}>
       <div className="bg-muted grid grid-cols-1 gap-2 rounded-3xl p-2 md:grid-cols-12">
-        <StreamPreview className="min-h-80 rounded-2xl md:col-span-5" />
+        <StreamPreview className="min-h-80 md:col-span-5" />
         <div className="flex flex-col justify-between gap-12 p-6 md:col-span-7">
           <div className="flex items-center justify-between gap-4 text-xs">
             <span className="text-foreground">Mock LLM API</span>
@@ -204,7 +204,7 @@ export const Steps = () => (
 const FeatureRow = ({ feature }: { feature: Feature }) => (
   <li className="flex flex-col gap-6 py-6 md:flex-row md:items-center">
     <div className="w-24 shrink-0 md:w-32">
-      <FeatureCover motif={feature.motif} className="bg-muted rounded-2xl" />
+      <FeatureCover motif={feature.motif} ground="page" />
     </div>
     <div className="flex-1">
       <h3 className="text-foreground text-xl font-medium tracking-tight">{feature.title}</h3>

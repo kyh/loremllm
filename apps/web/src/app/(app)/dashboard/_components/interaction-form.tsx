@@ -60,7 +60,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="text-base">Add new mock response</CardTitle>
+        <CardTitle>Add new mock response</CardTitle>
         <CardDescription>Create a new mock interaction for this collection.</CardDescription>
       </CardHeader>
       <CardContent>
@@ -87,7 +87,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Label htmlFor="interaction-input">Input (User Query)</Label>
             <Textarea
               id="interaction-input"
-              placeholder="What's the weather like in San Francisco?"
+              placeholder="What’s the weather like in San Francisco?"
               {...field("input")}
               rows={4}
               required
@@ -100,7 +100,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
             <Label htmlFor="interaction-output">Output (Response)</Label>
             <Textarea
               id="interaction-output"
-              placeholder="It's 72°F and sunny along the bay."
+              placeholder="It’s 72°F and sunny along the bay."
               {...field("output")}
               rows={5}
               required

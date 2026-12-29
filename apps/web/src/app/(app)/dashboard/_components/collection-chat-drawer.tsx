@@ -35,7 +35,11 @@ const matchMetadata = z.object({
 
 const MessageText = ({ role, text }: { role: UIMessage["role"]; text: string }) => {
   if (role === "assistant") {
-    return <MessageResponse className="text-sm">{text}</MessageResponse>;
+    return (
+      <div className="text-sm">
+        <MessageResponse>{text}</MessageResponse>
+      </div>
+    );
   }
 
   return <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">{text}</p>;
@@ -162,7 +166,7 @@ const ChatPanel = ({ collectionId, collectionName }: CollectionChatDrawerProps) 
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-foreground font-medium">{getToolName(part)}</span>
-                            <code className="bg-background rounded px-1 py-0.5 text-[10px]">
+                            <code className="bg-background rounded px-1 py-0.5 text-xs">
                               {part.toolCallId}
                             </code>
                           </div>
@@ -245,7 +249,7 @@ export const CollectionChatDrawer = (props: CollectionChatDrawerProps) => {
         <Button variant="outline">Open chat</Button>
       </DrawerTrigger>
       <DrawerContent className="w-full sm:max-w-xl">
-        <DrawerHeader className="border-border/60 border-b pb-4">
+        <DrawerHeader>
           <DrawerTitle>Chat with {collectionName}</DrawerTitle>
           <DrawerDescription>
             Preview mocked responses without leaving the dashboard.
