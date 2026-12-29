@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { StreamPreview } from "#/components/marketing/stream-preview.tsx";
-import { BrandMark } from "#/components/marketing/landing-sections.tsx";
+import { BrandMark } from "#/components/marketing/sections.tsx";
 import { Smoke } from "#/components/marketing/smoke.tsx";
 
 export const metadata: Metadata = {

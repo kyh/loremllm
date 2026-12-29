@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { MarketingShell } from "#/components/marketing/marketing-shell.tsx";
-import { buttonVariants, wrapperClass } from "#/components/marketing/landing-sections.tsx";
+import { buttonVariants, wrapperClass } from "#/components/marketing/sections.tsx";
 import { ProseLink } from "#/components/prose-link.tsx";
 import { notFoundRecoveryLinks } from "#/lib/agent/markdown.ts";
 import { cn } from "cn";

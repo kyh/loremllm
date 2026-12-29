@@ -5,7 +5,7 @@ import { siteConfig } from "#/lib/site-config.ts";
 
 import { FeatureCover } from "./feature-cover.tsx";
 import { coreFeatures, footerSections } from "./landing-data.ts";
-import { BrandMark, buttonVariants, wrapperClass } from "./landing-sections.tsx";
+import { BrandMark, buttonVariants, wrapperClass } from "./sections.tsx";
 import { Smoke } from "./smoke.tsx";
 
 const coverMotifs = [
@@ -14,7 +14,7 @@ const coverMotifs = [
   { motif: "grid" as const, title: "Structured output" },
 ];
 
-export const LandingFooter = () => (
+export const Footer = () => (
   <footer className="pb-8">
     <div className={wrapperClass}>
       <div className="bg-muted relative overflow-hidden rounded-3xl">

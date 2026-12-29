@@ -25,7 +25,7 @@ const OutlineList = ({ items }: { items: ProseListItem[] }) => (
   </ul>
 );
 
-export const HomeOutline = () => (
+export const Outline = () => (
   <section aria-labelledby="home-outline-heading" className="sr-only">
     <h2 id="home-outline-heading">What LoremLLM is</h2>
     {siteIntroParagraphs.map((paragraph) => (

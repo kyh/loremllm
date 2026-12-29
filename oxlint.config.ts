@@ -52,7 +52,6 @@ export default defineConfig({
       rules: { "node/no-process-env": "off" },
     },
     { files: ["apps/web/**"], plugins: next.plugins, rules: next.rules },
-    { files: ["apps/web/**"], rules: { "outtrue/primitive-naming": "off" } },
     {
       files: ["apps/web/**"],
       rules: { "no-restricted-imports": ["error", { patterns: [noDatabase] }] },
