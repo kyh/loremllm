@@ -29,12 +29,12 @@ jobs:
       TURBO_TELEMETRY_DISABLED: 1
       TAG: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: pnpm/setup@v2.1.0
+      - uses: pnpm/setup@v3.2.0
         with:
           cache: true
 

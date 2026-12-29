@@ -26,8 +26,16 @@ const see = async (page: Page, text: string) => {
   return text;
 };
 
+const CONTROLS_HYDRATED = `(() => {
+  const controls = [...document.querySelectorAll("button, input")];
+
+  return controls.length > 0 && controls.every((control) =>
+    Object.keys(control).some((key) => key.startsWith("__reactProps$")));
+})()`;
+
 const openHydrated = async (page: Page, url: string) => {
-  await page.goto(url, { waitUntil: "networkidle" });
+  await page.goto(url);
+  await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
 };
 
 const DASHBOARD = "apps/web/src/app/(app)/dashboard/_components";
@@ -131,7 +139,8 @@ export const FLOWS = {
       await page.getByRole("button", { name: "Make public" }).click();
       const published = await see(page, "Collection is now public");
 
-      await page.reload({ waitUntil: "networkidle" });
+      await page.reload();
+      await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
       await collectionInSidebar(page, renamed).click();
       await openedCollection(page, renamed).waitFor({ timeout: SEEN_WITHIN_MS });
 

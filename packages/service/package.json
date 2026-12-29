@@ -24,7 +24,7 @@
     "@orpc/server": "catalog:",
     "@repo/contract": "workspace:^",
     "@repo/db": "workspace:^",
-    "ai": "^7.1.14",
+    "ai": "^7.1.21",
     "better-auth": "catalog:",
     "zod": "catalog:"
   },
