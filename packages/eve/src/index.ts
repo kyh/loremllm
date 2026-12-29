@@ -6,13 +6,14 @@ import type {
   StaticChatTransportInit,
   StaticTransportContext,
 } from "@loremllm/ai-sdk";
-import type { DelayResolver, ToolLikePart } from "@loremllm/ai-sdk/internal";
+import type { DelayResolver } from "@loremllm/ai-sdk/internal";
 import {
   eachInOrder,
   parseToolPart,
   resolveChunkDelay,
   segmentText,
   sleep,
+  toolNameForPart,
 } from "@loremllm/ai-sdk/internal";
 
 const EVE_ROUTE_PREFIX = "/eve/v1/";
@@ -403,18 +404,6 @@ const parseUserMessage = (message: JsonValue | undefined) => {
 };
 
 type TurnPart = UIMessagePart<UIDataTypes, UITools> | SpecialToolPart;
-
-const toolNameForPart = (part: ToolLikePart) => {
-  if (part.toolName !== undefined && part.toolName.length > 0) {
-    return part.toolName;
-  }
-
-  if (part.type.startsWith("tool-")) {
-    return part.type.slice("tool-".length);
-  }
-
-  return "tool";
-};
 
 interface OpenStep {
   hasText: boolean;

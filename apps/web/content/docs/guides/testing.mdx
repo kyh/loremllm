@@ -1,0 +1,84 @@
+---
+title: Testing
+description: Test a chat UI against scripted replies, tool calls and failures, with no network.
+---
+
+Use the [packages](/docs/packages) in tests, not the hosted endpoint. They need no network, no key and no rate limit, and the reply sits next to the assertion.
+
+## A chat component
+
+Let the component take its transport as a prop, then pass a scripted one:
+
+```tsx
+import { StaticChatTransport } from "@loremllm/ai-sdk";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+
+test("shows the refund", async () => {
+  const transport = new StaticChatTransport({
+    async *mockResponse() {
+      yield {
+        type: "tool-refund",
+        toolName: "refund",
+        toolCallId: "call_1",
+        state: "output-available",
+        input: { orderId: "A-1042" },
+        output: { amount: 48 },
+      };
+      yield { type: "text", text: "Done. $48 is on its way back." };
+    },
+  });
+
+  render(<SupportChat transport={transport} />);
+  await userEvent.type(screen.getByRole("textbox"), "Refund order A-1042{Enter}");
+
+  await screen.findByText("Done. $48 is on its way back.");
+});
+```
+
+Leave `chunkDelayMs` out and the whole reply arrives at once.
+
+## Failures
+
+A tool that fails:
+
+```ts
+yield {
+  type: "tool-refund",
+  toolName: "refund",
+  toolCallId: "call_1",
+  state: "output-error",
+  input: { orderId: "A-9999" },
+  errorText: "Order not found",
+};
+```
+
+A request that fails: throw from `mockResponse`, and `useChat` sets `error`. In [@loremllm/eve](/docs/packages/eve#failing-a-turn), throw an `EveTurnError` to choose the code too.
+
+## An eve client
+
+`createStaticEveHandler` returns a function from `Request` to `Response`. Call it directly, or hand it to whatever stubs `fetch` in your tests:
+
+```ts
+import { createStaticEveHandler } from "@loremllm/eve";
+
+const handler = createStaticEveHandler({
+  generateSessionId: () => "ses-1",
+  now: () => new Date(0),
+  async *mockResponse() {
+    yield { type: "text", text: "Hello" };
+  },
+});
+
+const response = await handler(
+  new Request("https://mock.test/eve/v1/session", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "Hi" }),
+  }),
+);
+```
+
+## Code that calls a model
+
+These packages replace the reply your UI reads. Server code that calls `generateText` or a provider's SDK needs a fake model instead. The AI SDK ships some in [`ai/test`](https://ai-sdk.dev/docs/ai-sdk-core/testing).

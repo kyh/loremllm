@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export const PROBLEM_CONTENT_TYPE = "application/problem+json";
 
-const PROBLEM_TYPES = {
+export const PROBLEM_TYPES = {
   forbidden: { status: 403, title: "Forbidden" },
   internal: { status: 500, title: "Internal error" },
   "invalid-request": { status: 400, title: "Invalid request" },

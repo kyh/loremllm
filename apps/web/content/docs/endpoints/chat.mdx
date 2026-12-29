@@ -1,0 +1,77 @@
+---
+title: Chat endpoint
+description: POST /api/chat streams lorem ipsum, your own Markdown, or the best match from a collection.
+---
+
+```
+POST https://www.loremllm.com/api/chat
+```
+
+Send JSON. The response is an AI SDK UI message stream over server-sent events, so `useChat` needs no adapter. Any origin may call it. There is no key.
+
+## Request types
+
+Set `type` to pick what comes back.
+
+### lorem
+
+```bash
+curl -N -X POST https://www.loremllm.com/api/chat \
+  -H "content-type: application/json" \
+  -d '{"type":"lorem","units":"sentences","count":3}'
+```
+
+| Field                                        | Default       | What it does                               |
+| -------------------------------------------- | ------------- | ------------------------------------------ |
+| `units`                                      | `"sentences"` | `"words"`, `"sentences"` or `"paragraphs"` |
+| `count`                                      | `1`           | How many units                             |
+| `sentenceLowerBound`, `sentenceUpperBound`   | `5`, `15`     | Words in a sentence                        |
+| `paragraphLowerBound`, `paragraphUpperBound` | `3`, `7`      | Sentences in a paragraph                   |
+| `suffix`                                     | `"\n"`        | What goes between paragraphs               |
+| `words`                                      | Latin filler  | Your own vocabulary                        |
+
+### markdown
+
+```bash
+curl -N -X POST https://www.loremllm.com/api/chat \
+  -H "content-type: application/json" \
+  -d '{"type":"markdown","markdown":"# Hello\n\nStreamed word by word."}'
+```
+
+`markdown` streams back word by word. [Tool blocks](/docs/collections/tool-calls) in it become tool calls.
+
+### chat
+
+```bash
+curl -N -X POST https://www.loremllm.com/api/chat \
+  -H "content-type: application/json" \
+  -d '{"type":"chat","collectionId":"<collectionId>","messages":[{"role":"user","parts":[{"type":"text","text":"Where is my order?"}]}]}'
+```
+
+| Field          | What it does                                                               |
+| -------------- | -------------------------------------------------------------------------- |
+| `collectionId` | The collection to ask. It must be public                                   |
+| `messages`     | AI SDK UI messages. The text of the last user message is what gets matched |
+
+The finished message's metadata says [which interaction answered](/docs/collections/matching#seeing-the-match).
+
+## With useChat
+
+```tsx
+import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
+
+const { messages, sendMessage } = useChat({
+  transport: new DefaultChatTransport({
+    api: "https://www.loremllm.com/api/chat",
+    body: { type: "chat", collectionId: "<collectionId>" },
+  }),
+});
+```
+
+## Good to know
+
+- Words arrive 20 ms apart. To set your own timing, use [@loremllm/ai-sdk](/docs/packages/ai-sdk).
+- `chat` requests are [rate limited](/docs/reference/limits). The other two aren't.
+- Failures are `application/problem+json`. See [Errors](/docs/reference/errors).
+- The full contract is in [/openapi.json](/openapi.json).

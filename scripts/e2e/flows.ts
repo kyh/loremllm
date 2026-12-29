@@ -157,11 +157,13 @@ export const FLOWS = {
       await page.getByRole("button", { name: "Search" }).first().click();
       const dialog = page.getByRole("dialog");
 
-      await dialog.getByRole("combobox", { name: "Search" }).fill("anthropic");
-      await dialog.getByRole("option", { name: "Docs Endpoints Anthropic" }).click();
-      await page.waitForURL("**/docs/endpoints/anthropic", { timeout: SEEN_WITHIN_MS });
+      await dialog.getByRole("combobox", { name: "Search" }).fill("similarity");
+      await dialog.getByRole("option", { name: "Docs Collections Matching" }).click();
+      await page.waitForURL("**/docs/collections/matching", { timeout: SEEN_WITHIN_MS });
 
-      return [await see(page, "The Messages API, compatible with the Anthropic SDK")];
+      return [
+        await see(page, "How a question finds its answer, and what happens when nothing is close."),
+      ];
     },
     signsInItself: true,
     summary: "Search the docs and open the page it finds, signed out",

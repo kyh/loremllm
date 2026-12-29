@@ -1,7 +1,6 @@
 import { JsonLd } from "#/components/json-ld.tsx";
 import { HomeOutline } from "#/components/marketing/home-outline.tsx";
 import {
-  AgentTests,
   Capabilities,
   Faq,
   Features,
@@ -9,6 +8,7 @@ import {
   Packages,
   Scenarios,
   Steps,
+  UiTests,
 } from "#/components/marketing/landing-sections.tsx";
 import { MarketingShell } from "#/components/marketing/marketing-shell.tsx";
 import {
@@ -37,7 +37,7 @@ const Page = () => (
     <Scenarios />
     <Steps />
     <Features />
-    <AgentTests />
+    <UiTests />
     <Capabilities />
     <Packages />
     <Faq />

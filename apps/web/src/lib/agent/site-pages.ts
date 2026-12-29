@@ -75,7 +75,7 @@ export const docsPage: ProsePage = {
   blocks: [
     {
       kind: "paragraph",
-      text: `${siteConfig.name} has one public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, plus an eve-protocol host per collection and an npm package that needs no server at all. The machine-readable contract is \`/openapi.json\`.`,
+      text: `${siteConfig.name} has one public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, plus an eve-protocol host per collection and two npm packages that run in your own code. The machine-readable contract is \`/openapi.json\`.`,
     },
     { kind: "heading", text: "POST /api/chat" },
     {
@@ -208,11 +208,11 @@ export const aboutPage: ProsePage = {
     },
     {
       kind: "paragraph",
-      text: "Today it is a mock LLM API. You describe a mock: which requests it should recognise and what it should answer, from plain text to reasoning, tool calls, structured output and failures. LoremLLM serves that mock behind OpenAI, Anthropic, Vercel AI SDK, MCP and eve compatible endpoints, so your code talks to it the way it talks to a real provider. You change a base URL, nothing else.",
+      text: `You write the answers, and ${siteConfig.name} streams them into a chat UI the way a model would, tool calls included. Store them in a collection, and a hosted endpoint finds the one closest in meaning to each question, for clients built on the Vercel AI SDK or the eve agent framework. Or script them in code with the npm packages, which need no account.`,
     },
     {
       kind: "paragraph",
-      text: "It is built for deterministic tests of agent code, for failures you can trigger on demand, for prototyping chat UIs before the backend exists, and for demos that never go off script. The same mocks run in the hosted API, on a local server, or inside your test process through the npm packages.",
+      text: "It is for prototyping chat UIs before the backend exists, for tests that get the same reply every run, and for demos that never go off script. It does not generate answers, and it does not stand in for a provider's API.",
     },
     {
       kind: "paragraph",
@@ -224,7 +224,7 @@ export const aboutPage: ProsePage = {
         {
           href: "/docs",
           label: "Developer docs",
-          text: "mocks, endpoints, packages and guides",
+          text: "collections, endpoints, packages and guides",
         },
         {
           href: "/auth/register",

@@ -24,35 +24,35 @@ export interface Capability {
 export const coreFeatures: Feature[] = [
   {
     description:
-      "Give one prompt many possible results. Smart routing matches by meaning, then picks by weight. Seeded, so the same request lands on the same result every run.",
+      "Save a question and its answer. Anything that means the same gets that answer, however it's worded.",
     facts: [
-      { label: "Matching", value: "Semantic, regex, exact" },
-      { label: "Results", value: "Weighted, sequenced, pinned" },
-      { label: "Runs", value: "Locally or hosted" },
+      { label: "Matching", value: "By meaning" },
+      { label: "Threshold", value: "Optional" },
+      { label: "Below it", value: "404" },
     ],
-    id: "routing",
+    id: "matching",
     motif: "branch",
-    title: "Smart routing",
+    title: "Semantic matching",
   },
   {
     description:
-      "OpenAI, Anthropic and AI SDK compatible out of the box. Change one base URL and your client never knows the difference.",
+      "Every public collection answers on an AI SDK endpoint and an eve endpoint. Point useChat or useEveAgent at it.",
     facts: [
-      { label: "Formats", value: "OpenAI, Anthropic, AI SDK" },
-      { label: "Setup", value: "One base URL" },
-      { label: "Auth", value: "Any key works" },
+      { label: "Formats", value: "AI SDK, eve" },
+      { label: "Keys", value: "None" },
+      { label: "CORS", value: "Any origin" },
     ],
-    id: "providers",
+    id: "endpoints",
     motif: "split",
-    title: "Drop-in endpoints",
+    title: "Two endpoints",
   },
   {
     description:
-      "Real server-sent events, chunk by chunk. Dial in time to first token, chunk size and speed, or add jitter on purpose.",
+      "Replies arrive word by word, the way a model sends them. In the packages, you set the pace.",
     facts: [
-      { label: "Transport", value: "SSE" },
-      { label: "Controls", value: "First token, delay, size" },
-      { label: "Patterns", value: "Steady, bursty, jitter" },
+      { label: "Hosted", value: "20 ms a word" },
+      { label: "Packages", value: "Fixed, range or function" },
+      { label: "Split by", value: "Word, pattern or not at all" },
     ],
     id: "streaming",
     motif: "wave",
@@ -60,11 +60,11 @@ export const coreFeatures: Feature[] = [
   },
   {
     description:
-      "Canned arguments, tool results and the final answer, across as many turns as your agent loop needs.",
+      "Write a tool call into a reply, with its input and result. Your tool UI renders it, and nothing runs.",
     facts: [
-      { label: "Parts", value: "Call, result, answer" },
-      { label: "Turns", value: "Multi turn" },
-      { label: "Protocols", value: "Function calling, MCP" },
+      { label: "States", value: "Waiting, done, failed" },
+      { label: "In collections", value: "A Markdown block" },
+      { label: "In packages", value: "A message part" },
     ],
     id: "tools",
     motif: "loop",
@@ -74,47 +74,29 @@ export const coreFeatures: Feature[] = [
 
 export const capabilities: Capability[] = [
   {
-    description:
-      "Run your agent hundreds of times against weighted outcomes. Get pass rates per branch in seconds, for $0.",
-    title: "Cheap evals",
+    description: "The packages run in your own code: browser, server or test. No network, no key.",
+    title: "Works offline",
   },
   {
     description:
-      "Spin up a fake MCP server with tools, resources and prompts. Point any client at its URL.",
-    title: "Mock MCP servers",
+      "Your reply function gets the whole conversation, so it can answer by question or by turn.",
+    title: "Multi-turn replies",
   },
   {
-    description:
-      "Match on prompt text, regex or turn number, then play replies in order per conversation.",
-    title: "Multi-turn scenarios",
+    description: "Throw an error or fail a tool call, and see what your UI does with it.",
+    title: "Failures on demand",
   },
   {
-    description:
-      "Send a JSON schema, get back valid JSON that fits it. Fixed values or generated ones.",
-    title: "Structured output",
+    description: "Stream reasoning, files, sources and your own data parts into useChat.",
+    title: "Every message part",
   },
   {
-    description:
-      "429s, timeouts, malformed chunks and streams that die halfway. On demand, every time.",
-    title: "Error injection",
+    description: "Turn a live chat into a scripted reply you can paste into your code.",
+    title: "Copy a real reply",
   },
   {
-    description:
-      "Thinking blocks, token usage and cost on every response, shaped like the real thing.",
-    title: "Reasoning and usage",
-  },
-  {
-    description: "Proxy real model traffic once, save it as a mock, replay it forever for free.",
-    title: "Record and replay",
-  },
-  {
-    description:
-      "Every request your code made, which scenario answered it, and what streamed back.",
-    title: "Request inspector",
-  },
-  {
-    description: "Shared projects and mock URLs the whole team, and your CI, can point at.",
-    title: "Team projects",
+    description: "Stream filler text or your own Markdown from one URL. No account needed.",
+    title: "Lorem and Markdown",
   },
 ];
 
@@ -125,15 +107,15 @@ export interface Step {
 
 export const steps: Step[] = [
   {
-    description: "Describe replies, tool calls and failures in the dashboard or a config file.",
-    title: "Create a mock",
+    description: "Save the questions you expect and the answers you want in the dashboard.",
+    title: "Create a collection",
   },
   {
-    description: "Point your OpenAI, Anthropic or AI SDK client at your mock URL. Keep your code.",
-    title: "Swap the base URL",
+    description: "Make it public, then point useChat or an eve client at its endpoint.",
+    title: "Connect your UI",
   },
   {
-    description: "Build UIs before the backend exists. Run agent tests that never flake.",
+    description: "Build before the backend exists. Give demos that never go off script.",
     title: "Ship",
   },
 ];
@@ -147,7 +129,7 @@ export interface Package {
 export const packages: Package[] = [
   {
     description:
-      "Chat transport and language model for the Vercel AI SDK. Stream mocks into useChat with no network.",
+      "Chat transport for the Vercel AI SDK. Stream scripted replies into useChat with no network.",
     name: "@loremllm/ai-sdk",
     href: "/docs/packages/ai-sdk",
   },
@@ -155,36 +137,6 @@ export const packages: Package[] = [
     description: "Serve scripted turns over the eve agent protocol from any server.",
     name: "@loremllm/eve",
     href: "/docs/packages/eve",
-  },
-  {
-    description: "Mock fetch for the OpenAI SDK. Chat completions, responses and tool calls.",
-    name: "@loremllm/openai",
-    href: "/docs/packages/openai",
-  },
-  {
-    description: "Mock fetch for the Anthropic SDK. Messages, streaming and tool use.",
-    name: "@loremllm/anthropic",
-    href: "/docs/packages/anthropic",
-  },
-  {
-    description: "A fake MCP server you configure in code. Tools, resources and prompts.",
-    name: "@loremllm/mcp",
-    href: "/docs/packages/mcp",
-  },
-  {
-    description: "Record real LLM and MCP traffic, then replay it as a mock.",
-    name: "@loremllm/record",
-    href: "/docs/packages/record",
-  },
-  {
-    description: "Vitest and Jest helpers, matchers like toHaveRequestedTool, and pass-rate evals.",
-    name: "@loremllm/test",
-    href: "/docs/packages/test",
-  },
-  {
-    description: "Run mocks locally, pull them from your project and record from the terminal.",
-    name: "loremllm",
-    href: "/docs/packages/cli",
   },
 ];
 
@@ -195,14 +147,17 @@ export interface StreamEvent {
 }
 
 export const heroStream: StreamEvent[] = [
-  { at: 0, body: 'POST /v1/chat/completions  "Refund order A-1042"', kind: "request" },
-  { at: 240, body: "Look up the order, then refund it.", kind: "reasoning" },
-  { at: 520, body: 'lookupOrder({ id: "A-1042" })', kind: "tool call" },
-  { at: 760, body: '{ status: "delivered", total: 48 }', kind: "tool result" },
-  { at: 980, body: 'refund({ id: "A-1042", amount: 48 })', kind: "tool call" },
-  { at: 1200, body: "{ ok: true }", kind: "tool result" },
-  { at: 1420, body: "Done. $48 is on its way back to your card.", kind: "text" },
-  { at: 1900, body: "42 in, 18 out, $0.00", kind: "usage" },
+  { at: 0, body: 'POST /api/chat  "Where is order A-1042?"', kind: "request" },
+  { at: 300, body: "Let me look that up.", kind: "text" },
+  { at: 620, body: 'lookupOrder({ id: "A-1042" })', kind: "tool call" },
+  { at: 860, body: '{ status: "shipped", eta: "Friday" }', kind: "tool result" },
+  { at: 1100, body: "It shipped, and should reach you on Friday.", kind: "text" },
+  { at: 1700, body: '{ title: "Order status", similarity: 0.94 }', kind: "finish" },
+  { at: 2300, body: 'POST /api/chat  "I want my money back"', kind: "request" },
+  { at: 2600, body: 'refund({ orderId: "A-1042" })', kind: "tool call" },
+  { at: 2840, body: "{ amount: 48 }", kind: "tool result" },
+  { at: 3080, body: "Done. $48 is on its way back.", kind: "text" },
+  { at: 3500, body: '{ title: "Refund", similarity: 0.91 }', kind: "finish" },
 ];
 
 export interface ScenarioRow {
@@ -211,37 +166,37 @@ export interface ScenarioRow {
 }
 
 export const scenarioRows: ScenarioRow[] = [
-  { reply: "Call lookupOrder, then refund", trigger: 'Prompt has "refund"' },
-  {
-    reply: "Steps 70%, retention offer 20%, escalate 10%",
-    trigger: '"cancel my plan", or anything like it',
-  },
-  { reply: "Call getWeather with the city", trigger: "Matches /weather in (\\w+)/" },
-  { reply: "Return 429 after two chunks", trigger: "Header loremllm-scenario: rate-limit" },
-  { reply: "Stream 40 words of lorem", trigger: "Anything else" },
+  { reply: "Calls lookupOrder, then answers", trigger: '"Where is my order?"' },
+  { reply: "The same answer", trigger: '"has my package shipped yet"' },
+  { reply: "Calls refund, then answers", trigger: '"I want my money back"' },
+  { reply: "The same answer", trigger: '"can I return this?"' },
+  { reply: "404, if you set a match threshold", trigger: '"Tell me a joke"' },
 ];
 
-export const agentTestCode = `import { mockLLM, text, toolCall } from "@loremllm/test";
+export const uiTestCode = `import { StaticChatTransport } from "@loremllm/ai-sdk";
 
-test("refunds a delivered order", async () => {
-  await using llm = await mockLLM("support-bot");
-
-  llm.on(/refund/i).replyOnce(
-    toolCall("lookupOrder", { id: "A-1042" }),
-  );
-  llm.on({ toolResult: "lookupOrder" }).replyOnce(
-    toolCall("refund", { id: "A-1042", amount: 48 }),
-  );
-  llm.on({ toolResult: "refund" }).reply(
-    text("Done. $48 is on its way back."),
-  );
-
-  await agent.run("Refund order A-1042", {
-    baseURL: \`\${llm.url}/v1\`,
+test("shows the refund", async () => {
+  const transport = new StaticChatTransport({
+    async *mockResponse() {
+      yield {
+        type: "tool-refund",
+        toolName: "refund",
+        toolCallId: "call_1",
+        state: "output-available",
+        input: { orderId: "A-1042" },
+        output: { amount: 48 },
+      };
+      yield { type: "text", text: "Done. $48 is on its way back." };
+    },
   });
 
-  expect(llm).toHaveRequestedTool("refund", { amount: 48 });
-  expect(payments.refunds).toHaveLength(1);
+  render(<SupportChat transport={transport} />);
+  await userEvent.type(
+    screen.getByRole("textbox"),
+    "Refund order A-1042{Enter}",
+  );
+
+  await screen.findByText("Done. $48 is on its way back.");
 });`;
 
 export interface Question {
@@ -252,31 +207,31 @@ export interface Question {
 export const questions: Question[] = [
   {
     answer:
-      "A prompt can have several possible results. Smart routing matches by meaning and picks one by weight, on our servers for hosted mocks or in process for local ones. Each request is seeded, so tests stay deterministic, and you can pin any result. Run it many times instead and you get cheap evals: pass rates across every outcome, with no model spend.",
+      "You write the reply, not the wire format. LoremLLM turns it into the stream your client expects, tool calls included. With a collection, people can also word a question their own way and still get the answer you wrote.",
     question: "How is this different from mocking an endpoint?",
   },
   {
     answer:
-      "Only when you record. Everything else is a reply you scripted, stored or asked to be generated. Nothing goes to a provider.",
+      "Not to write answers. You only get back what you stored. Collections use an embedding model to compare questions, and the packages use no model at all.",
     question: "Does it call a real model?",
   },
   {
     answer:
-      "The OpenAI and Anthropic SDKs, the Vercel AI SDK, any MCP client, and anything that can make an HTTP request.",
+      "Apps built on the Vercel AI SDK's useChat or on eve, and anything that can read a stream over HTTP. There's no OpenAI or Anthropic compatible endpoint, so their SDKs can't be pointed at it.",
     question: "Which clients work?",
   },
   {
     answer:
-      "Not for the npm packages or the local server. Hosted mocks, the inspector and team projects need a free account.",
+      "Only to make collections, and that's free. The packages, public collections, and the lorem and Markdown streams need no account.",
     question: "Do I need an account?",
   },
   {
     answer:
-      "Yes. Use the in-process packages or the local server and your tests run with no network and no key. Routing is seeded, so a request gets the same result every time.",
+      "Yes. The packages run with no network and no key, and give the same reply every time. Use those in CI rather than the hosted endpoint, which has a rate limit.",
     question: "Can I run it in CI?",
   },
   {
-    answer: "Yes. The packages, the server and this site are on GitHub.",
+    answer: "Yes. The packages and this site are on GitHub.",
     question: "Is it open source?",
   },
 ];

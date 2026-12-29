@@ -83,7 +83,7 @@ pnpm verify     # typecheck · lint · format · knip · test
 
 CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`, and that docs search (`/api/search`, fumadocs' `createFromSource`) finds a page.
 
-`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, error types, payload parsing, markdown stream, `/api/eve` markdown parts and error codes, and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule and surface parity helper, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, error types, payload parsing, markdown stream, `/api/eve` markdown parts and error codes, and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
 The database suites run against a real libSQL database with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of it before each test, so it must never be the dev one. The service `test` script defaults it to `packages/db/local.test.db` and pushes the schema first, so a plain `pnpm test` runs them, locally and in CI. Run the files outside that script without the variable and they report skipped; with `CI` set they fail rather than skip.
 
@@ -150,14 +150,17 @@ The same text in every kyh repo with more than one way in, up to the list of sur
 - **Define it once, in the contract**: input, output, permission, errors. A command and a tool for
   the same thing share its name and field names.
 - **The words move too**: docs, skills, tool descriptions, `--help`, `/llms.txt`.
-- **A gap needs its reason in the list.** Fix one your change caused; report any other.
+- **A gap needs its reason, in the surface's parity test.** The test fails on a capability the
+  surface lacks, or has alone, without one. Fix a gap your change caused; report any other.
 
-The surfaces here:
+The surfaces here, each held to `@repo/contract` or to the others by its parity test (`git ls-files '*parity.test.ts'`):
 
-- **`/api/chat` and `/api/eve`** answer from the same match (`findBestMatch`). `openapi.test.ts` holds `/openapi.json` to `/api/chat`'s schema; the eve endpoint speaks eve's protocol and isn't in it.
-- **`@loremllm/ai-sdk` and `@loremllm/eve`** mock the same two in-process, with no collection.
-- **The dashboard alone**: managing collections and interactions.
-- **`apps/web/content/docs` describes a planned platform**: `api.loremllm.com`, a command line, an MCP server and a REST API that don't exist. Check the code before relying on a page.
+- **The site's pages**: collections and interactions are managed here and nowhere else.
+- **`/api/chat` and `/api/eve`**: ask a collection, from the same match (`findBestMatch`). `/api/chat` also streams lorem ipsum and Markdown. `openapi.test.ts` holds `/openapi.json` to `/api/chat`'s schema; the eve endpoint speaks eve's protocol and isn't in it.
+- **`@loremllm/ai-sdk` and `@loremllm/eve`**: one `mockResponse` works in both. A message part only one can stream needs its reason in `packages/eve/src/surface-parity.test.ts`.
+- **The words**: `apps/web/src/lib/docs-parity.test.ts` reads the docs, READMEs, home page, `/llms.txt`, prose pages and demo answers, and fails on a loremllm.com address nothing serves, a dead link, a `@loremllm/*` package or export that doesn't exist, an example request `/api/chat` refuses, and an API route, request field, error type or rate limit the docs miss or get wrong. It can't read a claim made in prose ("works with OpenAI"), so check those by hand.
+
+There is no OpenAI, Anthropic or MCP endpoint, no command line and no API key. `docs/platform-plan/` holds the plan for them, kept out of the site.
 
 ## Stack
 
@@ -251,4 +254,4 @@ pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL (the 
 - `packages/service/scripts/seed.ts` — the seed · `packages/service/scripts/interactions/` — its markdown fixtures
 - `apps/web/scripts/og-video.ts` — records the home page's og:video from `scripts/og-video/scene.html` (the ASCII wordmark scrambling into place: a built scene, not the running app) into `apps/web/public/og/`; run by hand with `pnpm -F @repo/web og:video`, never by `verify` or the build
 - `packages/service/src/test-support/` — the database-suite gate and reset, and the Drizzle fixtures
-- `docs/` — design notes · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`
+- `docs/` — design notes, and `platform-plan/`, what isn't built · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`

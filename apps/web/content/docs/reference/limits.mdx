@@ -1,0 +1,19 @@
+---
+title: Limits
+description: How often you can ask a collection.
+---
+
+| Limit                                 | Value          |
+| ------------------------------------- | -------------- |
+| Questions matched against collections | 600 per minute |
+
+The limit belongs to whoever owns the collection. All their collections share it, whoever is asking. It covers `type: "chat"` requests and eve messages. `lorem` and `markdown` requests don't count.
+
+Past it, the [chat endpoint](/docs/endpoints/chat) answers `429` with the type [`loremllm-rate-limit`](/docs/reference/errors), and an [eve](/docs/endpoints/eve) turn fails with `LOREMLLM_RATE_LIMIT`. Both responses carry two headers:
+
+| Header           | Value                                    |
+| ---------------- | ---------------------------------------- |
+| `loremllm-limit` | The limit you hit: `requests-per-minute` |
+| `retry-after`    | Seconds until it lifts                   |
+
+The [packages](/docs/packages) run in your own code and have no limits.

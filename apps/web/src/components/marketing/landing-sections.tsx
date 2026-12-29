@@ -8,13 +8,13 @@ import { siteConfig } from "#/lib/site-config.ts";
 import type { Feature } from "./landing-data.ts";
 import { FeatureCover } from "./feature-cover.tsx";
 import {
-  agentTestCode,
   capabilities,
   coreFeatures,
   packages,
   questions,
   scenarioRows,
   steps,
+  uiTestCode,
 } from "./landing-data.ts";
 import { Smoke } from "./smoke.tsx";
 import { StreamPreview } from "./stream-preview.tsx";
@@ -115,32 +115,35 @@ export const Hero = () => (
         <div className="flex flex-col justify-between gap-12 p-6 md:col-span-7">
           <div className="flex items-center justify-between gap-4 text-xs">
             <span className="text-foreground">Mock LLM API</span>
-            <span className="text-muted-foreground">OpenAI, Anthropic, AI SDK, MCP</span>
+            <span className="text-muted-foreground">AI SDK, eve</span>
           </div>
           <div>
             <h1 className="text-foreground text-4xl font-medium tracking-tight text-balance md:text-5xl lg:text-6xl">
               Mock any LLM in seconds
             </h1>
             <p className="text-muted-foreground mt-4 max-w-md text-base text-pretty">
-              Give every prompt many possible answers. Smart routing picks the right one, locally or
-              on our servers, behind an OpenAI, Anthropic or AI SDK base URL.
+              Write the answers yourself. LoremLLM streams them into your chat UI like a real model,
+              from a hosted endpoint or from your own code.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 sm:gap-4">
               <Link
                 href="/auth/register"
-                className={cn(buttonVariants.default, "h-12 px-8 text-base")}
+                className={cn(buttonVariants.default, "h-12 px-5 sm:px-8 text-base")}
               >
                 Start for free
               </Link>
-              <Link href="/docs" className={cn(buttonVariants.outline, "h-12 px-6 text-base")}>
+              <Link
+                href="/docs"
+                className={cn(buttonVariants.outline, "h-12 px-4 text-base sm:px-6")}
+              >
                 Read the docs
               </Link>
             </div>
             <div className="flex flex-col text-sm">
               <span className="text-foreground font-medium">No model, no key</span>
-              <span className="text-muted-foreground">Seeded, so tests never flake</span>
+              <span className="text-muted-foreground">You write every answer</span>
             </div>
           </div>
         </div>
@@ -154,8 +157,8 @@ export const Scenarios = () => (
     <div className={cn(wrapperClass, "pb-24")}>
       <div className="bg-muted flex flex-col overflow-hidden rounded-3xl">
         <div className="border-background flex items-baseline justify-between gap-4 border-b px-6 py-4">
-          <h2 className="text-foreground text-base font-medium">Many answers per prompt</h2>
-          <p className="text-muted-foreground text-xs">Smart routing picks one</p>
+          <h2 className="text-foreground text-base font-medium">One answer, however they ask</h2>
+          <p className="text-muted-foreground text-xs">Matched by meaning</p>
         </div>
         <ul className="divide-background flex flex-col divide-y">
           {scenarioRows.map((row) => (
@@ -179,7 +182,7 @@ export const Steps = () => (
     <div className={cn(wrapperClass, "py-24")}>
       <SectionHeading
         title="Up and running in three steps"
-        subtitle="No SDK to learn. No code to change."
+        subtitle="Or skip the account, and script replies in code."
       />
       <ol className="border-muted mt-12 grid grid-cols-1 gap-8 border-t pt-8 md:grid-cols-3">
         {steps.map((step, index) => (
@@ -224,7 +227,7 @@ export const Features = () => (
   <section id="features" className="scroll-mt-16">
     <div className={cn(wrapperClass, "py-24")}>
       <SectionHeading
-        title="Everything an LLM client expects"
+        title="Everything a chat UI expects"
         subtitle="Minus the model, the latency and the invoice."
         link={{ href: "/docs", label: "Read the docs" }}
       />
@@ -237,34 +240,37 @@ export const Features = () => (
   </section>
 );
 
-export const AgentTests = () => (
+export const UiTests = () => (
   <section>
     <div className={cn(wrapperClass, "py-24")}>
       <div className="bg-muted grid grid-cols-1 gap-2 rounded-3xl p-2 md:grid-cols-12">
         <pre className="bg-background text-foreground overflow-x-auto rounded-2xl p-6 font-mono text-xs leading-relaxed md:order-last md:col-span-7">
-          <code>{agentTestCode}</code>
+          <code>{uiTestCode}</code>
         </pre>
         <div className="flex flex-col justify-between gap-12 p-6 md:col-span-5">
           <div className="flex items-center justify-between gap-4 text-xs">
-            <span className="text-foreground">Made for agent tests</span>
-            <span className="text-muted-foreground">@loremllm/test</span>
+            <span className="text-foreground">Made for UI tests</span>
+            <span className="text-muted-foreground">@loremllm/ai-sdk</span>
           </div>
           <div>
             <h2 className="text-foreground text-4xl font-medium tracking-tight text-balance md:text-5xl">
-              Test the agent, not the model
+              Test the UI, not the model
             </h2>
             <p className="text-muted-foreground mt-4 max-w-md text-base text-pretty">
-              Script the exact tool calls your code should handle, then assert on what it does with
-              them. No flaky outputs. No tokens burned in CI.
+              Script the exact tool calls and text your UI should handle, then assert on what it
+              shows. No flaky outputs. No tokens burned in CI.
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <Link href="/docs" className={cn(buttonVariants.default, "h-11 px-8 text-base")}>
+            <Link
+              href="/docs/guides/testing"
+              className={cn(buttonVariants.default, "h-11 px-8 text-base")}
+            >
               Write your first test
             </Link>
             <div className="flex flex-col text-sm">
               <span className="text-foreground font-medium">Runs offline</span>
-              <span className="text-muted-foreground">Vitest and Jest</span>
+              <span className="text-muted-foreground">Any test runner</span>
             </div>
           </div>
         </div>
@@ -278,7 +284,7 @@ export const Capabilities = () => (
     <div className={cn(wrapperClass, "py-24")}>
       <SectionHeading
         title="Built for real AI apps"
-        subtitle="The parts of a model you can never get on demand. Now you can."
+        subtitle="More you can do with a scripted reply."
       />
       <ul className="border-muted mt-12 grid grid-cols-1 gap-8 border-t pt-8 sm:grid-cols-2 lg:grid-cols-3">
         {capabilities.map((item) => (
@@ -299,7 +305,7 @@ export const Packages = () => (
     <div className={cn(wrapperClass, "py-24")}>
       <SectionHeading
         title="Packages"
-        subtitle="Mock and record from wherever your code runs."
+        subtitle="Scripted replies, inside your own code."
         link={{ href: "/docs/packages", label: "All packages" }}
       />
       <ul className="divide-muted border-muted mt-12 divide-y border-y">

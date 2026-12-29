@@ -1,0 +1,30 @@
+---
+title: Managing collections
+description: Create collections, add questions and answers, and choose who can query them.
+---
+
+A collection is a set of **interactions**. Each one pairs a question with the answer to give. You manage them in the [dashboard](/dashboard), which is the only place to do it: there is no API key, command line or import.
+
+## Interactions
+
+| Field           | What it's for                                                                          |
+| --------------- | -------------------------------------------------------------------------------------- |
+| **Title**       | Names the interaction. Returned with each match                                        |
+| **Description** | Optional notes                                                                         |
+| **Input**       | The question you expect                                                                |
+| **Output**      | The answer to stream, in Markdown. Can hold [tool calls](/docs/collections/tool-calls) |
+
+The title and description count towards [matching](/docs/collections/matching), along with the input. Edits apply to the next request.
+
+## Visibility
+
+| Visibility | Who can query it                                    |
+| ---------- | --------------------------------------------------- |
+| Private    | You, from the dashboard. New collections start here |
+| Public     | Anyone who has the collection id. No key is needed  |
+
+Don't put anything secret in a public collection.
+
+## Trying it out
+
+Open a collection's chat in the dashboard to ask it questions. It works on private collections too. The **Endpoint** card has snippets for the AI SDK and eve with the collection's id filled in.

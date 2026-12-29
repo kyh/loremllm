@@ -54,6 +54,22 @@ export const parseToolPart = (part: { type: string }) => {
   return parsed.data;
 };
 
+/**
+ * The name a tool part streams under: its `toolName`, else the one in a
+ * `tool-<name>` type, else `tool`.
+ */
+export const toolNameForPart = (part: ToolLikePart) => {
+  if (part.toolName !== undefined && part.toolName.length > 0) {
+    return part.toolName;
+  }
+
+  if (part.type.startsWith("tool-")) {
+    return part.type.slice("tool-".length);
+  }
+
+  return "tool";
+};
+
 type Visit<ITEM> = (item: ITEM) => Promise<"next" | "stop">;
 
 const visitRest: <ITEM>(iterator: Iterator<ITEM>, visit: Visit<ITEM>) => Promise<void> = async (

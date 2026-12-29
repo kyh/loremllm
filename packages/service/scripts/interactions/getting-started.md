@@ -1,38 +1,27 @@
-Getting started with LoremLLM is super easy! 🚀
+Getting started with LoremLLM takes a few minutes. 🚀
 
 ## Quick Start Guide
 
 ### 1️⃣ Create an Account
 
-- Sign up at loremllm.com
-- Verify your email
-- Create or join an organization
+- Sign up at [loremllm.com](https://www.loremllm.com/auth/register)
+- Enter the code we email you
 
 ### 2️⃣ Create Your First Collection
 
-```bash
-# From the dashboard:
-- Click "New Collection"
-- Give it a name (e.g., "Customer Support Bot")
+- Give it a name, like "Customer Support Bot"
 - Add a description (optional)
-```
 
 ### 3️⃣ Add Interactions
 
-- Click "Add Interaction" in your collection
-- Define the user input (question/prompt)
-- Write the expected output (response)
-- Save and repeat for multiple scenarios
+- Under "Add new mock response", write a title
+- Write the question you expect
+- Write the answer you want, in Markdown
+- Save, and repeat for each question
 
-### 4️⃣ Use Your Mock Endpoint
+### 4️⃣ Use Your Endpoint
 
-```javascript
-// Get your collection's public ID from the dashboard
-const response = await fetch("https://api.loremllm.com/v1/collections/{publicId}/chat", {
-  method: "POST",
-  headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ message: "Hello!" }),
-});
-```
+- Choose "Make public"
+- Copy a snippet from the Endpoint card into your app
 
-That's it! Check out our docs for more advanced features.
+That's it! The [docs](https://www.loremllm.com/docs) cover the rest.
