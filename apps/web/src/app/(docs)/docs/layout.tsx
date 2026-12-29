@@ -8,7 +8,13 @@ const Layout = ({ children }: LayoutProps<"/docs">) => (
   <DocsLayout
     tree={source.getPageTree()}
     githubUrl={siteConfig.repository}
-    nav={{ title: <BrandMark className="text-sm font-medium" /> }}
+    nav={{
+      title: (
+        <span className="text-sm font-medium">
+          <BrandMark />
+        </span>
+      ),
+    }}
     links={[
       { text: "Home", url: "/" },
       { text: "Dashboard", url: "/dashboard" },

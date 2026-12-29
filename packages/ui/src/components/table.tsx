@@ -52,21 +52,39 @@ const TableRow = ({ className, ...props }: React.ComponentProps<"tr">) => (
   />
 );
 
-const TableHead = ({ className, ...props }: React.ComponentProps<"th">) => (
+const TableHead = ({
+  align = "start",
+  className,
+  ...props
+}: Omit<React.ComponentProps<"th">, "align"> & { align?: "start" | "end" }) => (
   <th
     data-slot="table-head"
     className={cn(
-      "h-10 px-2 text-left align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+      "h-10 px-2 align-middle font-medium whitespace-nowrap text-foreground [&:has([role=checkbox])]:pr-0",
+      align === "end" ? "text-right" : "text-left",
       className,
     )}
     {...props}
   />
 );
 
-const TableCell = ({ className, ...props }: React.ComponentProps<"td">) => (
+const TableCell = ({
+  align = "start",
+  className,
+  verticalAlign = "middle",
+  ...props
+}: Omit<React.ComponentProps<"td">, "align"> & {
+  align?: "start" | "end";
+  verticalAlign?: "middle" | "top";
+}) => (
   <td
     data-slot="table-cell"
-    className={cn("p-2 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0", className)}
+    className={cn(
+      "p-2 whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+      align === "end" && "text-right",
+      verticalAlign === "top" ? "align-top" : "align-middle",
+      className,
+    )}
     {...props}
   />
 );

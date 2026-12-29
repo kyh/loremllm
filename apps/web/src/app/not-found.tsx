@@ -20,11 +20,10 @@ const NotFound = () => (
         <ul className="divide-muted divide-y">
           {notFoundRecoveryLinks.map((item) => (
             <li key={item.label} className="flex flex-col gap-1 py-4 sm:flex-row sm:gap-6">
-              <ProseLink
-                className="text-foreground hover:text-muted-foreground w-40 shrink-0 text-sm font-medium duration-300"
-                href={item.href ?? "/"}
-              >
-                {item.label}
+              <ProseLink className="w-40 shrink-0" href={item.href ?? "/"}>
+                <span className="text-foreground hover:text-muted-foreground block text-sm font-medium duration-300">
+                  {item.label}
+                </span>
               </ProseLink>
               <span className="text-muted-foreground text-sm">{item.text}</span>
             </li>

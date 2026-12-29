@@ -39,7 +39,9 @@ export const LandingFooter = () => (
                   Docs
                 </Link>
               </div>
-              <BrandMark className="text-foreground mt-12 text-sm font-medium" />
+              <div className="text-foreground mt-12 text-sm font-medium">
+                <BrandMark />
+              </div>
               <p className="text-muted-foreground mt-2 text-xs">
                 {`© 2026 ${siteConfig.author.name}`}
               </p>
@@ -67,7 +69,7 @@ export const LandingFooter = () => (
           <ul aria-hidden="true" className="mt-24 grid grid-cols-3 gap-2 sm:grid-cols-6">
             {coverMotifs.map((cover) => (
               <li key={cover.title}>
-                <FeatureCover motif={cover.motif} className="bg-background rounded-xl" />
+                <FeatureCover motif={cover.motif} ground="panel" />
               </li>
             ))}
           </ul>

@@ -24,7 +24,6 @@ import { Label } from "@repo/ui/components/label";
 import { Spinner } from "@repo/ui/components/spinner";
 import { Textarea } from "@repo/ui/components/textarea";
 import { toast } from "@repo/ui/components/sonner";
-import { cn } from "cn";
 import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
@@ -200,29 +199,22 @@ export const MockDashboard = () => {
         </div>
         <nav className="flex flex-col gap-1">
           {collections.map((item) => (
-            <button
+            <Button
               key={item.id}
-              type="button"
+              variant="nav"
+              aria-current={item.id === activeCollectionId ? "true" : undefined}
               onClick={() => {
                 setSelectedCollectionId(item.id);
               }}
-              className={cn(
-                "hover:bg-muted flex items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors",
-                item.id === activeCollectionId && "bg-muted font-medium",
-              )}
             >
               <span className="truncate">{item.name ?? "Untitled"}</span>
               <span className="flex shrink-0 items-center gap-1.5">
-                {item.isPublic ? (
-                  <Badge variant="outline" className="px-1.5 py-0 text-[0.65rem]">
-                    Public
-                  </Badge>
-                ) : null}
+                {item.isPublic ? <Badge variant="outline">Public</Badge> : null}
                 <span className="text-muted-foreground text-xs tabular-nums">
                   {item.interactionCount}
                 </span>
               </span>
-            </button>
+            </Button>
           ))}
         </nav>
       </aside>

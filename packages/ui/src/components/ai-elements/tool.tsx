@@ -63,7 +63,7 @@ export const ToolHeader = ({ className, title, type, state, ...props }: ToolHead
     {...props}
   >
     <div className="flex items-center gap-2">
-      <WrenchIcon className="size-4 text-muted-foreground" />
+      <WrenchIcon className="size-4 text-muted-foreground shrink-0" />
       <span className="font-medium text-sm">{title ?? type.split("-").slice(1).join("-")}</span>
       {getStatusBadge(state)}
     </div>

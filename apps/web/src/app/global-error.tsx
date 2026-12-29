@@ -21,6 +21,7 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
             <h1 className="text-2xl font-semibold">Something went wrong</h1>
             <p className="text-muted-foreground">The application failed to load.</p>
           </div>
+          {/* oxlint-disable-next-line outtrue/no-rebuilt-primitives -- the root layout's providers may be what failed */}
           <button
             type="button"
             onClick={reset}

@@ -19,7 +19,7 @@ const Layout = (props: LayoutProps<"/">) => (
         <BrandMark />
       </Link>
       <div className="relative flex flex-col gap-6">
-        <StreamPreview className="rounded-2xl" />
+        <StreamPreview />
         <div>
           <p className="text-foreground text-2xl font-medium tracking-tight">
             Mock any LLM in seconds

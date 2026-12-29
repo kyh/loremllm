@@ -113,7 +113,7 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
       <CardHeader className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <CardTitle className="text-base">{collection.name}</CardTitle>
+            <CardTitle>{collection.name}</CardTitle>
             <Badge variant={collection.isPublic ? "default" : "outline"}>
               {collection.isPublic ? "Public" : "Private"}
             </Badge>
@@ -132,9 +132,8 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
             collectionName={collection.name ?? "Untitled Collection"}
           />
           <Button
-            variant="ghost"
+            variant="destructive-ghost"
             size="sm"
-            className="text-destructive hover:text-destructive"
             onClick={confirmDelete}
             disabled={deleteCollection.isPending}
           >

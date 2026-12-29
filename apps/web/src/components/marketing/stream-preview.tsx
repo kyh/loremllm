@@ -31,7 +31,7 @@ export const StreamPreview = ({ className }: { className?: string }) => {
   return (
     <div
       className={cn(
-        "bg-background flex flex-col gap-3 overflow-hidden p-6 font-mono text-xs",
+        "bg-background flex flex-col gap-3 overflow-hidden rounded-2xl p-6 font-mono text-xs",
         className,
       )}
     >
@@ -47,7 +47,7 @@ export const StreamPreview = ({ className }: { className?: string }) => {
             <li
               key={`${event.at}-${event.kind}`}
               className={cn(
-                "grid grid-cols-[5.5rem_1fr] gap-3 transition-opacity duration-300",
+                "grid grid-cols-[5.5rem_minmax(0,1fr)] gap-3 transition-opacity duration-300",
                 shown ? "opacity-100" : "opacity-0",
               )}
             >
