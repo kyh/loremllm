@@ -14,7 +14,14 @@ import type {
 import { z } from "zod";
 
 import type { DelayResolver, ToolLikePart } from "./shared.ts";
-import { eachInOrder, parseToolPart, resolveChunkDelay, segmentText, sleep } from "./shared.ts";
+import {
+  eachInOrder,
+  parseToolPart,
+  resolveChunkDelay,
+  segmentText,
+  sleep,
+  toolNameForPart,
+} from "./shared.ts";
 
 /**
  * Tool state values supported by the transport.
@@ -147,7 +154,7 @@ const pushToolChunks = (
       input: toolPart.input ?? {},
       providerMetadata: toolPart.providerMetadata,
       toolCallId: toolPart.toolCallId,
-      toolName: toolPart.toolName ?? "tool",
+      toolName: toolNameForPart(toolPart),
       type: "tool-input-available",
     });
   }

@@ -1,0 +1,11 @@
+{
+  "title": "Guides",
+  "pages": [
+    "testing-agents",
+    "evals",
+    "ci",
+    "record-and-replay",
+    "prototyping-ui",
+    "testing-failures"
+  ]
+}

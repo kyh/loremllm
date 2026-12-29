@@ -284,7 +284,7 @@ describe("StaticChatTransport", () => {
       assert.partialDeepStrictEqual(inputChunk, {
         input: { query: "cats" },
         toolCallId: "call_123",
-        toolName: "tool",
+        toolName: "search",
         type: "tool-input-available",
       });
 
@@ -378,7 +378,7 @@ describe("StaticChatTransport", () => {
       });
     });
 
-    test("handles tool parts without toolName (defaults to 'tool')", async () => {
+    test("names a tool part without toolName after its type", async () => {
       const userMessage = createUserMessage("Call a tool");
 
       const transport = new StaticChatTransport({
@@ -407,7 +407,7 @@ describe("StaticChatTransport", () => {
       assert.partialDeepStrictEqual(inputChunk, {
         input: { data: "test" },
         toolCallId: "call_no_name",
-        toolName: "tool",
+        toolName: "custom",
       });
     });
 

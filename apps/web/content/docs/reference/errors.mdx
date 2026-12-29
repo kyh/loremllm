@@ -1,26 +1,30 @@
 ---
 title: Errors
-description: Problem responses LoremLLM itself returns, as opposed to errors a scenario scripts.
+description: What a failed request to the chat endpoint returns.
 ---
 
-Scripted errors from `error(...)` use each provider's own error shape. Errors from LoremLLM itself are `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
+`/api/chat` answers failures with `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
 
 ```json
 {
-  "type": "https://www.loremllm.com/docs/reference/errors#no-scenario-matched",
-  "title": "No scenario matched",
+  "type": "https://www.loremllm.com/docs/reference/errors#mock-not-found",
+  "title": "Mock not found",
   "status": 404,
-  "detail": "No scenario in support-bot matched the prompt \"cancel my order\"."
+  "detail": "Collection not found"
 }
 ```
 
-| Type                                                            | Status | Meaning                                                    |
-| --------------------------------------------------------------- | ------ | ---------------------------------------------------------- |
-| <span id="invalid-request">`invalid-request`</span>             | 400    | The body isn't valid for this endpoint                     |
-| <span id="unauthorized">`unauthorized`</span>                   | 401    | A private mock was called without a valid key              |
-| <span id="forbidden">`forbidden`</span>                         | 403    | The key lacks the scope, or the mock is in another project |
-| <span id="mock-not-found">`mock-not-found`</span>               | 404    | No mock has this slug                                      |
-| <span id="no-scenario-matched">`no-scenario-matched`</span>     | 404    | The mock has no fallback and nothing matched               |
-| <span id="reply-schema-mismatch">`reply-schema-mismatch`</span> | 422    | A `json` reply doesn't fit the request's schema            |
-| <span id="loremllm-rate-limit">`loremllm-rate-limit`</span>     | 429    | A [platform limit](/docs/platform/limits) was hit          |
-| <span id="internal">`internal`</span>                           | 500    | Something broke on our side                                |
+Compare `type` in your code. It tells the two `404`s apart.
+
+| Type                                                        | Status | Meaning                                                                                 |
+| ----------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
+| <span id="invalid-request">`invalid-request`</span>         | 400    | The body doesn't parse, or has no question in it                                        |
+| <span id="forbidden">`forbidden`</span>                     | 403    | The collection is private                                                               |
+| <span id="mock-not-found">`mock-not-found`</span>           | 404    | No collection has this id                                                               |
+| <span id="no-scenario-matched">`no-scenario-matched`</span> | 404    | The collection is empty, or nothing reached its [threshold](/docs/collections/matching) |
+| <span id="loremllm-rate-limit">`loremllm-rate-limit`</span> | 429    | Too many questions. See [Limits](/docs/reference/limits)                                |
+| <span id="internal">`internal`</span>                       | 500    | Something broke on our side                                                             |
+
+A wrong method or an unknown API route has the type `about:blank`, where the status says it all.
+
+The eve endpoint reports the same failures [in its event stream](/docs/endpoints/eve#failures).

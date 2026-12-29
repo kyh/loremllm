@@ -1,31 +1,27 @@
-LoremLLM offers several powerful features to streamline your AI development:
+LoremLLM streams answers you wrote, the way a real model would:
 
-**🎭 Mock Collections**
+**🎭 Collections**
 
-- Organize interactions by use case or feature
-- Create multiple collections for different scenarios
-- Easy management and organization
+- Group questions and answers behind one endpoint
+- Keep a collection private, or make it public
 
-**🎯 Smart Matching**
+**🎯 Matching by Meaning**
 
-- Semantic search to find similar queries
-- Embedding-based similarity matching
-- Handles variations in user input
+- People can word a question however they like
+- Set a threshold to refuse weak matches
 
-**⚡ Real-time API**
+**⚡ Streaming Endpoints**
 
-- RESTful endpoints for your mock data
-- Streaming responses (just like real LLMs)
-- Compatible with popular AI SDKs
+- Works with the Vercel AI SDK's `useChat`
+- Works with the eve agent framework
+- Tool calls stream as real tool calls
 
-**👥 Team Collaboration**
+**📦 npm Packages**
 
-- Organization-based access control
-- Share collections with your team
-- Version control friendly
+- `@loremllm/ai-sdk` and `@loremllm/eve` script replies in your own code
+- No network, no account
 
 **📊 Dashboard**
 
-- Visual interface to manage collections
-- Create and edit interactions easily
-- Monitor usage and interactions
+- Create and edit answers
+- Chat with a collection to try it out

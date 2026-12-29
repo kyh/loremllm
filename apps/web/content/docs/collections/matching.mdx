@@ -1,0 +1,32 @@
+---
+title: Matching
+description: How a question finds its answer, and what happens when nothing is close.
+---
+
+Questions match by meaning, not by wording. "Where's my order?" and "has my package shipped yet" can land on the same answer.
+
+1. When you save an interaction, LoremLLM turns its input, title and description into an embedding.
+2. When a request comes in, the text of the last user message is embedded the same way.
+3. The interaction with the highest cosine similarity wins, and its output streams back.
+
+Only the last user message counts. Earlier turns don't change the match.
+
+## Match threshold
+
+By default the closest interaction always answers, however far off it is. Set a **Match threshold** in the collection's settings to refuse weak matches: a question that scores below it gets a `404` with the type [`no-scenario-matched`](/docs/reference/errors), and the message says how close the best one came.
+
+## Seeing the match
+
+`/api/chat` puts the match in the metadata of the finished message:
+
+| Field           | Value                                 |
+| --------------- | ------------------------------------- |
+| `interactionId` | The interaction that answered         |
+| `title`         | Its title                             |
+| `similarity`    | How close the question was, up to `1` |
+
+Even the exact question can score below `1`, because the title and description count too. Look at a few real scores before you set a threshold.
+
+## In tests
+
+Matching needs the network and an embedding model, and shares a [rate limit](/docs/reference/limits). For automated tests, [script the reply in code](/docs/guides/testing) instead.

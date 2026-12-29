@@ -8,8 +8,7 @@ LoremLLM and real LLMs serve different purposes! Here's when to use each:
 - **Testing:** Need predictable, consistent responses for tests
 - **Demos:** Want to control exactly what's shown
 - **Learning:** Teaching concepts without API costs
-- **High Volume:** Serving thousands of similar queries efficiently
-- **Offline:** Need to work without internet/API access
+- **Offline:** Need to work without internet access, with the npm packages
 - **Cost Sensitive:** Want to minimize API costs during development
 
 ## 🤖 Use Real LLMs (OpenAI, Claude, etc.) When:
@@ -23,11 +22,12 @@ LoremLLM and real LLMs serve different purposes! Here's when to use each:
 ## 🎨 Best Practice: Use Both!
 
 ```typescript
-const isDevelopment = process.env.NODE_ENV === "development";
+import { StaticChatTransport } from "@loremllm/ai-sdk";
+import { DefaultChatTransport } from "ai";
 
-const model = isDevelopment
-  ? loremllmModel // Fast, free, predictable
-  : openaiModel; // Smart, dynamic, production-ready
+const transport = isDevelopment
+  ? new StaticChatTransport({ mockResponse }) // Fast, free, predictable
+  : new DefaultChatTransport({ api: "/api/chat" }); // Your real model
 ```
 
 **Pro tip:** Start with LoremLLM for development, then gradually introduce real LLMs as you validate your use case!

@@ -1,0 +1,42 @@
+---
+title: Tool calls
+description: Write a tool call in a stored answer, and it streams as a real tool part.
+---
+
+An answer is Markdown. Add a fenced block marked `tool` and it streams as a tool call instead of text:
+
+````md
+Let me check.
+
+```tool getWeather
+input:
+  city: Lisbon
+output:
+  tempC: 21
+  sky: clear
+```
+
+It's 21°C and clear in Lisbon.
+````
+
+The tool's name follows `tool`. The body is YAML:
+
+| Key         | What it does                                                |
+| ----------- | ----------------------------------------------------------- |
+| `input`     | The arguments the tool was called with                      |
+| `output`    | The result. Leave it out to show a call still waiting       |
+| `errorText` | Fails the call with this message                            |
+| `id`        | The call's id. Without one, it gets `tool-call-1` and so on |
+
+A block that isn't valid YAML stays in the text, so you can see what went wrong.
+
+## What your UI gets
+
+Nothing runs. The call and its result are both part of the answer.
+
+| Endpoint                            | A finished call                                                                             |
+| ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| [`/api/chat`](/docs/endpoints/chat) | A `dynamic-tool` part, in the state `input-available`, `output-available` or `output-error` |
+| [`/api/eve`](/docs/endpoints/eve)   | `actions.requested`, then `action.result`                                                   |
+
+`type: "markdown"` requests to `/api/chat` read the same blocks, which is a quick way to try one.

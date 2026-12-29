@@ -1,1 +1,1 @@
-{ "title": "Endpoints", "pages": ["openai", "anthropic", "ai-sdk", "mcp", "eve", "playground"] }
+{ "title": "Endpoints", "pages": ["chat", "eve"] }

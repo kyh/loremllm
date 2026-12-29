@@ -1,15 +1,17 @@
 ---
 title: "@loremllm/ai-sdk"
-description: A chat transport for useChat and a language model for generateText and streamText, both backed by a mock.
+description: A chat transport for useChat that streams the reply you write, with no network.
 ---
 
 ```bash
 npm install @loremllm/ai-sdk
 ```
 
+It needs `ai` version 6 or 7.
+
 ## Chat transport
 
-`StaticChatTransport` plugs into `useChat` and streams the parts you yield. Nothing leaves the browser.
+`StaticChatTransport` plugs into `useChat` and streams the parts you yield:
 
 ```tsx
 import { useChat } from "@ai-sdk/react";
@@ -17,10 +19,11 @@ import { StaticChatTransport } from "@loremllm/ai-sdk";
 
 const transport = new StaticChatTransport({
   chunkDelayMs: [20, 50],
-  async *mockResponse({ messages }) {
+  async *mockResponse() {
     yield { type: "reasoning", text: "Checking the weather tool." };
     yield {
       type: "tool-getWeather",
+      toolName: "getWeather",
       toolCallId: "call_1",
       state: "output-available",
       input: { city: "Lisbon" },
@@ -33,43 +36,25 @@ const transport = new StaticChatTransport({
 const { messages, sendMessage } = useChat({ transport });
 ```
 
-### Options
+## Options
 
-| Option                  | What it does                                                                                                               |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `mockResponse(context)` | Async generator that yields UI message parts. `context` has `id`, `messages`, `trigger`, `messageId` and `requestMetadata` |
-| `chunkDelayMs`          | A number, a `[min, max]` range, or a function per chunk                                                                    |
-| `autoChunkText`         | Split text by word (`true`), not at all (`false`), or by a RegExp                                                          |
-| `autoChunkReasoning`    | The same, for reasoning parts                                                                                              |
+| Option               | What it does                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `mockResponse`       | Async generator that yields the parts of the reply. It must yield at least one                |
+| `chunkDelayMs`       | Wait between chunks: a number, a `[min, max]` range, or a function per chunk. None by default |
+| `autoChunkText`      | Split text by word (`true`, the default), not at all (`false`), or by a RegExp                |
+| `autoChunkReasoning` | The same, for reasoning                                                                       |
 
-## From a mock definition
+`mockResponse` receives the chat's `id`, all its `messages`, the `trigger`, the `messageId` and `requestMetadata`. Read `messages` to answer differently by question or by turn.
 
-Skip the generator and use scenarios:
+## Copy a real reply
 
-```ts
-import { mockTransport } from "@loremllm/ai-sdk";
-import { supportBot } from "./mocks";
+`copyMessagesToClipboard` turns a live chat into a `mockResponse` you can paste, so a reply you saw once becomes a mock:
 
-const transport = mockTransport(supportBot);
+```tsx
+import { copyMessagesToClipboard } from "@loremllm/ai-sdk/copy-messages-to-clipboard";
+
+const { messages, sendMessage } = useChat({ onFinish: copyMessagesToClipboard });
 ```
 
-## Language model
-
-`mockModel` returns a `LanguageModelV2`, the same interface `MockLanguageModelV2` from `ai/test` implements, but driven by your scenarios instead of a hand-written `doStream`. `generateText`, `streamText`, `generateObject` and `Agent` all accept it:
-
-```ts
-import { streamText } from "ai";
-import { mockModel } from "@loremllm/ai-sdk";
-
-const result = streamText({
-  model: mockModel(supportBot),
-  prompt: "Refund order A-1042",
-  tools: { lookupOrder, refund },
-});
-```
-
-Tools passed to `streamText` run for real. The mock decides which ones the model calls.
-
-## Copy as test fixture
-
-`copyMessagesToClipboard(messages)` (from `@loremllm/ai-sdk/copy-messages-to-clipboard`) copies a live chat as a ready-to-paste `mockResponse`, so a conversation you saw in the browser becomes a fixture.
+The [README](https://github.com/kyh/loremllm/blob/main/packages/ai-sdk/README.md) has more examples, custom data parts among them.
