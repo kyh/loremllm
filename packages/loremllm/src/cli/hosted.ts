@@ -7,10 +7,11 @@ import { z } from "zod";
 
 import { jsonObject } from "../json.ts";
 import { parseMock, serializeMock } from "../mock-schema.ts";
+import type { Mock } from "../types.ts";
 import { openProject } from "./api.ts";
 import type { CliContext } from "./context.ts";
 import { settingsOf } from "./credentials.ts";
-import { CliError, findConfig, findMock, loadProject, mocksDirOf } from "./load.ts";
+import { CliError, findConfig, findMock, loadProject, mocksDirOf, writtenSlugs } from "./load.ts";
 
 type Api = Awaited<ReturnType<typeof openProject>>;
 
@@ -25,6 +26,18 @@ const hostedDetail = hostedMock.extend({ definition: jsonObject });
 
 const listHosted = async (api: Api) => await api({ path: "/mocks" }, z.array(hostedMock));
 
+/**
+ * The mocks a push uploads: the named ones, or every one that was written. A recording holds real
+ * prompts, so it's uploaded only by name.
+ */
+export const choosePush = (mocks: Mock[], written: Set<string>, names: string[]) =>
+  names.length === 0
+    ? {
+        chosen: mocks.filter((mock) => written.has(mock.slug)),
+        skipped: mocks.flatMap((mock) => (written.has(mock.slug) ? [] : [mock.slug])),
+      }
+    : { chosen: names.map((slug) => findMock(mocks, slug)), skipped: [] };
+
 /** Uploads the project's mocks, which the dashboard then shows read-only. */
 export const push = async (args: string[], context: CliContext) => {
   const { positionals, values } = parseArgs({
@@ -35,8 +48,18 @@ export const push = async (args: string[], context: CliContext) => {
 
   const { config, mocks } = await loadProject(context.cwd, values.config);
 
-  const chosen =
-    positionals.length === 0 ? mocks : positionals.map((slug) => findMock(mocks, slug));
+  const written = await writtenSlugs(context.cwd, config);
+  const { chosen, skipped } = choosePush(mocks, written, positionals);
+
+  if (skipped.length > 0) {
+    context.write(
+      `Skipped ${skipped.join(", ")}: recorded from real requests. To upload one, name it: loremllm push ${skipped[0]}\n`,
+    );
+  }
+
+  if (chosen.length === 0) {
+    return 0;
+  }
 
   const uploads = chosen.map((mock) => ({ definition: serializeMock(mock), slug: mock.slug }));
   const api = await openProject(context, config.project);

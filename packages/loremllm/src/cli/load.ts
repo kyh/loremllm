@@ -96,6 +96,13 @@ export const loadProject = async (cwd: string, configPath: string | undefined) =
   return { config, mocks: [...mocks.values()] };
 };
 
+/** The slugs of the mocks someone wrote, in the config or as JSON, whatever else `loadProject` finds. */
+export const writtenSlugs = async (cwd: string, config: LoremLLMConfig) => {
+  const saved = await loadJsonMocks(mocksDirOf(cwd, config));
+
+  return new Set([...saved, ...config.mocks].map((mock) => mock.slug));
+};
+
 export const findMock = (mocks: Mock[], slug: string) => {
   const mock = mocks.find((candidate) => candidate.slug === slug);
 
