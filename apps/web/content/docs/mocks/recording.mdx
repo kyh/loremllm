@@ -1,0 +1,143 @@
+---
+title: Record and replay
+description: Save what a real model or MCP server answers, then replay it without a key or a network.
+---
+
+Writing [scenarios](/docs/mocks/scenarios) by hand suits a few prompts. For an agent run with dozens of calls, record it once:
+
+```bash
+npx loremllm record --mock support-bot -- pnpm test
+```
+
+This runs `pnpm test` with `OPENAI_BASE_URL` pointing at a recorder on your machine. The recorder sends each request on to OpenAI, with your key, and saves the answer. Run the same command again and it answers from what it saved. OpenAI isn't called.
+
+Recordings are JSON files in `loremllm/recordings/support-bot`, one for each conversation. Commit them.
+
+## Modes
+
+| `--mode` | What happens                                                                                     |
+| -------- | ------------------------------------------------------------------------------------------------ |
+| `auto`   | The default. Replays a request that has a recording, and records one that doesn't                |
+| `record` | Sends every request to the provider, and replaces the recordings it had                          |
+| `replay` | Never calls the provider. A request with no recording gets a `404`, and the command exits with 1 |
+
+Use `replay` in CI. No key is needed, and a prompt that changed fails the build. The message names the closest recording, and the field that differs:
+
+```bash
+npx loremllm record --mock support-bot --mode replay -- pnpm test
+```
+
+## Options
+
+| Flag         | Default  | What it does                                                                    |
+| ------------ | -------- | ------------------------------------------------------------------------------- |
+| `--mock`     | required | The mock to keep recordings under                                               |
+| `--provider` | `openai` | `openai`, `anthropic` or [`mcp`](#mcp-servers). Repeat it to record both models |
+| `--mode`     | `auto`   | `auto`, `record` or `replay`                                                    |
+| `--latency`  | `real`   | Replay timing: `real` as it was recorded, `fast` ten times quicker, or `none`   |
+| `--prune`    | off      | Deletes recordings the command didn't use. Skipped when the command fails       |
+| `--config`   |          | Another config file                                                             |
+
+`anthropic` sets `ANTHROPIC_BASE_URL`. If you already set either base URL, to a gateway say, the recorder sends requests on to it. Your code has to read its base URL from the environment, as the OpenAI and Anthropic SDKs do.
+
+## What counts as the same request
+
+The path and the whole body, so another model, tool or temperature is another request. These don't count:
+
+- The order of keys
+- `metadata`, `user`, `store`, `service_tier`, `prompt_cache_key` and `safety_identifier`
+- The ids of messages and tool calls
+
+If your prompt holds something that changes on every run, such as the time, tell the recorder to ignore it. A string is a path in the body, where `*` is any key. A RegExp is text anywhere in it:
+
+```ts title="loremllm.config.ts"
+export default defineConfig({
+  mocks: [],
+  record: {
+    ignore: ["metadata.requestId", /\d{4}-\d\d-\d\dT[\d:.]+Z/],
+    redact: ["user.email", /card \d+/],
+  },
+});
+```
+
+A request made several times in one `record` run keeps every answer, and replays them in that order.
+
+## What is saved
+
+Request headers never are, so keys sent the usual way aren't in a recording. Text that looks like an API key is saved as `[redacted]`, and so is anything `redact` matches. The rest of each prompt and answer is saved as it is, so read a recording before you commit it. A stream is saved in the pieces it came in, and a secret split over two of them isn't caught.
+
+Recordings stay on your machine until you name one: `loremllm push` skips them, and `loremllm push support-bot` uploads that one as scenarios, prompts included.
+
+Some answers are passed on without being saved: `401`, `403`, `408`, `409`, `429` and `5xx`, a stream that breaks off, and requests whose body isn't JSON, such as file uploads. To test failures, [script them](/docs/mocks/replies).
+
+## Serving recordings
+
+`loremllm dev` serves recordings too, at the name you gave them:
+
+```bash
+npx loremllm dev
+OPENAI_BASE_URL=http://localhost:4010/m/support-bot/v1 pnpm test
+```
+
+Here they act as scenarios. A prompt matches on its text and [turn](/docs/mocks/scenarios#conditions), not on the whole request, so it still answers after you change a model or a tool. When the same prompt came back with different answers, it becomes a [`oneOf`](/docs/mocks/routing) weighted by how often each did. Text, reasoning, tool calls, structured output, errors and token counts carry over. Other parts, such as citations and a provider's built-in tools, don't.
+
+To edit them, write them out as a [JSON mock](/docs/mocks/cli#mocks-as-json):
+
+```bash
+npx loremllm promote support-bot
+```
+
+A mock in your config or in `loremllm/mocks` wins over recordings of the same name.
+
+## In your own code
+
+`recordFetch` from `@loremllm/record` does the same for one client, with no command around it:
+
+```bash
+npm install -D @loremllm/record
+```
+
+```ts
+import OpenAI from "openai";
+import { recordFetch } from "@loremllm/record";
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY ?? "replay",
+  fetch: recordFetch({
+    mock: "support-bot",
+    mode: process.env.CI ? "replay" : "auto",
+    latency: "none",
+  }),
+});
+```
+
+It takes `mode`, `latency` and `redact` as above, `match: { ignore }`, `dir` for another folder, and `fetch` to reach the provider another way. It works with any client that takes a `fetch` and sends JSON, whoever the provider is.
+
+## MCP servers
+
+Put the recorder in front of a stdio MCP server, wherever your client starts it:
+
+```json title="mcp.json"
+{
+  "mcpServers": {
+    "orders": {
+      "command": "npx",
+      "args": [
+        "loremllm",
+        "record",
+        "--mock",
+        "orders",
+        "--provider",
+        "mcp",
+        "--",
+        "npx",
+        "my-mcp-server"
+      ]
+    }
+  }
+}
+```
+
+It saves the answer to every request, `tools/call` and `tools/list` included, in `loremllm/recordings/orders/mcp.json`. Once everything is recorded, the real server isn't started. Notifications the server sends are passed on but not saved. `--prune` doesn't apply.
+
+`recordMcp({ mock, command, args })` from `@loremllm/record` does the same from a script. `loremllm dev` doesn't serve MCP recordings.

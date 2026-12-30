@@ -18,6 +18,7 @@ import { findEvals, formatReport, loadEval } from "./eval.ts";
 import { keys, logs, pull, push } from "./hosted.ts";
 import { CliError, DEFAULT_CONFIG, findMock, loadProject } from "./load.ts";
 import { login } from "./login.ts";
+import { promote, record } from "./record.ts";
 
 const DEFAULT_PORT = 4010;
 
@@ -362,6 +363,14 @@ const HELP = `Mock LLM responses.
     --seed <seed>                     Draw with another seed
   loremllm route <mock> "<prompt>"  Send a prompt many times and show where it lands
     --samples <n>                     How many times (1000)
+  loremllm record --mock <mock> -- <command>
+                                    Run a command, save what its model answers, replay it later
+    --provider <name>                 openai, anthropic or mcp (openai). Repeat it for both
+    --mode <auto|record|replay>       Replay what's recorded, record the rest (auto)
+    --latency <none|fast|real>        Replay timing (real)
+    --prune                           Delete recordings the command didn't use
+  loremllm promote <mock>           Write a mock's recordings as scenarios to edit
+    --force                           Overwrite the mock that's there
   loremllm eval [file...]           Run evals and print their pass rates (every *.eval.ts)
     --samples <n>                     How many times to run each task (the eval's own)
     --seed <seed>                     Draw the same samples again
@@ -388,15 +397,23 @@ const COMMANDS = new Map([
   ["keys", keys],
   ["login", login],
   ["logs", logs],
+  ["promote", promote],
   ["pull", pull],
   ["push", push],
+  ["record", record],
   ["route", route],
   ["test", test],
 ]);
 
+const asksForHelp = (args: string[]) => {
+  const command = args.indexOf("--");
+
+  return (command === -1 ? args : args.slice(0, command)).includes("--help");
+};
+
 /** Runs one command and resolves its exit code. */
 export const runCli = async ([name, ...args]: string[], context: CliContext) => {
-  if (name === undefined || name === "help" || name === "--help" || args.includes("--help")) {
+  if (name === undefined || name === "help" || name === "--help" || asksForHelp(args)) {
     context.write(HELP);
 
     return 0;

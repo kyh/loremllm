@@ -22,6 +22,9 @@
     "packages/openai": {
       "includeEntryExports": false
     },
+    "packages/record": {
+      "includeEntryExports": false
+    },
     "packages/test": {
       "entry": [
         "src/test-support/{jest.config,matchers.jest,matchers.vitest,strip-types,vitest.config}.ts"

@@ -40,6 +40,7 @@ const openai = new OpenAI({ apiKey: "x", baseURL: "http://localhost:4010/m/suppo
 - **Tool loops** run your real tools. Only the model is fake.
 - **Failures** on demand: rate limits, overloads, dropped streams, malformed chunks, timeouts.
 - **MCP servers**: script tools, resources and prompts, and point any MCP client at them.
+- **Record and replay.** `npx loremllm record --mock support-bot -- pnpm test` saves what a real model answers.
 - **No network, no key.** Run it as a local server, or in process with `createMockEngine`.
 
 `loremllm/ai-sdk` has `mockModel`, for `generateText` and `streamText`, and `mockTransport`, for `useChat`.

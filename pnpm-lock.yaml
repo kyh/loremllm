@@ -554,6 +554,9 @@ importers:
       '@loremllm/eve':
         specifier: workspace:^
         version: link:../eve
+      '@loremllm/record':
+        specifier: workspace:^
+        version: link:../record
       '@modelcontextprotocol/server':
         specifier: 'catalog:'
         version: 2.6.0
@@ -629,6 +632,19 @@ importers:
       openai:
         specifier: ^7.82.1
         version: 7.82.1(undici@8.10.2)(ws@8.23.4)(zod@4.6.7)
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.2
+
+  packages/record:
+    dependencies:
+      zod:
+        specifier: 'catalog:'
+        version: 4.6.7
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
       typescript:
         specifier: 'catalog:'
         version: 7.1.2
