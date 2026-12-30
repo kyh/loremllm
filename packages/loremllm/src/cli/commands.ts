@@ -11,7 +11,9 @@ import { z } from "zod";
 import type { RequestLog } from "../engine.ts";
 import { createMockEngine } from "../engine.ts";
 import { startMockServer } from "../node/server.ts";
+import type { EvalRunOptions } from "../eval.ts";
 import type { Mock } from "../types.ts";
+import { findEvals, formatReport, loadEval } from "./eval.ts";
 import { CliError, DEFAULT_CONFIG, findMock, loadProject } from "./load.ts";
 
 export interface CliContext {
@@ -300,6 +302,46 @@ const route = async (args: string[], { cwd, write }: CliContext) => {
   return 0;
 };
 
+const evaluate = async (args: string[], { cwd, write }: CliContext) => {
+  const { positionals, values } = parseArgs({
+    allowPositionals: true,
+    args,
+    options: { samples: { type: "string" }, seed: { type: "string" } },
+  });
+
+  const options: EvalRunOptions = {};
+
+  if (values.samples !== undefined) {
+    options.samples = samples.parse(values.samples);
+  }
+
+  if (values.seed !== undefined) {
+    options.seed = values.seed;
+  }
+
+  const files = await findEvals(cwd, positionals);
+  let failed = 0;
+
+  // WARNING: one at a time, since the agents under test can share state between files.
+  const runNext: (place: number) => Promise<void> = async (place) => {
+    const file = files[place];
+
+    if (file === undefined) {
+      return;
+    }
+
+    const loaded = await loadEval(file);
+    const report = await loaded.run(options);
+    write(`${place === 0 ? "" : "\n"}${formatReport(report, path.relative(cwd, file))}`);
+    failed += report.passed ? 0 : 1;
+    await runNext(place + 1);
+  };
+
+  await runNext(0);
+
+  return failed === 0 ? 0 : 1;
+};
+
 const HELP = `Mock LLM responses.
 
   loremllm init                     Write a starter loremllm.config.ts
@@ -313,10 +355,14 @@ const HELP = `Mock LLM responses.
     --seed <seed>                     Draw with another seed
   loremllm route <mock> "<prompt>"  Send a prompt many times and show where it lands
     --samples <n>                     How many times (1000)
+  loremllm eval [file...]           Run evals and print their pass rates (every *.eval.ts)
+    --samples <n>                     How many times to run each task (the eval's own)
+    --seed <seed>                     Draw the same samples again
 `;
 
 const COMMANDS = new Map([
   ["dev", dev],
+  ["eval", evaluate],
   ["init", init],
   ["route", route],
   ["test", test],

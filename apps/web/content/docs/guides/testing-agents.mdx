@@ -1,20 +1,20 @@
 ---
 title: Testing agents
-description: Write fast, deterministic tests for code that calls a model and its tools.
+description: Write fast, repeatable tests for code that calls a model and runs its tools.
 ---
 
-An agent is a loop: send messages, read the model's answer, run any tools it asks for, repeat. The model is the only part you can't control. Replace it with a mock and the rest is normal code you can test.
-
-## What to test
+An agent is a loop: send messages, read the model's answer, run the tools it asks for, repeat. The model is the only part you can't control. Replace it with a mock and the rest is normal code you can test.
 
 Test your code, not the model:
 
 - Does the agent run the tool the model asked for, with the right arguments?
-- Does it send the tool result back correctly?
+- Does it send the tool's result back?
 - Does it stop when the model gives a final answer?
-- Does it handle a refusal, a malformed tool call, a rate limit?
+- Does it cope with a refusal, a bad tool call or a rate limit?
 
 ## A full example
+
+With [@loremllm/test](/docs/packages/test):
 
 ```ts title="agent.test.ts"
 import { mockLLM, text, toolCall } from "@loremllm/test";
@@ -39,6 +39,7 @@ test("refunds a delivered order", async () => {
 test("does not refund an undelivered order", async () => {
   await using llm = await mockLLM();
   llm.on(/refund/i).reply(toolCall("refund", { id: "A-9999", amount: 10 }));
+  llm.on({ toolResult: "refund" }).reply(text("I can't refund that yet."));
 
   await createSupportAgent({ baseURL: `${llm.url}/v1` }).run("Refund order A-9999");
 
@@ -51,12 +52,23 @@ The real `lookupOrder` and `refund` tools run. Only the model is fake.
 
 ## Make the agent take a base URL
 
-The one change most agents need is a way to set the model's base URL or `fetch`. Read it from an option or an environment variable, so tests and the [local server](/docs/mocks) can swap it.
+Most agents need one change: a way to set the model's base URL or `fetch`. Read it from an option or an environment variable, so a test or the [local server](/docs/mocks/cli) can swap it. With the AI SDK, take the model itself and pass `llm.model`.
 
-## Keep scenarios close to tests
+## Test the failures
 
-Inline scenarios with `llm.on()` keep each test readable. Shared mocks in `loremllm.config.ts` suit flows reused across many tests, and the same mock can back your UI in development.
+An [error or a broken stream](/docs/mocks/replies#failures) is a reply like any other. This checks that the agent tries again after a rate limit:
+
+```ts
+llm
+  .on(/refund/i)
+  .replyOnce(error(429, { retryAfter: 0 }))
+  .reply(text("Done."));
+```
 
 ## Fail on surprises
 
-Leave out the fallback scenario in tests. An unexpected prompt then fails with `no-scenario-matched`, which is usually a real bug in how your agent builds messages.
+Leave out a scenario that matches everything. A prompt you didn't expect then fails with [`no-scenario-matched`](/docs/mocks/endpoints#no-scenario-matched), which usually means the agent built its messages wrong.
+
+## When one path isn't enough
+
+A test pins one path. To check every path a model might take, run an [eval](/docs/guides/evals).

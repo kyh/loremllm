@@ -1,0 +1,110 @@
+---
+title: "@loremllm/test"
+description: Script a fake model inside a test, and assert on what your agent did with it.
+---
+
+```bash
+npm install -D @loremllm/test
+```
+
+It works in any test runner. For the [matchers](#matchers), import it in your setup file:
+
+```ts title="vitest.setup.ts"
+import "@loremllm/test/vitest";
+```
+
+```ts title="vitest.config.ts"
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({ test: { setupFiles: ["./vitest.setup.ts"] } });
+```
+
+It needs Vitest 4 or newer. For Jest, import `@loremllm/test/jest` in a `setupFilesAfterEnv` file. The packages are ES modules, so Jest has to run [with its ES module support on](https://jestjs.io/docs/ecmascript-modules).
+
+## mockLLM
+
+`mockLLM` starts a fake model inside the test and resolves its URL:
+
+```ts
+import { mockLLM, text, toolCall } from "@loremllm/test";
+
+test("refunds a delivered order", async () => {
+  await using llm = await mockLLM();
+
+  llm.on(/refund/i).replyOnce(toolCall("lookupOrder", { id: "A-1042" }));
+  llm.on({ toolResult: "lookupOrder" }).replyOnce(toolCall("refund", { id: "A-1042", amount: 48 }));
+  llm.on({ toolResult: "refund" }).reply(text("Done. $48 is on its way back."));
+
+  await agent.run("Refund order A-1042", { baseURL: `${llm.url}/v1` });
+
+  expect(llm).toHaveRequestedTool("refund", { amount: 48 });
+});
+```
+
+Give it a [mock](/docs/mocks) to start from, or the slug of one in your `loremllm.config.ts` or `loremllm/mocks`. Give it nothing, and it answers only what `llm.on` says.
+
+`await using` closes it when the test ends. Without that, the setup file closes it when the test file ends, or you call `llm.close()`.
+
+## Scripting replies
+
+`llm.on(when)` takes a scenario's [conditions](/docs/mocks/scenarios#conditions). A string or RegExp alone matches the prompt. Replies use the same [builders](/docs/mocks/replies#builders) as everywhere else, exported from this package too.
+
+| Method                 | What it does                                                 |
+| ---------------------- | ------------------------------------------------------------ |
+| `.reply(...parts)`     | Answers every matching request                               |
+| `.replyOnce(...parts)` | Answers one matching request. Call it again to queue another |
+
+Both return the same object, so they chain: `llm.on("hi").replyOnce(error(429)).reply(text("Hello"))`. Queued replies go first. After those, the request falls through to the next scenario that matches: the ones added with `on`, in order, then the mock's own.
+
+## What it gives you
+
+| Property                     | What it is                                                                    |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| `url`                        | The base URL. Add `/v1` for OpenAI clients. Anthropic's SDK takes it as it is |
+| `fetch`                      | The same mock as a `fetch`, with no server in between                         |
+| `model`                      | The same mock as an AI SDK model, for `generateText` and `streamText`         |
+| `requests`                   | Every request so far, with its `scenario`, `result` and reply `parts`         |
+| `on(when)`                   | Adds a scenario, as above                                                     |
+| `pin(scenario, result)`      | Always picks this [weighted result](/docs/mocks/routing) for that scenario    |
+| `prompted(match)`            | Whether a prompt contained the text or matched the RegExp                     |
+| `requested(tool, input?)`    | Whether the mock asked for this tool                                          |
+| `received(tool, output?)`    | Whether your code sent back this tool's result                                |
+| `matched(scenario, result?)` | Whether this scenario answered a request                                      |
+| `reset()`                    | Forgets requests, conversations, pins and scenarios added with `on`           |
+| `close()`                    | Stops it                                                                      |
+
+## Matchers
+
+| Matcher                                   | Passes when                                                  |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| `toHaveBeenPrompted(match)`               | A last user message contained the text or matched the RegExp |
+| `toHaveRequestedTool(name, input?)`       | The mock asked your code to call this tool                   |
+| `toHaveReceivedToolResult(name, output?)` | Your code sent back this tool's result                       |
+| `toHaveMatchedScenario(name, result?)`    | This scenario answered a request                             |
+| `toHaveBeenRequestedTimes(n)`             | The mock got exactly `n` requests                            |
+
+`input` and `output` can be part of the real value, and can hold matchers such as `expect.any(String)`. All five work with `.not`. When one fails, it prints what the agent did:
+
+```
+Expected the mock to request the tool "refund" with {"amount":48}.
+
+The mock got 1 request:
+  1. "Refund it"
+     on("refund"): "I can't do that."
+```
+
+In other runners, use the methods above: `assert.ok(llm.requested("refund", { amount: 48 }))`.
+
+## Options
+
+The second argument of `mockLLM`:
+
+| Option    | What it does                                                                        |
+| --------- | ----------------------------------------------------------------------------------- |
+| `seed`    | Changes which weighted result each request draws                                    |
+| `latency` | `"none"` by default. Set `"real"` to test loading states and timeouts               |
+| `embed`   | Your own embedding function for [semantic matching](/docs/mocks/scenarios#semantic) |
+
+## Evals
+
+`defineEval` and `runEval` run your code many times against weighted results and report how often it held up. See [Evals](/docs/guides/evals).

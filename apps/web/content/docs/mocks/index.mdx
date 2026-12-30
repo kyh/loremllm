@@ -87,10 +87,13 @@ await engine.reset(); // forgets requests and conversations
 | `embed`           | Your own embedding function for [semantic matching](/docs/mocks/scenarios#semantic) |
 | `store`           | Where conversations live. In memory by default                                      |
 | `eveSessionStore` | Where eve sessions live. In memory by default                                       |
+| `onMatch`         | Called with the scenario as soon as it's chosen, before the next request is matched |
 | `onRequest`       | Called with each request's log                                                      |
 | `maxRequests`     | How many requests `engine.requests` keeps. 1,000 by default                         |
 
-`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does.
+`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project.
+
+In tests, [@loremllm/test](/docs/packages/test) does this for you.
 
 ## Mock options
 
