@@ -1,9 +1,9 @@
 ---
 title: Errors
-description: What a failed request to the chat endpoint returns.
+description: What a failed request to an endpoint, a hosted mock or the REST API returns.
 ---
 
-`/api/chat` answers failures with `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
+`/api/chat`, [hosted mocks](/docs/mocks/hosting) and the [REST API](/docs/reference/rest-api) answer failures with `application/problem+json` ([RFC 9457](https://www.rfc-editor.org/rfc/rfc9457)):
 
 ```json
 {
@@ -14,15 +14,19 @@ description: What a failed request to the chat endpoint returns.
 }
 ```
 
-Compare `type` in your code. It tells the two `404`s apart.
+Compare `type` in your code. It tells the `404`s apart. What a mock itself can't answer has [types of its own](/docs/mocks/endpoints#when-the-mock-itself-cant-answer).
 
 | Type                                                        | Status | Meaning                                                                                 |
 | ----------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------- |
 | <span id="invalid-request">`invalid-request`</span>         | 400    | The body doesn't parse, or has no question in it                                        |
-| <span id="forbidden">`forbidden`</span>                     | 403    | The collection is private                                                               |
-| <span id="mock-not-found">`mock-not-found`</span>           | 404    | No collection has this id                                                               |
+| <span id="unauthorized">`unauthorized`</span>               | 401    | A private mock or the REST API was called without a working key                         |
+| <span id="forbidden">`forbidden`</span>                     | 403    | The collection is private, or the key is another project's or lacks the scope           |
+| <span id="mock-not-found">`mock-not-found`</span>           | 404    | No collection or mock has this name                                                     |
 | <span id="no-scenario-matched">`no-scenario-matched`</span> | 404    | The collection is empty, or nothing reached its [threshold](/docs/collections/matching) |
-| <span id="loremllm-rate-limit">`loremllm-rate-limit`</span> | 429    | Too many questions. See [Limits](/docs/reference/limits)                                |
+| <span id="not-found">`not-found`</span>                     | 404    | A version, request or key isn't there                                                   |
+| <span id="conflict">`conflict`</span>                       | 409    | The name is taken, the mock changed meanwhile, or the project is full                   |
+| <span id="request-too-large">`request-too-large`</span>     | 413    | The body is over the [limit](/docs/reference/limits)                                    |
+| <span id="loremllm-rate-limit">`loremllm-rate-limit`</span> | 429    | Too many requests. See [Limits](/docs/reference/limits)                                 |
 | <span id="internal">`internal`</span>                       | 500    | Something broke on our side                                                             |
 
 A wrong method or an unknown API route has the type `about:blank`, where the status says it all.

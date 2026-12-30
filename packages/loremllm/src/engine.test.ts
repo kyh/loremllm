@@ -33,6 +33,7 @@ import {
 } from "./builders.ts";
 import { createMockEngine } from "./engine.ts";
 import { parseJson } from "./json.ts";
+import { MockProblemError } from "./problem.ts";
 import type { MockEngineOptions } from "./engine.ts";
 import type { MockOptions, Scenario } from "./types.ts";
 
@@ -738,5 +739,57 @@ describe("timing", () => {
 
     assert.ok(performance.now() - startedAt >= 70);
     assert.equal(engine.requests[0]?.chunks.at(-1)?.atMs, 40 + 5 + 5 + 30 + 5);
+  });
+});
+
+describe("limits a host sets", () => {
+  it("runs matching, rendering and chunking through the guard, and reports what it throws", async () => {
+    let steps = 0;
+
+    const engine = engineFor(
+      [{ reply: text("Hello"), when: { prompt: /hi/u } }],
+      {},
+      {
+        guard: (run) => {
+          steps += 1;
+
+          if (steps === 3) {
+            throw new MockProblemError("internal", "Too slow.");
+          }
+
+          return run();
+        },
+      },
+    );
+
+    const ask = async () =>
+      await engine.fetch(`${ORIGIN}/v1/chat/completions`, {
+        body: JSON.stringify({ messages: [{ content: "hi", role: "user" }], model: "m" }),
+        method: "POST",
+      });
+
+    const refused = await ask();
+    assert.equal(refused.status, 500);
+    assert.match(await refused.text(), /Too slow/u);
+    assert.equal((await ask()).status, 200);
+  });
+
+  it("stops placeholders that grow a reply past the limit", async () => {
+    const engine = engineFor(
+      [{ reply: [text("{{lastUserMessage}}"), toolCall("a", { all: "{{lastUserMessage}}" })] }],
+      {},
+      { maxPlaceholderChars: 15 },
+    );
+
+    const ask = async (content: string) => {
+      const response = await engine.fetch(`${ORIGIN}/v1/chat/completions`, {
+        body: JSON.stringify({ messages: [{ content, role: "user" }], model: "m" }),
+        method: "POST",
+      });
+
+      return response.status;
+    };
+
+    assert.deepEqual([await ask("1234567"), await ask("12345678")], [200, 500]);
   });
 });

@@ -10,7 +10,10 @@ const NO_PAGE_YET = "No page shows an organization or its members yet.";
 const NO_WAITLIST = "Sign-up is open, so nothing has a waitlist form.";
 
 const DASHBOARD_ONLY =
-  "Collections are edited in the dashboard: there are no API keys to edit them with.";
+  "Collections are edited in the dashboard: a project key covers mocks and nothing else.";
+
+const REST_ONLY = "Mocks and keys are managed at /api/v1. This endpoint answers from collections.";
+const NOT_A_MOCK = "The REST API manages mocks. Collections have the dashboard and /api/chat.";
 
 const PAGES: SurfaceExceptions = {
   extras: {
@@ -25,9 +28,46 @@ const PAGES: SurfaceExceptions = {
   },
 };
 
+const HOSTED_MOCKS = [
+  "apiKey.create",
+  "apiKey.list",
+  "apiKey.revoke",
+  "mock.byId",
+  "mock.create",
+  "mock.delete",
+  "mock.list",
+  "mock.replace",
+  "mock.request",
+  "mock.requests",
+  "mock.resetConversations",
+  "mock.restore",
+  "mock.test",
+  "mock.update",
+  "mock.versions",
+];
+
+const REST_API: SurfaceExceptions = {
+  extras: {},
+  gaps: {
+    "collection.byId": NOT_A_MOCK,
+    "collection.create": NOT_A_MOCK,
+    "collection.delete": NOT_A_MOCK,
+    "collection.list": NOT_A_MOCK,
+    "collection.update": NOT_A_MOCK,
+    "interaction.create": NOT_A_MOCK,
+    "interaction.delete": NOT_A_MOCK,
+    "interaction.query": NOT_A_MOCK,
+    "interaction.update": NOT_A_MOCK,
+    "mock.test": "It answers for a draft in the editor. With a key, send the mock a real request.",
+    "organization.get": NO_PAGE_YET,
+    "waitlist.join": NO_WAITLIST,
+  },
+};
+
 const PUBLIC_ENDPOINT: SurfaceExceptions = {
   extras: {},
   gaps: {
+    ...Object.fromEntries(HOSTED_MOCKS.map((name) => [name, REST_ONLY])),
     "collection.byId": DASHBOARD_ONLY,
     "collection.create": DASHBOARD_ONLY,
     "collection.delete": DASHBOARD_ONLY,
@@ -78,3 +118,7 @@ for (const endpoint of ["chat", "eve"]) {
     assert.deepEqual(parityProblems(PUBLIC_ENDPOINT, await endpointCalls(endpoint)), []);
   });
 }
+
+test("the REST API does what the contract does, or says why not", async () => {
+  assert.deepEqual(parityProblems(REST_API, callsIn(await sourceIn("app/api/v1"))), []);
+});

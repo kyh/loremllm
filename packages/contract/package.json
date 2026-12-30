@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./api-key/api-key-schema": "./src/api-key/api-key-schema.ts",
     "./organization/organization-schema": "./src/organization/organization-schema.ts",
     "./surface-parity": "./src/surface-parity.ts",
     "./client/query-retry": "./src/client/query-retry.ts"

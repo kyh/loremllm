@@ -3,6 +3,7 @@ import { globSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { createStaticEveHandler } from "@loremllm/eve";
+import { API_KEY_SCOPES } from "@repo/contract/api-key/api-key-schema";
 import { z } from "zod";
 
 import {
@@ -11,6 +12,7 @@ import {
   MarkdownRequestSchema,
   parseRequestPayload,
 } from "#/app/api/chat/schema.ts";
+import { REST_PREFIX, REST_ROUTES } from "#/app/api/v1/[...path]/rest-routes.ts";
 import * as landing from "#/components/marketing/landing-data.ts";
 
 import { renderLlmsTxt } from "./agent/llms-txt.ts";
@@ -97,6 +99,7 @@ const servedPaths = appRoutes
 const isServed = (pathname: string) =>
   docs.has(pathname) ||
   pathname === "/sitemap.xml" ||
+  pathname === REST_PREFIX ||
   servedPaths.some((pattern) => pattern.test(pathname)) ||
   files(path.join(WEB, "public"), "**/*.*").includes(pathname.slice(1));
 
@@ -208,6 +211,10 @@ describe("the docs cover the public API", () => {
 
   test("the eve page lists the same failures in eve's casing", () => {
     const notInEve = new Map([
+      ["conflict", "Nothing a turn does can clash"],
+      ["not-found", "Only the REST API looks up versions, requests and keys"],
+      ["request-too-large", "A collection's endpoint has no size limit of its own"],
+      ["unauthorized", "A collection is asked without a key"],
       ["internal", "eve reports it as MOCK_RESPONSE_FAILED"],
       ["invalid-request", "eve refuses a bad message with a 400 before the turn starts"],
     ]);
@@ -278,14 +285,14 @@ describe("the docs cover the public API", () => {
   });
 
   test("the rate limit is the one the service applies", () => {
-    const router = read(REPO, "packages/service/src/interaction/interaction-router.ts");
+    const limiter = read(REPO, "packages/service/src/rate-limit/rate-limit.ts");
 
     const [rule] = matches(
-      router,
-      /QUERY_RATE_LIMIT = \{ max: (?<max>\d+), windowSeconds: (?<seconds>\d+) \}/gu,
+      limiter,
+      /PROJECT_RATE_LIMIT = \{ max: (?<max>\d+), windowSeconds: (?<seconds>\d+) \}/gu,
     );
 
-    assert.ok(rule, "QUERY_RATE_LIMIT moved: point this test at it");
+    assert.ok(rule, "PROJECT_RATE_LIMIT moved: point this test at it");
 
     assert.equal(rule[1], "60", "the copy says a minute");
 
@@ -316,6 +323,58 @@ const fieldsOf = (name: string) => {
     .flat()
     .toSorted();
 };
+
+describe("the docs cover the hosted service", () => {
+  test("the REST page lists every route", () => {
+    const documented = firstColumn("/docs/reference/rest-api", "## Routes").map((cell) =>
+      cell.replaceAll("`", ""),
+    );
+
+    assert.deepEqual(
+      documented,
+      REST_ROUTES.map(({ method, path: route }) => `${method} ${route}`),
+    );
+  });
+
+  test("the hosting page lists every scope", () => {
+    assert.deepEqual(codeNames(firstColumn("/docs/mocks/hosting", "## Keys")), [
+      "keys",
+      "mocks",
+      "mocks",
+      "requests",
+    ]);
+
+    for (const scope of API_KEY_SCOPES) {
+      assert.ok(docsPage("/docs/mocks/hosting").includes(`| \`${scope}\``), scope);
+    }
+  });
+
+  test("the limits page gives the limits the service applies", () => {
+    const page = docsPage("/docs/reference/limits");
+    const source = (file: string) => read(REPO, `packages/service/src/${file}`);
+
+    const limits: [label: string, file: string, code: string][] = [
+      ["Mocks, per project | 20 |", "mock/mock-store.ts", "MAX_MOCKS = 20;"],
+      ["Scenarios, per mock | 100 |", "mock/definition.ts", "MAX_SCENARIOS = 100;"],
+      ["Size of a mock | 256 KB", "mock/definition.ts", "MAX_DEFINITION_CHARS = 256 * 1024;"],
+      [
+        "Size of a request to a mock | 4 MB",
+        "mock/mock-host.ts",
+        "MAX_BODY_BYTES = 4 * 1024 * 1024;",
+      ],
+      ["Versions kept, per mock | 100 |", "mock/mock-store.ts", "KEPT_VERSIONS = 100;"],
+      ["| 1,000, for up to 7 days", "mock/request-log.ts", "MAX_REQUESTS_PER_MOCK = 1000;"],
+      ["for up to 7 days", "mock/request-log.ts", "RETENTION_MS = 7 * 24"],
+      ["Conversations | 24 hours", "mock/conversation-store.ts", "CONVERSATION_MS = 24 *"],
+      ["Keys, per project | 50 |", "api-key/api-key-router.ts", "MAX_KEYS = 50;"],
+    ];
+
+    for (const [label, file, code] of limits) {
+      assert.ok(page.replaceAll(/ +/gu, " ").includes(label), `the page doesn't say "${label}"`);
+      assert.ok(source(file).includes(code), `${file} no longer has "${code}"`);
+    }
+  });
+});
 
 describe("the docs cover the loremllm package", () => {
   test("every condition, stream setting and mock option", () => {

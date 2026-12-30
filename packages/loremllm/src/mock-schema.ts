@@ -151,6 +151,7 @@ const mockSchema = z.strictObject({
   seed: z.string().optional(),
   slug: z.string().regex(/^[a-z0-9][a-z0-9-]*$/u, "Use lowercase letters, numbers and hyphens."),
   stream: stream.optional(),
+  visibility: z.enum(["private", "public"]).optional(),
 });
 
 /** Reads a mock written as JSON. Throws with the path of what's wrong. */

@@ -1,19 +1,29 @@
 ---
 title: Limits
-description: How often you can ask a collection.
+description: How often you can ask a project, and how much it can hold.
 ---
 
-| Limit                                 | Value          |
-| ------------------------------------- | -------------- |
-| Questions matched against collections | 600 per minute |
+| Limit                       | Value                             |
+| --------------------------- | --------------------------------- |
+| Requests, per project       | 600 per minute                    |
+| Mocks, per project          | 20                                |
+| Scenarios, per mock         | 100                               |
+| Size of a mock              | 256 KB of JSON                    |
+| Size of a request to a mock | 4 MB                              |
+| Versions kept, per mock     | 100                               |
+| Requests kept, per mock     | 1,000, for up to 7 days           |
+| Conversations               | 24 hours after their last request |
+| Keys, per project           | 50                                |
 
-The limit belongs to whoever owns the collection. All their collections share it, whoever is asking. It covers `type: "chat"` requests and eve messages. `lorem` and `markdown` requests don't count.
+The requests a minute belong to whoever owns the project. All its [hosted mocks](/docs/mocks/hosting), its collections and the [REST API](/docs/reference/rest-api) share them, whoever is asking. They cover `type: "chat"` requests and eve messages. `lorem` and `markdown` requests don't count, and neither does a request that was refused.
 
-Past it, the [chat endpoint](/docs/endpoints/chat) answers `429` with the type [`loremllm-rate-limit`](/docs/reference/errors), and an [eve](/docs/endpoints/eve) turn fails with `LOREMLLM_RATE_LIMIT`. Both responses carry two headers:
+Past it, the [chat endpoint](/docs/endpoints/chat), a mock and the REST API answer `429` with the type [`loremllm-rate-limit`](/docs/reference/errors), and a collection's [eve](/docs/endpoints/eve) turn fails with `LOREMLLM_RATE_LIMIT`. The response carries two headers:
 
 | Header           | Value                                    |
 | ---------------- | ---------------------------------------- |
 | `loremllm-limit` | The limit you hit: `requests-per-minute` |
 | `retry-after`    | Seconds until it lifts                   |
+
+A `429` your scenario scripted has no `loremllm-limit`, which tells the two apart.
 
 The [packages](/docs/packages) run in your own code and have no limits.

@@ -11,6 +11,7 @@ import type {
   ErrorPart,
   FaultPart,
   FinishPart,
+  Guard,
   JsonPart,
   JsonValue,
   MockRequest,
@@ -46,6 +47,9 @@ export interface ResolveInput {
   /** The name of the result to pick wherever a choice has it. */
   pin: string | undefined;
   store: ConversationStore;
+  guard: Guard;
+  /** The most text placeholders can add. */
+  maxPlaceholderChars: number;
 }
 
 const drawChoice = (reply: OneOfReply, roll: number, pin: string | undefined) => {
@@ -115,7 +119,7 @@ const jsonText = (part: JsonPart, request: MockRequest, seed: string) => {
 export const resolveReply = async (input: ResolveInput) => {
   const { context, request, store } = input;
   const random = createRandom(context.seed);
-  const templater = await createTemplater(input.reply, context);
+  const templater = await createTemplater(input.reply, context, input.maxPlaceholderChars);
   const results: string[] = [];
   let sequences = 0;
   let toolCalls = 0;
@@ -214,7 +218,7 @@ export const resolveReply = async (input: ResolveInput) => {
       return await resolveOne(choice.reply, isStatic);
     }
 
-    return [resolvePart(reply, isStatic)];
+    return [input.guard(() => resolvePart(reply, isStatic))];
   };
 
   const resolveAll: (replies: Reply[], isStatic: boolean) => Promise<ResolvedPart[]> = async (

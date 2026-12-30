@@ -278,6 +278,8 @@ export interface Pricing {
   outputPerMillion: number;
 }
 
+export type Visibility = "private" | "public";
+
 export interface MockOptions {
   /** The model name a response reports. By default, the one the request asked for. */
   model?: string;
@@ -288,6 +290,8 @@ export interface MockOptions {
   seed?: string;
   /** Rates for the cost a response reports. Without them no cost is. */
   pricing?: Pricing;
+  /** Who can call it once it's hosted: anyone, or requests with a project key. `"private"` by default. */
+  visibility?: Visibility;
 }
 
 export interface Mock extends MockOptions {
@@ -296,6 +300,12 @@ export interface Mock extends MockOptions {
 
 /** Stream timing: as the mock sets it, ten times quicker, or none. */
 export type Latency = "fast" | "none" | "real";
+
+/**
+ * Runs a step of an answer and returns what it returns. A server that takes mocks from people it
+ * doesn't know passes one that stops a step which takes too long, such as a slow RegExp.
+ */
+export type Guard = <RESULT>(run: () => RESULT) => RESULT;
 
 /** A request in the shape scenarios match on, whatever format it arrived in. */
 export interface MockRequest {

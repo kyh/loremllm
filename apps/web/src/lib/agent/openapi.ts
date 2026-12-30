@@ -1,3 +1,4 @@
+import { REST_PREFIX, REST_ROUTES } from "#/app/api/v1/[...path]/rest-routes.ts";
 import { siteConfig } from "#/lib/site-config.ts";
 
 import { siteSummary } from "./site-overview.ts";
@@ -83,8 +84,83 @@ const problemResponse = (description: string) => ({
   description,
 });
 
+type RestRoute = (typeof REST_ROUTES)[number];
+
+const REQUEST_FILTERS = [
+  ["scenario", "Answered by this scenario."],
+  ["status", "Answered with this status."],
+  ["conversation", "Part of this conversation."],
+  ["prompt", "The prompt contains this text."],
+  ["since", "Received at or after this ISO time."],
+  ["unmatched", "`true` for those no scenario answered."],
+  ["limit", "How many, up to 100. 50 by default."],
+  ["before", "The `next` of the page before this one."],
+] as const;
+
+const filterParameters = REQUEST_FILTERS.map(([name, description]) => ({
+  description,
+  in: "query",
+  name,
+  required: false,
+  schema: { type: "string" },
+}));
+
+const restOperation = (route: RestRoute) => ({
+  parameters: [
+    ...[...route.path.matchAll(/:(?<name>\w+)/gu)].map(({ groups }) => ({
+      in: "path",
+      name: groups?.name ?? "",
+      required: true,
+      schema: { type: "string" },
+    })),
+    ...(route.path.endsWith("/requests") ? filterParameters : []),
+  ],
+  ...(route.body === undefined
+    ? {}
+    : {
+        requestBody: {
+          content: { "application/json": { schema: { type: "object" } } },
+          description: `${route.body}. See ${siteConfig.url}/docs/reference/rest-api.`,
+          required: true,
+        },
+      }),
+  responses: {
+    [String(route.status ?? 200)]: {
+      content: { "application/json": { schema: {} } },
+      description: "Done.",
+    },
+    "400": problemResponse("The request isn't valid. `detail` says where."),
+    "401": problemResponse("There's no working project key."),
+    "403": problemResponse("The key lacks the scope this needs."),
+    "404": problemResponse("The project has nothing by this name."),
+    "409": problemResponse("It would clash with what's there, or go over a limit."),
+    "429": problemResponse("The project is over its requests a minute."),
+  },
+  security: [{ projectKey: [] }],
+  summary: route.summary,
+  tags: ["project"],
+});
+
+const restPaths = () => {
+  const paths: Record<string, Record<string, ReturnType<typeof restOperation>>> = {};
+
+  for (const route of REST_ROUTES) {
+    const path = `${REST_PREFIX}${route.path.replaceAll(/:(?<name>\w+)/gu, "{$<name>}")}`;
+    paths[path] = { ...paths[path], [route.method.toLowerCase()]: restOperation(route) };
+  }
+
+  return paths;
+};
+
 export const buildOpenApiDocument = () => ({
   components: {
+    securitySchemes: {
+      projectKey: {
+        description: "A project key, made in the dashboard under Settings.",
+        scheme: "bearer",
+        type: "http",
+      },
+    },
     schemas: {
       ChatRequest: chatRequest,
       LoremRequest: loremRequest,
@@ -106,6 +182,7 @@ export const buildOpenApiDocument = () => ({
   },
   openapi: "3.1.0",
   paths: {
+    ...restPaths(),
     "/api/chat": {
       post: {
         description:
@@ -167,5 +244,8 @@ export const buildOpenApiDocument = () => ({
     },
   },
   servers: [{ url: siteConfig.url }],
-  tags: [{ description: "Mock chat completions", name: "chat" }],
+  tags: [
+    { description: "Mock chat completions", name: "chat" },
+    { description: "Mocks, requests and keys of a project", name: "project" },
+  ],
 });

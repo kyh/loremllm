@@ -4,7 +4,7 @@ import { ORPCError } from "@orpc/server";
 
 import { findOwnedCollection, findOwnedInteraction, touchCollection } from "../collection/owned.ts";
 import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
-import { enforceRateLimit } from "../rate-limit/rate-limit.ts";
+import { enforceProjectRateLimit } from "../rate-limit/rate-limit.ts";
 import { generateEmbedding } from "./embedding-service.ts";
 import {
   buildEmbeddingText,
@@ -28,9 +28,6 @@ const embedOrThrow = async (text: string, subject: string) => {
 const asPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 
 const scoped = os.interaction.use(requireSession).use(requireActiveOrganization);
-
-// WARNING: keep the window at or under better-auth's longest (60s): its pruning deletes `rate_limit` rows older than that.
-const QUERY_RATE_LIMIT = { max: 600, windowSeconds: 60 };
 
 export const interactionRouter = {
   create: scoped.create.handler(async ({ context, input }) => {
@@ -122,11 +119,7 @@ export const interactionRouter = {
       }
     }
 
-    await enforceRateLimit(
-      context.db,
-      `interaction.query:${collection.organizationId}`,
-      QUERY_RATE_LIMIT,
-    );
+    await enforceProjectRateLimit(context.db, collection.organizationId);
 
     const queryEmbedding = await embedOrThrow(input.query, "query");
 

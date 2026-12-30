@@ -75,7 +75,7 @@ export const docsPage: ProsePage = {
   blocks: [
     {
       kind: "paragraph",
-      text: `${siteConfig.name} has one public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, plus an eve-protocol host per collection and npm packages that run in your own code. The machine-readable contract is \`/openapi.json\`.`,
+      text: `${siteConfig.name} has a public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, an eve-protocol host per collection, hosted mocks that speak the OpenAI and Anthropic formats, a REST API to manage them, and npm packages that run in your own code. The machine-readable contract is \`/openapi.json\`.`,
     },
     { kind: "heading", text: "POST /api/chat" },
     {
@@ -137,6 +137,11 @@ curl -N -X POST ${siteConfig.url}/api/chat \\
     {
       kind: "paragraph",
       text: `\`${siteConfig.url}/api/eve/<collectionId>\` is a host for the eve agent protocol. Point an eve client at it and every turn is answered with the collection's best match, e.g. \`POST /api/eve/<collectionId>/eve/v1/session\` with \`{"message":"Hello"}\`.`,
+    },
+    { kind: "heading", text: "Hosted mocks" },
+    {
+      kind: "paragraph",
+      text: `A mock is a list of scenarios, each a condition and a reply. Hosted, it answers at \`${siteConfig.url}/m/<project>/<mock>\`: add \`/v1\` for the OpenAI SDK's base URL, nothing for the Anthropic SDK's. A private mock needs a project key as \`authorization: Bearer\` or \`x-api-key\`; a public one takes any key or none. The REST API at \`${siteConfig.url}/api/v1\` creates mocks, publishes versions and reads the requests they answered.`,
     },
     { kind: "heading", text: "@loremllm/ai-sdk" },
     {
@@ -208,11 +213,11 @@ export const aboutPage: ProsePage = {
     },
     {
       kind: "paragraph",
-      text: `You write the answers, and ${siteConfig.name} streams them into a chat UI the way a model would, tool calls included. Store them in a collection, and a hosted endpoint finds the one closest in meaning to each question, for clients built on the Vercel AI SDK or the eve agent framework. Or script them in code with the npm packages, which need no account.`,
+      text: `You write the answers, and ${siteConfig.name} streams them into a chat UI the way a model would, tool calls included. Store them in a collection, and a hosted endpoint finds the one closest in meaning to each question, for clients built on the Vercel AI SDK or the eve agent framework. Write them as a mock, and code built on the OpenAI or Anthropic SDK gets them too, on your machine or hosted. Or script them in code with the npm packages, which need no account.`,
     },
     {
       kind: "paragraph",
-      text: "It is for prototyping chat UIs before the backend exists, for tests that get the same reply every run, and for demos that never go off script. It does not generate answers, and it does not stand in for a provider's API.",
+      text: "It is for prototyping chat UIs before the backend exists, for tests that get the same reply every run, and for demos that never go off script. It does not generate answers: every reply is one you wrote, or filler.",
     },
     {
       kind: "paragraph",
@@ -332,7 +337,7 @@ const privacySections: ProseBlock[] = [
   bullets(
     '**Contact data**, such as your name and email address. When you sign up with an email address, the name on your account is the part of your email address before the "@".',
     "**Communications data** based on our exchanges with you, including when you contact us by email, through GitHub issues, social media, or otherwise.",
-    "**User-generated content and input data**, such as the collections you create (their names, descriptions, settings and public ids), the interactions you save in them (their titles, descriptions, inputs and outputs), the requests you send to the Service's API (lorem settings, markdown text and chat questions) and the messages exchanged in an eve session, as well as associated metadata, such as when a collection or interaction was created or last edited.",
+    "**User-generated content and input data**, such as the collections you create (their names, descriptions, settings and public ids), the interactions you save in them (their titles, descriptions, inputs and outputs), the mocks you create (their scenarios, settings and earlier versions), the requests sent to a hosted mock and the replies it gave, the names of the API keys you create, the requests you send to the Service's API (lorem settings, markdown text and chat questions) and the messages exchanged in an eve session, as well as associated metadata, such as when a collection or interaction was created or last edited.",
     "**Other data** not specifically listed here, which we will use as described in this Privacy Policy or as otherwise disclosed at the time of collection.",
   ),
   paragraph(
@@ -367,7 +372,7 @@ const privacySections: ProseBlock[] = [
     "We do not use analytics, advertising or social media cookies, or any other third-party trackers.",
   ),
   paragraph(
-    '**Chat and other artificial intelligence ("AI") technologies**, such as those provided by OpenAI, whose text-embedding-3-small model we reach through Vercel\'s AI Gateway, that turn text into embeddings to operate the semantic matching features that you can use to save interactions in a collection and to query a collection through the Service. OpenAI, Vercel and other third parties may access and use the text we send them for embedding, namely the title, description and input of each interaction you save and each question sent to a collection, to facilitate the provision of the Service.',
+    '**Chat and other artificial intelligence ("AI") technologies**, such as those provided by OpenAI, whose text-embedding-3-small model we reach through Vercel\'s AI Gateway, that turn text into embeddings to operate the semantic matching features that you can use to save interactions in a collection to query a collection through the Service, and to match a request to a scenario of a hosted mock by meaning. OpenAI, Vercel and other third parties may access and use the text we send them for embedding, namely the title, description and input of each interaction you save each question sent to a collection, and, for a hosted mock that matches by meaning or answers embedding requests, the examples in its scenarios and the text sent to it, to facilitate the provision of the Service.',
   ),
   paragraph(
     "For information concerning your choices with respect to the use of tracking technologies, see the [Your choices](#your-choices) section below.",
@@ -419,10 +424,13 @@ const privacySections: ProseBlock[] = [
     "Lorem and markdown requests to the API are answered and discarded.",
     "A question sent to a collection through `/api/chat` is embedded to find the closest match and is not stored in our database.",
     "The eve endpoint stores the conversation each session carries, the messages sent and the replies streamed back, so the session can continue. A session is kept until the collection it belongs to is deleted.",
+    "A hosted mock keeps the requests it answers, with their messages, headers other than credentials and those that carry an IP address, and the reply, so that your project can inspect them. It keeps up to 1,000 for up to seven days: later requests to the mock delete the older ones, and deleting the mock deletes them all.",
+    "What a hosted mock needs to continue a conversation, such as how far a sequence has come and, for eve, the messages, is out of use 24 hours after the conversation's last request, and is deleted by later requests to the mock or with it.",
+    "Mocks stay in our database, with up to 100 earlier versions of each, until you delete them or your account is deleted. Of an API key we keep its name, first characters, scopes, when it was last used and a hash we can't turn back into the key.",
     "Your account and the collections and interactions you create, including the text of each interaction and the embedding vector made from it, stay in our database until you delete them or your account is deleted. If you signed in with GitHub when the Service offered it, the access token it issued is kept with your account the same way.",
     "Session records, with the IP address and user agent each was created from, are deleted when you sign out or when your account is deleted.",
-    "Rate-limit counters, keyed by IP address and the path requested for authentication requests and by organization for questions sent to a collection, are deleted automatically by later authentication requests once they are more than a minute old.",
-    "Vercel keeps its request logs for the short period its retention settings allow. The same logs hold the errors our server records, and when embedding a question or an interaction fails, the error can include the text being embedded.",
+    "Rate-limit counters, keyed by IP address and the path requested for authentication requests and by organization for requests to its collections, its hosted mocks and the REST API, are deleted automatically by later authentication requests once they are more than a minute old.",
+    "Vercel keeps its request logs for the short period its retention settings allow. The same logs hold the errors our server records, and when embedding a question, an interaction or a request to a hosted mock fails, the error can include the text being embedded.",
     "Sign-in codes expire five minutes after they are sent.",
     "Your theme choice stays in your browser until you clear it.",
   ),
@@ -444,12 +452,12 @@ const privacySections: ProseBlock[] = [
       {
         href: "https://openai.com/policies/privacy-policy",
         label: "OpenAI",
-        text: "its text-embedding-3-small model embeds the text of interactions and the questions sent to collections",
+        text: "its text-embedding-3-small model embeds the text of interactions, the questions sent to collections, and the text of hosted mocks that match by meaning, with the requests sent to them",
       },
       {
         href: "https://turso.tech/privacy",
         label: "Turso",
-        text: "the database behind accounts, sessions, collections, interactions and their vectors",
+        text: "the database behind accounts, sessions, collections, interactions and their vectors, mocks, the requests they answered and API keys",
       },
       {
         href: "https://resend.com/legal/privacy-policy",
@@ -475,7 +483,7 @@ const privacySections: ProseBlock[] = [
     `**Business transferees.** We may disclose personal information in the context of actual or prospective business transactions (e.g., investments in ${product}, financing of ${product}, or the sale, transfer or merger of all or part of ${product} or its assets). For example, we may need to share certain personal information with prospective counterparties and their advisers. We may also disclose your personal information to an acquirer, successor, or assignee of ${product} as part of any merger, acquisition, sale of assets, or similar transaction, and/or in the event of an insolvency, bankruptcy, or receivership in which personal information is transferred to one or more third parties as one of our business assets.`,
   ),
   paragraph(
-    "**Other users and the public.** Collections you make public, and the interactions in them, are visible to the public: anything in a public collection can be read by anyone who has its id, including through the Service's API from any website. For example, the public may have access to your information if you include it in an interaction in a public collection. This information can be seen, collected and used by others, including being cached, copied, screen captured or stored elsewhere by others (e.g., search engines), and we are not responsible for any such use of this information.",
+    "**Other users and the public.** Collections you make public, and the interactions in them, are visible to the public: anything in a public collection can be read by anyone who has its id, including through the Service's API from any website. For example, the public may have access to your information if you include it in an interaction in a public collection. Anyone who knows the address of a hosted mock you make public can send it requests and read its replies, but not its definition or the requests of others. This information can be seen, collected and used by others, including being cached, copied, screen captured or stored elsewhere by others (e.g., search engines), and we are not responsible for any such use of this information.",
   ),
 
   heading("Your choices"),
@@ -492,7 +500,7 @@ const privacySections: ProseBlock[] = [
     '**Do Not Track.** Some Internet browsers may be configured to send "Do Not Track" signals to the online services that you visit. We currently do not respond to "Do Not Track" signals, because the Service does not track you across other websites.',
   ),
   paragraph(
-    "**Privacy settings.** We make available certain privacy settings on the Service, including options to control whether each of your collections is public. A collection is private when you create it, and you can make it public, or private again, from its settings in the dashboard.",
+    "**Privacy settings.** We make available certain privacy settings on the Service, including options to control whether each of your collections and mocks is public. Both are private when you create them, unless you choose otherwise, and you can make one public, or private again, from its settings in the dashboard.",
   ),
   paragraph(
     "**Declining to provide information.** We need to collect personal information to provide certain services. If you do not provide the information we identify as required or mandatory, we may not be able to provide those services.",
@@ -501,7 +509,7 @@ const privacySections: ProseBlock[] = [
     "**Linked third-party platforms.** If you choose to connect to the Service through your social media account or other third-party platform, you may be able to use your settings in your account with that platform to limit the information we receive from it. If you revoke our ability to access information from a third-party platform, that choice will not apply to information that we have already received from that third party.",
   ),
   paragraph(
-    `**Delete your content or close your account.** You can choose to delete certain content through your account: deleting an interaction or a collection in the dashboard removes it, and deleting a collection also removes its interactions and any eve sessions stored for it. If you wish to request to close your account, please email ${emailLink}, and we will delete your account, its sessions and every collection attached to it.`,
+    `**Delete your content or close your account.** You can choose to delete certain content through your account: deleting an interaction or a collection in the dashboard removes it, and deleting a collection also removes its interactions and any eve sessions stored for it. Deleting a mock removes its versions, requests and conversations. If you wish to request to close your account, please email ${emailLink}, and we will delete your account, its sessions and every collection and mock attached to it.`,
   ),
 
   heading("Other sites and services"),
@@ -848,7 +856,7 @@ export const privacyPage: ProsePage = {
 const termsSections: ProseBlock[] = [
   heading("1. Accounts"),
   paragraph(
-    `1.1 **Creating an Account.** Some features of the Site may require you to register for an account. When you register, you agree to provide accurate and complete information and to keep that information current. You can delete your account at any time by emailing ${emailLink}, and you can delete your collections and interactions yourself from the dashboard. We may suspend or terminate your account as described in Section 8.`,
+    `1.1 **Creating an Account.** Some features of the Site may require you to register for an account. When you register, you agree to provide accurate and complete information and to keep that information current. You can delete your account at any time by emailing ${emailLink}, and you can delete your collections, interactions and mocks yourself from the dashboard. We may suspend or terminate your account as described in Section 8.`,
   ),
   paragraph(
     "1.2 **Account Security.** You are responsible for keeping your login credentials confidential and for all activity that occurs under your account. If you believe your account has been accessed without your authorization, please notify us immediately. We are not liable for any losses resulting from your failure to keep your credentials secure.",
@@ -874,13 +882,13 @@ const termsSections: ProseBlock[] = [
     "2.6 **Feedback.** If you share feedback or suggestions about the Site with us, you grant us a perpetual, irrevocable, worldwide, non-exclusive, fully-paid, royalty-free license to use that feedback freely, in any manner and for any purpose, without attribution. Please do not submit any feedback that you consider proprietary or confidential.",
   ),
   paragraph(
-    `2.7 **Your Content.** You keep ownership of the collections and interactions you create on the Site and of anything else you submit to it, including the requests you send to its API ("**Your Content**"). You grant ${product} a worldwide, non-exclusive, royalty-free license to host, store, copy, process, transmit and display Your Content, including by sending its text to our embedding provider so that it can be matched, solely to operate and provide the Site to you and to serve each collection you make public to anyone who requests it. This license lasts for as long as Your Content is on the Site. Collections are private until you make them public, and anyone who has a public collection's id can read what it contains. You are responsible for Your Content, and you represent and warrant that you have all rights necessary to submit it and to grant this license, and that neither Your Content nor our use of it as these Terms permit will infringe or violate anyone's rights or any law.`,
+    `2.7 **Your Content.** You keep ownership of the collections, interactions and mocks you create on the Site and of anything else you submit to it, including the requests you send to its API ("**Your Content**"). You grant ${product} a worldwide, non-exclusive, royalty-free license to host, store, copy, process, transmit and display Your Content, including by sending its text to our embedding provider so that it can be matched, solely to operate and provide the Site to you and to serve each collection and mock you make public to anyone who requests it. This license lasts for as long as Your Content is on the Site. Collections and mocks are private until you make them public. Anyone who has a public collection's id can read what it contains, and anyone who has a public mock's address can get its replies. You are responsible for Your Content, and you represent and warrant that you have all rights necessary to submit it and to grant this license, and that neither Your Content nor our use of it as these Terms permit will infringe or violate anyone's rights or any law.`,
   ),
   paragraph(
     "2.8 **Acceptable Use.** You may not: (i) use the Site to store, send or serve anything that is illegal, or that you do not have the right to use or share; (ii) send requests at a volume or in a manner that places an unreasonable load on the Site or the services it relies on, or attempt to get around any rate limit or other limit on the Site; or (iii) access, or attempt to access, accounts, private collections or other data that are not yours, or interfere with the security or operation of the Site.",
   ),
   paragraph(
-    "2.9 **Public API.** The Site's API, including `POST /api/chat` and the eve-protocol endpoints under `/api/eve`, is documented at [/docs](/docs) and in [/openapi.json](/openapi.json), and its lorem and markdown requests need no account. As an exception to Section 2.2, you may call the API from the software, websites, tests and demos you build, including commercial ones, as long as you follow Section 2.8. Chat and eve requests are answered only from public collections, except that you can test your own private collections while you are signed in. We may limit, throttle or block requests, and we may change the API or stop offering it at any time, as described in Section 2.3.",
+    "2.9 **Public API.** The Site's API, including `POST /api/chat`, the eve-protocol endpoints under `/api/eve`, hosted mocks under `/m` and the REST API under `/api/v1`, is documented at [/docs](/docs) and in [/openapi.json](/openapi.json), and its lorem and markdown requests need no account. As an exception to Section 2.2, you may call the API from the software, websites, tests and demos you build, including commercial ones, as long as you follow Section 2.8. Chat and eve requests are answered only from public collections, except that you can test your own private collections while you are signed in. Private mocks and the REST API need an API key: keep it secret, since you are responsible for what is done with it, and revoke it if it leaks. We may limit, throttle or block requests, and we may change the API or stop offering it at any time, as described in Section 2.3.",
   ),
   paragraph(
     `2.10 **Open-Source Software.** The source code of ${product}, including the \`@loremllm/ai-sdk\` and \`@loremllm/eve\` packages, is published on [GitHub](${siteConfig.repository}) under the MIT License. Source code that we publish under an open-source license, such as the MIT License, is governed by that license, and nothing in these Terms limits your rights under it. These Terms govern the hosted Site.`,
@@ -918,7 +926,7 @@ const termsSections: ProseBlock[] = [
     `THE SITE IS PROVIDED "AS IS" AND "AS AVAILABLE." TO THE FULLEST EXTENT PERMITTED BY LAW, ${productCaps} AND ITS SUPPLIERS DISCLAIM ALL WARRANTIES, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT. WE DO NOT WARRANT THAT THE SITE WILL BE UNINTERRUPTED, ERROR-FREE, SECURE, OR FREE OF VIRUSES OR HARMFUL CODE. WHERE APPLICABLE LAW REQUIRES WARRANTIES, THEY ARE LIMITED TO 90 DAYS FROM YOUR FIRST USE.`,
   ),
   paragraph(
-    "THE SITE'S RESPONSES ARE OUTPUTS STORED IN A COLLECTION AND CHOSEN BY TEXT SIMILARITY, MARKDOWN YOU SUPPLY, OR GENERATED LOREM IPSUM. NONE IS WRITTEN BY A LANGUAGE MODEL, AND WE DO NOT WARRANT THAT ANY RESPONSE IS ACCURATE, MATCHES THE REQUEST IT ANSWERS, OR IS FIT FOR ANY PURPOSE. WE DO NOT GUARANTEE THAT YOUR CONTENT WILL BE PRESERVED, SO KEEP YOUR OWN COPIES OF ANYTHING YOU STORE ON THE SITE.",
+    "THE SITE'S RESPONSES ARE OUTPUTS STORED IN A COLLECTION AND CHOSEN BY TEXT SIMILARITY, REPLIES SCRIPTED IN A MOCK, MARKDOWN YOU SUPPLY, OR GENERATED LOREM IPSUM. NONE IS WRITTEN BY A LANGUAGE MODEL, AND WE DO NOT WARRANT THAT ANY RESPONSE IS ACCURATE, MATCHES THE REQUEST IT ANSWERS, OR IS FIT FOR ANY PURPOSE. WE DO NOT GUARANTEE THAT YOUR CONTENT WILL BE PRESERVED, SO KEEP YOUR OWN COPIES OF ANYTHING YOU STORE ON THE SITE.",
   ),
 
   heading("7. Limitation of Liability"),
@@ -1047,7 +1055,7 @@ const utilityPages: ProsePage[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "An interactive sign-in form (an emailed code). An account is only needed to create collections; the lorem and markdown API and the npm transport work without one.",
+        text: "An interactive sign-in form (an emailed code). An account is only needed to create collections and hosted mocks; the lorem and markdown API and the npm transport work without one.",
       },
     ],
     description: `Sign in to ${siteConfig.name}.`,
@@ -1059,7 +1067,7 @@ const utilityPages: ProsePage[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "An interactive sign-up form: the same emailed code signs a new address up. Accounts are free and are needed only to create and manage collections.",
+        text: "An interactive sign-up form: the same emailed code signs a new address up. Accounts are free and are needed only to create and manage collections and hosted mocks.",
       },
     ],
     description: `Create a ${siteConfig.name} account.`,
@@ -1071,7 +1079,7 @@ const utilityPages: ProsePage[] = [
     blocks: [
       {
         kind: "paragraph",
-        text: "The signed-in dashboard where collections and their interactions are created, edited and tested. It redirects to the login page without a session.",
+        text: "The signed-in dashboard where mocks, collections and their interactions are created, edited and tested. It redirects to the login page without a session.",
       },
     ],
     description: `Manage ${siteConfig.name} collections.`,

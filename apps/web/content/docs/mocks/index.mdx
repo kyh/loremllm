@@ -101,6 +101,7 @@ await engine.reset(); // forgets requests and conversations
 | `stream`      | [Stream timing](/docs/mocks/replies#timing)                                                                |
 | `seed`        | Changes every [random draw](/docs/mocks/routing#seeds)                                                     |
 | `pricing`     | `{ inputPerMillion, outputPerMillion }`. Adds a `cost` to [usage](/docs/mocks/replies#reasoning-and-usage) |
+| `visibility`  | `"public"` or `"private"`, the default: who can call it once it's [hosted](/docs/mocks/hosting)            |
 | `description` | A note for people. Nothing reads it                                                                        |
 
-Mocks run on your machine or in your own app. [Collections](/docs/collections/managing) are the hosted way to store answers, and are separate from them.
+Run a mock on your machine, in your own app, or [on our servers](/docs/mocks/hosting). [Collections](/docs/collections/managing) are separate: a simpler way to store questions and answers, without scenarios.

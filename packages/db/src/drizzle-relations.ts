@@ -7,6 +7,9 @@ export const relations = defineRelations({ ...schema, ...schemaAuth }, (r) => ({
   member: {
     user: r.one.user({ from: r.member.userId, to: r.user.id }),
   },
+  mock: {
+    organization: r.one.organization({ from: r.mock.organizationId, to: r.organization.id }),
+  },
   mockCollection: {
     interactions: r.many.mockInteraction({
       from: r.mockCollection.id,

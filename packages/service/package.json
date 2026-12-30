@@ -5,8 +5,10 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./api-key/api-context": "./src/api-key/api-context.ts",
     "./auth/auth": "./src/auth/auth.ts",
-    "./eve/eve-session-store": "./src/eve/eve-session-store.ts"
+    "./eve/eve-session-store": "./src/eve/eve-session-store.ts",
+    "./mock/mock-host": "./src/mock/mock-host.ts"
   },
   "scripts": {
     "clean": "git clean -xdf .cache .turbo dist node_modules",
@@ -26,6 +28,7 @@
     "@repo/db": "workspace:^",
     "ai": "^7.1.21",
     "better-auth": "catalog:",
+    "loremllm": "workspace:^",
     "zod": "catalog:"
   },
   "devDependencies": {
