@@ -4,7 +4,6 @@ const slug = z.string().min(1);
 
 const definition = z.record(z.string(), z.json());
 
-/** Who edits a mock: the dashboard, or a config file through `loremllm push`. */
 const managedBy = z.enum(["config", "dashboard"]).optional();
 
 const version = z.coerce.number().int().min(1);

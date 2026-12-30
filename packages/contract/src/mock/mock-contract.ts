@@ -58,7 +58,9 @@ interface RequestDetail extends RequestSummary {
   log: RequestLog;
 }
 
-type Success = { readonly success: true };
+interface Success {
+  readonly success: true;
+}
 
 export const mockContract = {
   byId: organizationBase.input(mockInput).output(type<MockDetail>()),

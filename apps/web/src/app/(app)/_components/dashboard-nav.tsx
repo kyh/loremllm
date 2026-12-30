@@ -1,0 +1,32 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+const LINKS = [
+  { href: "/dashboard/mocks", label: "Mocks" },
+  { href: "/dashboard", label: "Collections" },
+  { href: "/dashboard/settings", label: "Settings" },
+] as const;
+
+const isCurrent = (pathname: string, href: string) =>
+  href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+
+export const DashboardNav = () => {
+  const pathname = usePathname();
+
+  return (
+    <nav aria-label="Dashboard" className="flex items-center gap-1">
+      {LINKS.map(({ href, label }) => (
+        <Link
+          key={href}
+          href={href}
+          aria-current={isCurrent(pathname, href) ? "page" : undefined}
+          className="text-muted-foreground hover:text-foreground aria-[current]:text-foreground focus-visible:ring-ring/50 rounded-md px-2 py-1 text-sm outline-none focus-visible:ring-3 aria-[current]:font-medium"
+        >
+          {label}
+        </Link>
+      ))}
+    </nav>
+  );
+};

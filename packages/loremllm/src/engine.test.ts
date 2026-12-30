@@ -762,16 +762,17 @@ describe("limits a host sets", () => {
       },
     );
 
-    const ask = async () =>
+    const askAgain = async () =>
       await engine.fetch(`${ORIGIN}/v1/chat/completions`, {
         body: JSON.stringify({ messages: [{ content: "hi", role: "user" }], model: "m" }),
         method: "POST",
       });
 
-    const refused = await ask();
+    const refused = await askAgain();
     assert.equal(refused.status, 500);
     assert.match(await refused.text(), /Too slow/u);
-    assert.equal((await ask()).status, 200);
+    const answered = await askAgain();
+    assert.equal(answered.status, 200);
   });
 
   it("stops placeholders that grow a reply past the limit", async () => {
@@ -781,7 +782,7 @@ describe("limits a host sets", () => {
       { maxPlaceholderChars: 15 },
     );
 
-    const ask = async (content: string) => {
+    const statusOf = async (content: string) => {
       const response = await engine.fetch(`${ORIGIN}/v1/chat/completions`, {
         body: JSON.stringify({ messages: [{ content, role: "user" }], model: "m" }),
         method: "POST",
@@ -790,6 +791,6 @@ describe("limits a host sets", () => {
       return response.status;
     };
 
-    assert.deepEqual([await ask("1234567"), await ask("12345678")], [200, 500]);
+    assert.deepEqual([await statusOf("1234567"), await statusOf("12345678")], [200, 500]);
   });
 });

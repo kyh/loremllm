@@ -56,6 +56,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "loremllm": "workspace:^",
     "playwright": "1.66.1",
     "postcss": "^8.5.35",
     "schema-dts": "^2.1.0",

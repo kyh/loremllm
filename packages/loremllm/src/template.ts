@@ -9,7 +9,6 @@ const WHOLE = /^\{\{\s*(?<path>[\w$.-]+)\s*\}\}$/u;
 
 const SEEDED_FROM = 2 ** 31;
 
-/** Counts the text placeholders add to a reply, and throws once it's more than `max`. */
 const createMeter = (max: number) => {
   let added = 0;
 

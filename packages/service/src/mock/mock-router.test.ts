@@ -51,6 +51,8 @@ const createRequests = async (owner: Owner, rows: [id: string, at: number][]) =>
   return mockId;
 };
 
+const idsOf = (page: { requests: { id: string }[] }) => page.requests.map(({ id }) => id);
+
 describe("mock procedures", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
 
@@ -59,7 +61,8 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
     const created = await mock.create({ definition: bot });
     assert.equal(created.path, "/m/acme/bot");
     assert.equal(created.visibility, "private");
-    assert.equal((await mock.replace({ definition: created.definition, mock: "bot" })).version, 1);
+    const unchanged = await mock.replace({ definition: created.definition, mock: "bot" });
+    assert.equal(unchanged.version, 1);
 
     const changed = await mock.replace({
       baseVersion: 1,
@@ -132,8 +135,9 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
     await assert.rejects(globex.mock.restore({ mock: "bot", version: 1 }), { code: "NOT_FOUND" });
     await globex.mock.create({ definition: bot });
     await globex.mock.delete({ mock: "bot" });
-    assert.equal((await clientFor(acme).mock.list()).length, 1);
-    assert.equal((await db.select().from(mockVersion)).length, 1);
+    const kept = await clientFor(acme).mock.list();
+    assert.equal(kept.length, 1);
+    assert.equal(await db.$count(mockVersion), 1);
   });
 
   test("hold at most 20 mocks a project", async () => {
@@ -160,14 +164,16 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
     await assert.rejects(mock.update({ changes, mock: "bot" }), { code: "CONFLICT" });
     await assert.rejects(mock.restore({ mock: "bot", version: 1 }), { code: "CONFLICT" });
     await mock.update({ changes: {}, managedBy: "dashboard", mock: "bot" });
-    assert.equal((await mock.update({ changes, mock: "bot" })).version, 2);
+    const taken = await mock.update({ changes, mock: "bot" });
+    assert.equal(taken.version, 2);
   });
 
   test("do what a key's scopes and a member's role allow, and nothing else", async () => {
     const acme = await createOwner("acme");
     await clientFor(acme).mock.create({ definition: bot });
     const caller = keyClientFor(acme, ["mocks:call"]);
-    assert.equal((await caller.mock.byId({ mock: "bot" })).slug, "bot");
+    const readable = await caller.mock.byId({ mock: "bot" });
+    assert.equal(readable.slug, "bot");
     await assert.rejects(caller.mock.delete({ mock: "bot" }), { code: "FORBIDDEN" });
     await assert.rejects(caller.mock.requests({ mock: "bot" }), { code: "FORBIDDEN" });
     await assert.rejects(caller.apiKey.list(), { code: "FORBIDDEN" });
@@ -180,7 +186,8 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
 
     await db.update(member).set({ role: "viewer" });
     const viewer = clientFor(acme);
-    assert.equal((await viewer.mock.list()).length, 1);
+    const seen = await viewer.mock.list();
+    assert.equal(seen.length, 1);
     await assert.rejects(viewer.mock.delete({ mock: "bot" }), { code: "FORBIDDEN" });
     await assert.rejects(viewer.apiKey.create({ name: "a", scopes: ["mocks:call"] }), {
       code: "FORBIDDEN",
@@ -199,7 +206,6 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
       ["old", now - RETENTION_MS - 1000],
     ]);
     const { mock } = clientFor(acme);
-    const idsOf = (page: { requests: { id: string }[] }) => page.requests.map(({ id }) => id);
     const first = await mock.requests({ limit: 2, mock: "bot" });
     assert.deepEqual(idsOf(first), ["none", "c"]);
     const second = await mock.requests({ before: first.next ?? "", limit: 2, mock: "bot" });
@@ -207,7 +213,8 @@ describe("mock procedures", { skip: dbSuiteSkip }, () => {
     assert.deepEqual(idsOf(await mock.requests({ mock: "bot", unmatched: true })), ["none"]);
     assert.deepEqual(idsOf(await mock.requests({ mock: "bot", prompt: "PROMPT B" })), ["b"]);
     assert.deepEqual(idsOf(await mock.requests({ mock: "bot", status: 404 })), ["none"]);
-    assert.deepEqual((await mock.request({ id: "a", mock: "bot" })).log, { id: "a" });
+    const { log } = await mock.request({ id: "a", mock: "bot" });
+    assert.deepEqual(log, { id: "a" });
     await assert.rejects(mock.request({ id: "old", mock: "bot" }), { code: "NOT_FOUND" });
     await assert.rejects(mock.requests({ before: "x", mock: "bot" }), { code: "BAD_REQUEST" });
   });

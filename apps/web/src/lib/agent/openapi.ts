@@ -115,15 +115,14 @@ const restOperation = (route: RestRoute) => ({
     })),
     ...(route.path.endsWith("/requests") ? filterParameters : []),
   ],
-  ...(route.body === undefined
-    ? {}
-    : {
-        requestBody: {
+  requestBody:
+    route.body === undefined
+      ? undefined
+      : {
           content: { "application/json": { schema: { type: "object" } } },
           description: `${route.body}. See ${siteConfig.url}/docs/reference/rest-api.`,
           required: true,
         },
-      }),
   responses: {
     [String(route.status ?? 200)]: {
       content: { "application/json": { schema: {} } },

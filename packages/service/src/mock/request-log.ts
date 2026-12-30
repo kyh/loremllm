@@ -20,11 +20,15 @@ const jsonObject = z.record(z.string(), jsonValue);
 
 type Json = z.infer<typeof jsonValue>;
 
-/** Keeps the start and the end of what is too long, and says how much is gone. */
+const isText = (value: Json): value is string => z.string().safeParse(value).success;
+
+const isObject = (value: Json): value is z.infer<typeof jsonObject> =>
+  jsonObject.safeParse(value).success;
+
 const trim: (value: Json, max: number) => Json = (value, max) => {
   const half = Math.floor(max / 2);
 
-  if (typeof value === "string") {
+  if (isText(value)) {
     return value.length <= max * 20
       ? value
       : `${value.slice(0, half * 20)}… ${value.length - half * 40} characters left out …${value.slice(-half * 20)}`;
@@ -36,7 +40,7 @@ const trim: (value: Json, max: number) => Json = (value, max) => {
     return kept.map((item) => trim(item, max));
   }
 
-  if (typeof value === "object" && value !== null) {
+  if (isObject(value)) {
     return Object.fromEntries(
       Object.entries(value)
         .slice(0, max)
@@ -47,9 +51,15 @@ const trim: (value: Json, max: number) => Json = (value, max) => {
   return value;
 };
 
+const asStored = (log: RequestLog) => {
+  const written = JSON.stringify(log);
+
+  return jsonObject.parse(JSON.parse(written));
+};
+
 /** A log as stored: whole when it's small, else trimmed harder and harder until it fits. */
 export const fitLog = (log: RequestLog) => {
-  const whole = jsonObject.parse(JSON.parse(JSON.stringify(log)));
+  const whole = asStored(log);
 
   if (JSON.stringify(whole).length <= MAX_LOG_CHARS) {
     return whole;
@@ -63,24 +73,27 @@ export const fitLog = (log: RequestLog) => {
     }
   }
 
-  const { at, error, id, result, scenario, status } = whole;
+  const {
+    at = null,
+    error = null,
+    id = null,
+    result = null,
+    scenario = null,
+    status = null,
+  } = whole;
 
-  return jsonObject.parse(
-    JSON.parse(
-      JSON.stringify({
-        at,
-        chunks: [],
-        error,
-        id,
-        parts: [],
-        result,
-        scenario,
-        status,
-        trace: [],
-        trimmed: true,
-      }),
-    ),
-  );
+  return {
+    at,
+    chunks: [],
+    error,
+    id,
+    parts: [],
+    result,
+    scenario,
+    status,
+    trace: [],
+    trimmed: true,
+  } satisfies z.infer<typeof jsonObject>;
 };
 
 export const saveRequest = async (
@@ -147,12 +160,7 @@ export interface RequestFilters {
 
 const CURSOR = /^(?<at>\d{1,15})_(?<id>\w+)$/u;
 
-/** A page boundary: the time a request came in, and its id for those of the same millisecond. */
-const olderThan = (before: string | undefined) => {
-  if (before === undefined) {
-    return;
-  }
-
+const olderThan = (before: string) => {
   const { at, id } = CURSOR.exec(before)?.groups ?? {};
 
   if (at === undefined || id === undefined) {
@@ -187,7 +195,7 @@ export const listRequests = async (db: Db, mockId: string, filters: RequestFilte
       and(
         eq(mockRequest.mockId, mockId),
         gte(mockRequest.at, new Date(Date.now() - RETENTION_MS)),
-        olderThan(filters.before),
+        filters.before === undefined ? undefined : olderThan(filters.before),
         whenGiven(filters.since, (since) => gte(mockRequest.at, since)),
         whenGiven(filters.conversation, (id) => eq(mockRequest.conversationId, id)),
         whenGiven(filters.scenario, (scenario) => eq(mockRequest.scenario, scenario)),

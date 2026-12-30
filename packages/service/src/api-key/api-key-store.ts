@@ -70,13 +70,13 @@ export const authenticateApiKey = async (db: Db, headers: Headers) => {
   const credential = credentialOf(headers);
 
   if (credential === undefined) {
-    return;
+    return null;
   }
 
   const found = await db.query.apiKey.findFirst({ where: { hash: hashKey(credential) } });
 
   if (found === undefined) {
-    return;
+    return null;
   }
 
   const now = new Date();

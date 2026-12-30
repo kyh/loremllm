@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import type { ProblemType } from "./problem.ts";
 
-const TYPES = new Map<unknown, ProblemType>([
+const TYPES = new Map<string, ProblemType>([
   ["BAD_REQUEST", "invalid-request"],
   ["CONFLICT", "conflict"],
   ["FORBIDDEN", "forbidden"],
@@ -21,11 +21,13 @@ const invalidInput = z.object({
     .min(1),
 });
 
-const describeIssue = (data: unknown) => {
+const refusal = z.object({ code: z.string(), data: z.unknown(), message: z.string() });
+
+const describe = ({ data, message }: z.infer<typeof refusal>) => {
   const [issue] = invalidInput.safeParse(data).data?.issues ?? [];
 
   if (issue === undefined) {
-    return;
+    return message;
   }
 
   return issue.path.length === 0 ? issue.message : `${issue.path.join(".")}: ${issue.message}`;
@@ -35,10 +37,11 @@ const describeIssue = (data: unknown) => {
  * A failure of the service as a documented problem. One the service didn't mean, such as a database
  * error, says nothing of itself: its message can hold a query.
  */
-export const serviceFailure = (error: unknown) => {
-  const type = error instanceof ORPCError ? TYPES.get(error.code) : undefined;
+export const serviceFailure = (error: Error | undefined) => {
+  const refused = error instanceof ORPCError ? refusal.safeParse(error).data : undefined;
+  const type = refused === undefined ? undefined : TYPES.get(refused.code);
 
-  if (!(error instanceof ORPCError) || type === undefined) {
+  if (refused === undefined || type === undefined) {
     return {
       detail: "Something broke on our side. Try again in a minute.",
       type: "internal",
@@ -46,7 +49,7 @@ export const serviceFailure = (error: unknown) => {
   }
 
   return {
-    detail: describeIssue(error.data) ?? error.message,
-    type: mockMissing.safeParse(error.data).success ? ("mock-not-found" as const) : type,
+    detail: describe(refused),
+    type: mockMissing.safeParse(refused.data).success ? ("mock-not-found" as const) : type,
   };
 };

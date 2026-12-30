@@ -9,7 +9,7 @@ import { authenticateApiKey } from "./api-key-store.ts";
 export const createApiContext = async (headers: Headers) => {
   const apiKey = await authenticateApiKey(db, headers);
 
-  if (apiKey === undefined) {
+  if (apiKey === null) {
     throw new ORPCError("UNAUTHORIZED", {
       message: "Send a project key as `Authorization: Bearer lm_live_…`.",
     });

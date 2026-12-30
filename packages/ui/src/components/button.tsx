@@ -55,6 +55,7 @@ const buttonVariants = cva(
         nav: "justify-between px-3 text-left font-normal hover:bg-muted aria-[current]:bg-muted aria-[current]:font-medium",
         outline:
           "border-border bg-background shadow-xs hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+        row: "h-auto rounded-none px-4 py-3 text-left font-normal whitespace-normal hover:bg-muted/50 focus-visible:ring-inset active:not-aria-[haspopup]:translate-y-0 aria-pressed:bg-muted",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-secondary/80 aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
       },

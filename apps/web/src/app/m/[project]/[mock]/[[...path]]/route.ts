@@ -6,7 +6,7 @@ import { providerProblemResponse } from "#/lib/problem.ts";
 import { serviceFailure } from "#/lib/service-failure.ts";
 
 // WARNING: any site may call a mock, so never read the session here or allow credentials.
-const refuse = (error: unknown) => {
+const refuse = (error: Error | undefined) => {
   const { detail, type } = serviceFailure(error);
 
   if (type === "internal") {
@@ -14,7 +14,7 @@ const refuse = (error: unknown) => {
   }
 
   return providerProblemResponse(type, detail, {
-    ...platformLimitHeaders(error instanceof Error ? error : undefined),
+    ...platformLimitHeaders(error),
     "Access-Control-Allow-Origin": "*",
     "Access-Control-Expose-Headers": EXPOSED_LIMIT_HEADERS,
     "Cache-Control": "no-store",
@@ -34,7 +34,7 @@ const answer = async (
       after,
     );
   } catch (error) {
-    return refuse(error);
+    return refuse(error instanceof Error ? error : undefined);
   }
 };
 

@@ -25,13 +25,12 @@ const readBody = async (request: Request) => {
   }
 };
 
-/** The parameters of `pathname` when it is `path`, whose `:name` segments match any one segment. */
 const matchPath = (path: string, pathname: string) => {
   const expected = path.split("/");
   const actual = pathname.slice(REST_PREFIX.length).split("/");
 
   if (expected.length !== actual.length) {
-    return;
+    return null;
   }
 
   const params: Record<string, string> = {};
@@ -42,7 +41,7 @@ const matchPath = (path: string, pathname: string) => {
     if (segment.startsWith(":") && value !== "") {
       params[segment.slice(1)] = decodeURIComponent(value);
     } else if (segment !== value) {
-      return;
+      return null;
     }
   }
 
@@ -53,7 +52,7 @@ const findRoute = (method: string, pathname: string) => {
   const matching = REST_ROUTES.flatMap((route) => {
     const params = matchPath(route.path, pathname);
 
-    return params === undefined ? [] : [{ params, route }];
+    return params === null ? [] : [{ params, route }];
   });
 
   return {
@@ -90,16 +89,13 @@ export const answerRestRequest = async (request: Request) => {
       status: route.status ?? 200,
     });
   } catch (error) {
-    const { detail, type } = serviceFailure(error);
+    const failure = error instanceof Error ? error : undefined;
+    const { detail, type } = serviceFailure(failure);
 
     if (type === "internal") {
       console.error("Error answering a REST request:", error);
     }
 
-    return typedProblemResponse(
-      type,
-      detail,
-      platformLimitHeaders(error instanceof Error ? error : undefined),
-    );
+    return typedProblemResponse(type, detail, platformLimitHeaders(failure));
   }
 };

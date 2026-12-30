@@ -15,6 +15,10 @@ const MAX_SEMANTIC = 100;
 
 const refuse = (message: string) => new ORPCError("BAD_REQUEST", { message });
 
+const jsonObject = z.record(z.string(), z.json());
+
+const scenarioList = z.array(jsonObject);
+
 const regexSource = z.object({ flags: z.string().optional(), regex: z.string() });
 
 const checkRegExp = (value: Json) => {
@@ -32,19 +36,20 @@ const checkRegExp = (value: Json) => {
   }
 };
 
-/** Checks the RegExps under a `when` or `stream`, and counts the `semantic` conditions. */
 const inspect: (value: Json) => number = (value) => {
   if (Array.isArray(value)) {
     return value.reduce<number>((total, item) => total + inspect(item), 0);
   }
 
-  if (typeof value !== "object" || value === null) {
+  const object = jsonObject.safeParse(value);
+
+  if (!object.success) {
     return 0;
   }
 
   checkRegExp(value);
 
-  return Object.entries(value).reduce(
+  return Object.entries(object.data).reduce(
     (total, [key, item]) => total + (key === "semantic" ? 1 : 0) + inspect(item),
     0,
   );
@@ -81,13 +86,9 @@ export const readDefinition = (value: Json) => {
   const { scenarios = [], stream = null } = definition;
   inspect(stream);
 
-  const conditions = Array.isArray(scenarios)
-    ? scenarios.map((scenario) =>
-        typeof scenario === "object" && scenario !== null && !Array.isArray(scenario)
-          ? [scenario.when ?? null, scenario.stream ?? null]
-          : [],
-      )
-    : [];
+  const conditions = scenarioList
+    .parse(scenarios)
+    .map((scenario) => [scenario.when ?? null, scenario.stream ?? null]);
 
   if (inspect(conditions) > MAX_SEMANTIC) {
     throw refuse(`A mock can have at most ${MAX_SEMANTIC} semantic conditions.`);

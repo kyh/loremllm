@@ -91,7 +91,7 @@ const checkAccess = async (found: FoundMock, headers: Headers) => {
 
   const principal = await authenticateApiKey(db, headers);
 
-  if (principal === undefined) {
+  if (principal === null) {
     throw new ORPCError("UNAUTHORIZED", {
       message: "This mock is private. Send a key of its project.",
     });
@@ -130,10 +130,11 @@ const readBody = async (request: Request) => {
     return null;
   }
 
+  const body: AsyncIterable<Uint8Array> = request.body;
   const chunks: Uint8Array[] = [];
   let size = 0;
 
-  for await (const chunk of request.body) {
+  for await (const chunk of body) {
     size += chunk.byteLength;
 
     if (size > MAX_BODY_BYTES) {
@@ -148,7 +149,6 @@ const readBody = async (request: Request) => {
   return Buffer.concat(chunks);
 };
 
-/** The request as the engine gets it: at the mock's root, without what names its caller. */
 const toEngineRequest = async (request: Request, path: string) => {
   const headers = new Headers([...request.headers].filter(([name]) => !HIDDEN_HEADERS.test(name)));
 
@@ -175,7 +175,6 @@ const hideFailure = async <RESULT>(run: () => Promise<RESULT>) => {
   }
 };
 
-/** Conversations whose failures never show a caller the query behind them. */
 const createStores = (mockId: string) => {
   const store = createConversationStore(db, mockId);
   const sessions = createHostedEveStore(db, mockId);
@@ -204,10 +203,6 @@ const createStores = (mockId: string) => {
 
 const SCRIPTED_FAULT = "The mock closed the connection, as its reply says to.";
 
-const isScriptedFault = (error: unknown) =>
-  error instanceof Error && error.message === SCRIPTED_FAULT;
-
-/** A body that breaks off at once, which is how a scripted fault looks before anything was sent. */
 const brokenResponse = () =>
   new Response(
     new ReadableStream({
@@ -265,7 +260,10 @@ export const answerMockRequest = async (
   try {
     response = await engine.handle(engineRequest);
   } catch (error) {
-    if (!engineRequest.signal.aborted && !isScriptedFault(error)) {
+    if (
+      !engineRequest.signal.aborted &&
+      !(error instanceof Error && error.message === SCRIPTED_FAULT)
+    ) {
       console.error("A hosted mock failed:", error);
     }
 

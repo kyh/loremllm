@@ -95,7 +95,6 @@ export const readMock = async (context: ProjectContext, slug: string) => {
   );
 };
 
-/** A config file is the only place a mock it manages is edited, or the next push would undo the edit. */
 const refuseManaged = (context: ProjectContext, row: MockRow, managedBy: ManagedBy | undefined) => {
   if (context.apiKey === undefined && row.managedBy === "config" && managedBy !== "dashboard") {
     throw new ORPCError("CONFLICT", {

@@ -1,6 +1,7 @@
 import type { RouterInputs } from "@repo/contract";
 import type { RequestLog } from "loremllm";
 import { createMockEngine } from "loremllm";
+import { z } from "zod";
 
 import { readDefinition } from "./definition.ts";
 import { createGuard } from "./guard.ts";
@@ -28,9 +29,7 @@ const messagesOf = ({ prompt, system, toolResult }: RouterInputs["mock"]["test"]
         },
         {
           content:
-            typeof toolResult.output === "string"
-              ? toolResult.output
-              : JSON.stringify(toolResult.output),
+            z.string().safeParse(toolResult.output).data ?? JSON.stringify(toolResult.output),
           role: "tool",
           tool_call_id: TOOL_CALL_ID,
         },

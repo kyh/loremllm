@@ -6,6 +6,7 @@ import { Logo } from "@repo/ui/components/logo";
 import { Spinner } from "@repo/ui/components/spinner";
 
 import { getSession } from "#/lib/auth-server.ts";
+import { DashboardNav } from "./_components/dashboard-nav.tsx";
 import { SignOutButton } from "./_components/sign-out-button.tsx";
 
 /** Signed-in app surfaces: never indexed. */
@@ -45,9 +46,14 @@ const Layout = (props: LayoutProps<"/">) => (
   <div className="flex min-h-dvh flex-col">
     <header className="border-border/60 bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <Link href="/" className="flex items-center">
-          <Logo />
-        </Link>
+        <div className="flex min-w-0 items-center gap-2 sm:gap-6">
+          <Link href="/" className="flex shrink-0 items-center">
+            <Logo />
+          </Link>
+          <Suspense>
+            <DashboardNav />
+          </Suspense>
+        </div>
         <div className="flex items-center gap-3">
           <Suspense>
             <Account />

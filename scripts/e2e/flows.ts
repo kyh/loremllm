@@ -88,6 +88,35 @@ const createCollection = async (page: Page, baseUrl: string, name: string) => {
   return created;
 };
 
+const MOCK_PAGE = "apps/web/src/app/(app)/dashboard/mocks/[mock]/_components";
+
+const createMock = async (page: Page, baseUrl: string, template: string, slug: string) => {
+  await openHydrated(page, `${baseUrl}/dashboard/mocks`);
+  const newMock = page.getByRole("button", { name: "New mock" });
+
+  await newMock.or(page.getByText("Create your first mock")).waitFor({ timeout: SEEN_WITHIN_MS });
+
+  if (await newMock.isVisible()) {
+    await newMock.click();
+  }
+
+  await page.getByText(template, { exact: true }).click();
+  await page.getByRole("textbox", { name: "Name" }).fill(slug);
+  await page.getByRole("button", { name: "Create mock" }).click();
+  await page.waitForURL(`**/dashboard/mocks/${slug}`, { timeout: SEEN_WITHIN_MS });
+  await page.getByRole("tab", { name: "Scenarios" }).waitFor({ timeout: SEEN_WITHIN_MS });
+};
+
+const askMock = async (baseUrl: string, address: string, prompt: string) => {
+  const response = await fetch(`${baseUrl}${new URL(address).pathname}/v1/chat/completions`, {
+    body: JSON.stringify({ messages: [{ content: prompt, role: "user" }], model: "gpt-5" }),
+    headers: { "content-type": "application/json", "loremllm-latency": "none" },
+    method: "POST",
+  });
+
+  return `HTTP ${response.status} ${await response.text()}`;
+};
+
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "collection-create": {
@@ -183,6 +212,85 @@ export const FLOWS = {
     },
     signsInItself: true,
     summary: "Sign up a new address with a code and land in its own empty workspace",
+  },
+  "key-create": {
+    files: ["apps/web/src/app/(app)/dashboard/settings/_components/api-keys.tsx"],
+    route: "/dashboard/settings",
+    run: async ({ baseUrl, page, stamp }) => {
+      const name = `CI ${stamp}`;
+
+      await openHydrated(page, `${baseUrl}/dashboard/settings`);
+      await page.getByRole("button", { name: "New key" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("textbox", { name: "Name" }).fill(name);
+      await dialog.getByRole("button", { name: "Create key" }).click();
+      const shown = await see(page, "This is the only time it’s shown");
+      await dialog
+        .getByText("lm_live_")
+        .filter({ visible: true })
+        .waitFor({ timeout: SEEN_WITHIN_MS });
+      await dialog.getByRole("button", { name: "Done" }).click();
+      const row = page.getByRole("listitem").filter({ hasText: name });
+      await row.getByRole("button", { name: "Revoke" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Revoke" }).click();
+      const revoked = await see(page, "Key revoked");
+      await row.waitFor({ state: "detached", timeout: SEEN_WITHIN_MS });
+
+      return [shown, revoked];
+    },
+    signsInItself: false,
+    summary: "Create a project key, see it once, then revoke it",
+  },
+  "mock-edit": {
+    files: [
+      `${MOCK_PAGE}/scenario-editor.tsx`,
+      `${MOCK_PAGE}/scenario-form.tsx`,
+      `${MOCK_PAGE}/test-panel.tsx`,
+    ],
+    route: "/dashboard/mocks/[mock]",
+    run: async ({ baseUrl, page, stamp }) => {
+      await createMock(page, baseUrl, "Support agent", `edit-${stamp}`);
+      await page.getByRole("button", { name: "Add scenario" }).click();
+      await page.getByRole("textbox", { name: "Name" }).fill("greeting");
+      await page.getByRole("textbox", { exact: true, name: "Text" }).first().fill("hello");
+      await page.getByRole("textbox", { exact: true, name: "Text" }).last().fill("Hi from a draft");
+      await page.getByRole("button", { name: /^Move greeting/u }).press("ArrowUp");
+      await page.getByRole("textbox", { name: "Test a prompt" }).fill("hello there");
+      await page.getByRole("button", { exact: true, name: "Test" }).click();
+      const answered = await see(page, "greeting answered");
+      await page.getByRole("button", { name: "Publish" }).click();
+      const published = await see(page, "Published version 2");
+      await page.getByRole("tab", { name: "Versions" }).click();
+      await page.getByRole("button", { name: "Restore" }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click();
+
+      return [answered, published, await see(page, "Published as version 3")];
+    },
+    signsInItself: false,
+    summary: "Add a scenario, move it, test the draft, publish it and restore the version before",
+  },
+  "mock-requests": {
+    files: [`${MOCK_PAGE}/request-inspector.tsx`, `${MOCK_PAGE}/mock-settings.tsx`],
+    route: "/dashboard/mocks/[mock]",
+    run: async ({ baseUrl, page, stamp }) => {
+      const slug = `calls-${stamp}`;
+      await createMock(page, baseUrl, "Support agent", slug);
+      const address = `${await page.getByText(`/m/`).first().textContent()}`;
+      const refused = await askMock(baseUrl, address, "Where is my order?");
+      await page.getByRole("tab", { name: "Settings" }).click();
+      await page.getByRole("button", { name: "Make public" }).click();
+      const isPublic = await see(page, "The mock is now public");
+      const answered = await askMock(baseUrl, address, "Where is my order?");
+      await page.getByRole("tab", { name: "Requests" }).click();
+      await page.getByRole("button", { name: /Where is my order/u }).click();
+      const traced = await see(page, "look-up-order answered");
+      await page.getByRole("button", { name: "Create scenario" }).click();
+      await page.getByRole("button", { name: "Publish" }).waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [refused.slice(0, 8), isPublic, answered.slice(0, 8), traced];
+    },
+    signsInItself: false,
+    summary: "Make a mock public, call it, read the request and turn it into a scenario",
   },
   "sign-in": {
     files: [AUTH_FORM, "packages/ui/src/components/otp-input.tsx"],

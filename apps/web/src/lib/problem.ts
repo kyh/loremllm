@@ -38,7 +38,6 @@ interface Problem {
   title: string;
   status: number;
   detail: string;
-  /** Repeats the detail where OpenAI's and Anthropic's SDKs look for a message. */
   error?: { message: string; type: string };
 }
 

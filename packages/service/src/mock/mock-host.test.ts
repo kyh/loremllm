@@ -66,6 +66,8 @@ const chatAnswer = z.object({
 const contentOf = async (response: Response) =>
   chatAnswer.parse(await response.json()).choices[0]?.message.content;
 
+const when = (prompt: string, reply: Reply) => ({ reply, when: { prompt } }) satisfies Scenario;
+
 describe("a hosted mock", { skip: dbSuiteSkip }, () => {
   resetDatabaseBeforeEach();
 
@@ -102,8 +104,9 @@ describe("a hosted mock", { skip: dbSuiteSkip }, () => {
     const reads = await keyOf(acme, "requests:read");
     const theirs = await keyOf(globex, "mocks:call");
 
-    assert.equal((await ask("a", { headers: { authorization: `Bearer ${calls}` } })).status, 200);
-    assert.equal((await ask("a", { headers: { "x-api-key": calls } })).status, 200);
+    const asBearer = await ask("a", { headers: { authorization: `Bearer ${calls}` } });
+    const asApiKey = await ask("a", { headers: { "x-api-key": calls } });
+    assert.deepEqual([asBearer.status, asApiKey.status], [200, 200]);
     await assert.rejects(ask("a"), { code: "UNAUTHORIZED" });
     await assert.rejects(ask("a", { headers: { "x-api-key": `${calls}x` } }), {
       code: "UNAUTHORIZED",
@@ -193,7 +196,7 @@ describe("a hosted mock", { skip: dbSuiteSkip }, () => {
     });
 
     assert.match(await stream.text(), /hello[\s\S]*again/u);
-    assert.equal((await db.select().from(mockConversation)).length, 1);
+    assert.equal(await db.$count(mockConversation), 1);
     await settle();
   });
 
@@ -212,8 +215,6 @@ describe("a hosted mock", { skip: dbSuiteSkip }, () => {
   test("plays scripted errors and faults", async () => {
     const acme = await createOwner("acme");
 
-    const when = (prompt: string, reply: Reply) => ({ reply, when: { prompt } }) satisfies Scenario;
-
     await publishBot(acme, [
       when("limit", error(429, { retryAfter: 3 })),
       when("cut", fault("abort")),
@@ -224,8 +225,10 @@ describe("a hosted mock", { skip: dbSuiteSkip }, () => {
     assert.equal(limited.status, 429);
     assert.equal(limited.headers.get("retry-after"), "3");
     assert.equal(limited.headers.get("loremllm-limit"), null);
-    await assert.rejects(async () => await (await ask("cut")).text());
-    assert.equal((await ask("nothing")).status, 404);
+    const cut = await ask("cut");
+    await assert.rejects(cut.text());
+    const unmatched = await ask("nothing");
+    assert.equal(unmatched.status, 404);
     await settle();
   });
 
@@ -243,7 +246,8 @@ describe("a hosted mock", { skip: dbSuiteSkip }, () => {
       lastRequest: Date.now(),
     });
     const headers = { "x-api-key": key };
-    assert.equal((await ask("a", { headers })).status, 200);
+    const last = await ask("a", { headers });
+    assert.equal(last.status, 200);
     await assert.rejects(ask("a", { headers }), { code: "TOO_MANY_REQUESTS" });
     await settle();
   });

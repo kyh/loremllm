@@ -324,6 +324,8 @@ const fieldsOf = (name: string) => {
     .toSorted();
 };
 
+const serviceSource = (file: string) => read(REPO, `packages/service/src/${file}`);
+
 describe("the docs cover the hosted service", () => {
   test("the REST page lists every route", () => {
     const documented = firstColumn("/docs/reference/rest-api", "## Routes").map((cell) =>
@@ -351,7 +353,6 @@ describe("the docs cover the hosted service", () => {
 
   test("the limits page gives the limits the service applies", () => {
     const page = docsPage("/docs/reference/limits");
-    const source = (file: string) => read(REPO, `packages/service/src/${file}`);
 
     const limits: [label: string, file: string, code: string][] = [
       ["Mocks, per project | 20 |", "mock/mock-store.ts", "MAX_MOCKS = 20;"],
@@ -371,7 +372,7 @@ describe("the docs cover the hosted service", () => {
 
     for (const [label, file, code] of limits) {
       assert.ok(page.replaceAll(/ +/gu, " ").includes(label), `the page doesn't say "${label}"`);
-      assert.ok(source(file).includes(code), `${file} no longer has "${code}"`);
+      assert.ok(serviceSource(file).includes(code), `${file} no longer has "${code}"`);
     }
   });
 });

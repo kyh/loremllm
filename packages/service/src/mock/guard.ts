@@ -7,7 +7,11 @@ const BUDGET_MS = 250;
 
 const script = new Script("run()");
 
-const sandbox: { run?: () => void } = {};
+interface Sandbox {
+  run?: () => void;
+}
+
+const sandbox: Sandbox = {};
 
 const context = createContext(sandbox);
 
