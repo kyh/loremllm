@@ -19,6 +19,11 @@ const jsonObject = z.record(z.string(), z.json());
 
 const scenarioList = z.array(jsonObject);
 
+const toolList = z.object({ tools: z.record(z.string(), z.object({ scenarios: scenarioList })) });
+
+const toolScenariosOf = (mcp: Json | undefined) =>
+  Object.values(toolList.safeParse(mcp).data?.tools ?? {}).flatMap((tool) => tool.scenarios);
+
 const regexSource = z.object({ flags: z.string().optional(), regex: z.string() });
 
 const checkRegExp = (value: Json) => {
@@ -78,17 +83,20 @@ export const readDefinition = (value: Json) => {
     throw refuse(`A mock's name can be at most ${MAX_SLUG_LENGTH} characters.`);
   }
 
-  if (mock.scenarios.length > MAX_SCENARIOS) {
-    throw refuse(`A mock can have at most ${MAX_SCENARIOS} scenarios.`);
+  const toolScenarios = Object.values(mock.mcp?.tools ?? {}).flatMap((tool) => tool.scenarios);
+
+  if (mock.scenarios.length + toolScenarios.length > MAX_SCENARIOS) {
+    throw refuse(`A mock can have at most ${MAX_SCENARIOS} scenarios, its MCP tools' included.`);
   }
 
   const definition = serializeMock(mock);
-  const { scenarios = [], stream = null } = definition;
+  const { mcp, scenarios = [], stream = null } = definition;
   inspect(stream);
 
-  const conditions = scenarioList
-    .parse(scenarios)
-    .map((scenario) => [scenario.when ?? null, scenario.stream ?? null]);
+  const conditions = [...scenarioList.parse(scenarios), ...toolScenariosOf(mcp)].map((scenario) => [
+    scenario.when ?? null,
+    scenario.stream ?? null,
+  ]);
 
   if (inspect(conditions) > MAX_SEMANTIC) {
     throw refuse(`A mock can have at most ${MAX_SEMANTIC} semantic conditions.`);

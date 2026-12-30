@@ -10,6 +10,7 @@ import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
 import { Choice } from "../../../_components/choice.tsx";
 import { LoadFailed, Loading } from "../../../_components/load-state.tsx";
+import type { RequestLog } from "./request-log.ts";
 import { readLog, scenarioFromRequest } from "./request-log.ts";
 import { Parts, Trace } from "./request-view.tsx";
 import type { ScenarioDraft } from "./scenario-draft.ts";
@@ -32,6 +33,27 @@ const time = new Intl.DateTimeFormat(undefined, {
   month: "short",
   second: "2-digit",
 });
+
+const Json = ({ value }: { value: NonNullable<RequestLog["mcp"]>["result"] }) => (
+  <pre className="font-mono text-xs break-words whitespace-pre-wrap">
+    {JSON.stringify(value, null, 2)}
+  </pre>
+);
+
+const McpExchange = ({ mcp }: { mcp: NonNullable<RequestLog["mcp"]> }) => (
+  <>
+    <section className="grid gap-3">
+      <h3 className="text-sm font-medium">
+        {mcp.name} <span className="text-muted-foreground font-normal">{mcp.method}</span>
+      </h3>
+      <Json value={mcp.arguments ?? {}} />
+    </section>
+    <section className="grid gap-3">
+      <h3 className="text-sm font-medium">{mcp.error === undefined ? "Result" : "Error"}</h3>
+      <Json value={mcp.error ?? mcp.result ?? null} />
+    </section>
+  </>
+);
 
 interface RequestDetailProps {
   slug: string;
@@ -64,9 +86,11 @@ const RequestDetail = ({ id, onCreateScenario, slug }: RequestDetailProps) => {
     <div className="grid content-start gap-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted-foreground text-xs">
-          {request.data.endpoint} · {log.request.model} · v{request.data.version}
+          {[request.data.endpoint, log.request.model, `v${request.data.version}`]
+            .filter((part) => part !== "")
+            .join(" · ")}
         </p>
-        {onCreateScenario ? (
+        {onCreateScenario && log.mcp === undefined ? (
           <Button
             size="sm"
             variant="outline"
@@ -82,15 +106,19 @@ const RequestDetail = ({ id, onCreateScenario, slug }: RequestDetailProps) => {
         <p className="text-muted-foreground text-xs">This request was long, so it was shortened.</p>
       ) : null}
       {log.error === undefined ? null : <p className="text-destructive text-sm">{log.error}</p>}
-      <section className="grid gap-3">
-        <h3 className="text-sm font-medium">Messages</h3>
-        {[...log.request.messages.entries()].map(([place, { content, role }]) => (
-          <div key={place} className="border-border grid gap-1 border-l-2 pl-3">
-            <span className="text-muted-foreground text-xs font-medium">{role}</span>
-            <Parts parts={content} />
-          </div>
-        ))}
-      </section>
+      {log.mcp === undefined ? (
+        <section className="grid gap-3">
+          <h3 className="text-sm font-medium">Messages</h3>
+          {[...log.request.messages.entries()].map(([place, { content, role }]) => (
+            <div key={place} className="border-border grid gap-1 border-l-2 pl-3">
+              <span className="text-muted-foreground text-xs font-medium">{role}</span>
+              <Parts parts={content} />
+            </div>
+          ))}
+        </section>
+      ) : (
+        <McpExchange mcp={log.mcp} />
+      )}
       {log.trace.length > 0 ? (
         <section className="grid gap-3">
           <h3 className="text-sm font-medium">Scenarios, in order</h3>
@@ -145,7 +173,9 @@ const RequestRows = ({ onSelect, requests, selected }: RequestRowsProps) => (
         >
           <span className="truncate text-sm">{request.prompt || "No prompt"}</span>
           <span className="text-muted-foreground flex items-center gap-2 text-xs">
-            <Badge variant={request.status >= 400 ? "destructive" : "outline"}>
+            <Badge
+              variant={request.status >= 400 || request.status < 0 ? "destructive" : "outline"}
+            >
               {request.status}
             </Badge>
             <span className="min-w-0 truncate">{request.scenario ?? "No scenario matched"}</span>

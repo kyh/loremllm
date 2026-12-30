@@ -16,9 +16,18 @@ const loggedRequest = z.object({
   toolResults: z.array(z.object({ output: jsonValue.optional(), toolName: z.string() })).catch([]),
 });
 
+const mcpCall = z.object({
+  arguments: jsonValue.optional(),
+  error: jsonValue.optional(),
+  method: z.string(),
+  name: z.string(),
+  result: jsonValue.optional(),
+});
+
 const requestLog = z.object({
   chunks: z.array(z.object({ atMs: z.number(), data: z.string() })).catch([]),
   error: z.string().optional().catch(undefined),
+  mcp: mcpCall.optional().catch(undefined),
   parts: z.array(jsonObject).catch([]),
   request: loggedRequest.catch({ lastUserMessage: "", messages: [], model: "", toolResults: [] }),
   result: z.string().nullable().catch(null),

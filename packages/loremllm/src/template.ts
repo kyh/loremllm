@@ -92,7 +92,7 @@ export const createTemplater = async (
   reply: Templated,
   fields: JsonObject,
   seed: string,
-  maxChars = Infinity,
+  maxChars: number,
 ) => {
   const measure = createMeter(maxChars);
   const fake = usesFaker(reply) ? await createFakerReader(seed) : undefined;

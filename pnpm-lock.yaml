@@ -634,6 +634,9 @@ importers:
       '@kyh/tsconfig':
         specifier: 'catalog:'
         version: 1.4.1(typescript@7.1.2)
+      '@modelcontextprotocol/client':
+        specifier: 'catalog:'
+        version: 2.6.0
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12

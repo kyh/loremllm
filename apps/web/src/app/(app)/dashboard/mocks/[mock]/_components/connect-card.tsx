@@ -13,10 +13,16 @@ const CLIENTS = [
   { label: "Anthropic SDK", value: "anthropic" },
   { label: "AI SDK UI", value: "ai-sdk-ui" },
   { label: "eve", value: "eve" },
+  { label: "MCP", value: "mcp" },
   { label: "curl", value: "curl" },
 ] as const;
 
 type Client = (typeof CLIENTS)[number]["value"];
+
+const LANGUAGES = new Map<Client, "bash" | "json">([
+  ["curl", "bash"],
+  ["mcp", "json"],
+]);
 
 const snippets = (address: string, isPublic: boolean) => {
   const key = isPublic ? '"any"' : KEY;
@@ -52,6 +58,18 @@ const snippets = (address: string, isPublic: boolean) => {
   auth: { bearer: ${KEY} },`
   }
 });`,
+    mcp: `{
+  "mcpServers": {
+    "${address.slice(address.lastIndexOf("/") + 1)}": {
+      "url": "${address}/mcp"${
+        isPublic
+          ? ""
+          : `,
+      "headers": { "Authorization": "Bearer lm_live_…" }`
+      }
+    }
+  }
+}`,
     openai: `const openai = new OpenAI({
   baseURL: "${address}/v1",
   apiKey: ${key},
@@ -85,7 +103,7 @@ export const ConnectCard = ({ isPublic, path }: ConnectCardProps) => {
         />
         <CodeBlock
           code={snippets(address, isPublic)[client]}
-          language={client === "curl" ? "bash" : "typescript"}
+          language={LANGUAGES.get(client) ?? "typescript"}
         >
           <CodeBlockCopyButton />
         </CodeBlock>

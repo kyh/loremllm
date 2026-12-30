@@ -4,6 +4,7 @@ import { describe, test } from "node:test";
 import type { EditorState } from "./editor-state.ts";
 import { editorReducer, openEditor, writeDefinition } from "./editor-state.ts";
 import type { JsonObject } from "./fields.ts";
+import { readMcpServer } from "./mcp-server.ts";
 import { readScenario } from "./scenario-draft.ts";
 
 const scenarios: JsonObject[] = [
@@ -90,6 +91,40 @@ describe("the scenario editor's draft", () => {
       definition: { scenarios: exotic, slug: "support" },
       ok: true,
     });
+  });
+
+  test("keeps the mcp block apart from the other options, until it's emptied", () => {
+    const mcp = {
+      tools: { act: { scenarios: [{ name: "ok", reply: { text: "a", type: "text" } }] } },
+    };
+
+    const state = openEditor({ mcp, model: "gpt-5", scenarios: [], slug: "support" }, 1);
+    assert.equal(state.options, '{\n  "model": "gpt-5"\n}');
+
+    assert.deepEqual(readMcpServer(state.mcp), {
+      prompts: [],
+      resources: [],
+      tools: [{ description: undefined, name: "act", scenarios: ["ok"] }],
+    });
+
+    assert.deepEqual(writeDefinition("support", state), {
+      definition: { mcp, model: "gpt-5", scenarios: [], slug: "support" },
+      ok: true,
+    });
+
+    const emptied = editorReducer(state, { mcp: " ", type: "mcp" });
+
+    assert.deepEqual(writeDefinition("support", emptied), {
+      definition: { model: "gpt-5", scenarios: [], slug: "support" },
+      ok: true,
+    });
+
+    assert.deepEqual(writeDefinition("support", { ...state, mcp: "{" }), {
+      error: "The MCP server isn't valid JSON",
+      ok: false,
+    });
+
+    assert.equal(readMcpServer("{"), null);
   });
 
   test("moves, adds and removes scenarios", () => {

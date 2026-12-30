@@ -23,6 +23,7 @@ const openai = new OpenAI({
 | `createAnthropic`                     | `https://www.loremllm.com/m/<project>/<mock>/v1`       |
 | `useChat` with `DefaultChatTransport` | `https://www.loremllm.com/m/<project>/<mock>/api/chat` |
 | eve                                   | `https://www.loremllm.com/m/<project>/<mock>`          |
+| An MCP client                         | `https://www.loremllm.com/m/<project>/<mock>/mcp`      |
 
 Already have a mock in code? [`loremllm push`](/docs/mocks/cli#loremllm-push) uploads it.
 
@@ -51,7 +52,7 @@ Every change you publish makes a new version, and requests get the latest. Pin o
 
 ## Requests
 
-The mock's **Requests** tab shows what your code sent and what it got: the messages, how every scenario compared, the reply and each chunk with its time. Credentials and IP addresses are left out. The latest 1,000 requests of a mock are kept, for up to 7 days, and long ones are shortened.
+The mock's **Requests** tab shows what your code sent and what it got: the messages or the MCP call, how every scenario compared, the reply and each chunk with its time. Credentials and IP addresses are left out. The latest 1,000 requests of a mock are kept, for up to 7 days, and long ones are shortened.
 
 **Unmatched** lists the prompts no scenario answered. **Create scenario** turns one into a scenario.
 
@@ -61,6 +62,6 @@ The mock's **Requests** tab shows what your code sent and what it got: the messa
 - `semantic` compares with OpenAI's `text-embedding-3-small`, not the small local model, so similarities differ. Check your `threshold` with **Test**.
 - A conversation is forgotten 24 hours after its last request.
 - Working out a reply can take a quarter of a second. A RegExp that takes longer is stopped, and the request gets a `500`.
-- A stream ends after two minutes.
+- A stream ends after two minutes, and so does a tool's `delay`.
 
 See [Limits](/docs/reference/limits) for how much a project can hold.

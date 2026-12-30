@@ -33,6 +33,7 @@
   },
   "devDependencies": {
     "@kyh/tsconfig": "catalog:",
+    "@modelcontextprotocol/client": "catalog:",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "drizzle-orm": "1.0.0-rc.6",
