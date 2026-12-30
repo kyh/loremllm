@@ -3,7 +3,7 @@
 ## 0.2.0
 
 - `login`, `push`, `pull`, `logs` and `keys create` work with mocks hosted on loremllm.com
-- `record` runs a command and saves what its model answers, `promote` turns recordings into a mock, and `dev` serves them
+- `record` runs a command and saves what its model answers, `promote` turns recordings into a mock, and `dev` serves them, MCP servers included
 - `loremllm eval` runs evals and prints pass rates by scorer and by weighted result
 - `loadMock` in `loremllm/node` reads one mock from the project, or the hosted one when `LOREMLLM_KEY` is set
 - `mockModel` and `mockTransport` in `loremllm/ai-sdk`: a mock as an AI SDK model or a `useChat` transport

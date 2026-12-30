@@ -186,7 +186,11 @@ export const promote = async (args: string[], { cwd, write }: CliContext) => {
 
   await mkdir(directory, { recursive: true });
   await writeFile(file, `${JSON.stringify(serializeMock(mock), null, 2)}\n`);
-  write(`Wrote ${path.relative(cwd, file)}, scenarios: ${String(mock.scenarios.length)}.\n`);
+  const tools = Object.keys(mock.mcp?.tools ?? {}).length;
+
+  write(
+    `Wrote ${path.relative(cwd, file)}, scenarios: ${String(mock.scenarios.length)}${tools === 0 ? "" : `, MCP tools: ${String(tools)}`}.\n`,
+  );
 
   return 0;
 };

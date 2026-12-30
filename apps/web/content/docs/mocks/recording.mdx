@@ -140,4 +140,11 @@ Put the recorder in front of a stdio MCP server, wherever your client starts it:
 
 It saves the answer to every request, `tools/call` and `tools/list` included, in `loremllm/recordings/orders/mcp.json`. Once everything is recorded, the real server isn't started. Notifications the server sends are passed on but not saved. `--prune` doesn't apply.
 
-`recordMcp({ mock, command, args })` from `@loremllm/record` does the same from a script. `loremllm dev` doesn't serve MCP recordings.
+`recordMcp({ mock, command, args })` from `@loremllm/record` does the same from a script.
+
+`loremllm dev` serves the recorded server over HTTP, at `http://localhost:4010/m/orders/mcp`, and `loremllm promote orders` writes it out as a [mock MCP server](/docs/mocks/mcp) to edit. There, unlike in a replay:
+
+- A tool call matches when its arguments include the recorded ones. One that matches none gets an error.
+- A prompt gives its last recorded messages, whatever its arguments.
+- A resource or prompt that was listed but never read says it wasn't recorded.
+- Text, images, resource links and structured content carry over. Audio and embedded resources don't.

@@ -71,7 +71,7 @@ export const mocksDirOf = (cwd: string, config: LoremLLMConfig) =>
 export const recordingsDirOf = (cwd: string, config: LoremLLMConfig) =>
   path.resolve(cwd, config.recordingsDir ?? DEFAULT_RECORDINGS_DIR);
 
-/** The recordings of one mock as scenarios, or undefined when none of them holds a model's reply. */
+/** The recordings of one mock as a mock, or undefined when none of them holds an answer it can give. */
 export const loadRecordedMock = async (directory: string, slug: string) => {
   try {
     const recorded = await mockFromRecordings(
@@ -79,7 +79,7 @@ export const loadRecordedMock = async (directory: string, slug: string) => {
       await readRecordings(path.join(directory, slug)),
     );
 
-    return recorded.scenarios.length === 0 ? undefined : recorded;
+    return recorded.scenarios.length === 0 && recorded.mcp === undefined ? undefined : recorded;
   } catch (error) {
     throw new CliError(error instanceof Error ? error.message : `${slug} can't be read.`, {
       cause: error,
