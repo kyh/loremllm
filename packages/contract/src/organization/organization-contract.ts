@@ -1,25 +1,39 @@
 import type { invitation, member, organization, user } from "@repo/db/drizzle-schema-auth";
 import { type } from "@orpc/contract";
-import type { z } from "zod";
 
-import { protectedBase } from "../base.ts";
-import type { authMetadata } from "./organization-schema.ts";
-import { getOrganizationInput } from "./organization-schema.ts";
+import { organizationBase, protectedBase } from "../base.ts";
+import type { Permission } from "./organization-schema.ts";
 
-type MemberRow = typeof member.$inferSelect;
+type Project = Pick<typeof organization.$inferSelect, "id" | "name" | "slug">;
 
-interface OrganizationMember extends MemberRow {
-  user: Pick<typeof user.$inferSelect, "email" | "id" | "image" | "name"> | null;
+interface Membership extends Project {
+  role: string;
 }
 
-interface OrganizationDetail {
-  currentUserMember: OrganizationMember;
-  invitations: (typeof invitation.$inferSelect)[];
-  members: OrganizationMember[];
-  organization: typeof organization.$inferSelect;
-  organizationMetadata: z.output<typeof authMetadata>;
+type PendingInvitation = Pick<
+  typeof invitation.$inferSelect,
+  "email" | "expiresAt" | "id" | "role"
+>;
+
+/** An invitation the caller can accept. */
+interface ReceivedInvitation extends Pick<PendingInvitation, "id" | "role"> {
+  invitedBy: string;
+  project: string;
 }
 
+interface CurrentProject extends Membership {
+  permissions: Permission[];
+}
+
+interface ProjectMember extends Pick<typeof member.$inferSelect, "id" | "role"> {
+  isYou: boolean;
+  user: Pick<typeof user.$inferSelect, "email" | "name">;
+}
+
+/** A project is an organization in the database and in better-auth. */
 export const organizationContract = {
-  get: protectedBase.input(getOrganizationInput).output(type<OrganizationDetail>()),
+  current: organizationBase.output(type<CurrentProject>()),
+  list: protectedBase.output(type<{ invitations: ReceivedInvitation[]; projects: Membership[] }>()),
+  members:
+    organizationBase.output(type<{ invitations: PendingInvitation[]; members: ProjectMember[] }>()),
 };

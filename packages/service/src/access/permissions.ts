@@ -1,12 +1,5 @@
 import type { ApiKeyScope } from "@repo/contract/api-key/api-key-schema";
-
-/** One thing a caller may do in a project. A key's scopes and a member's role both grant some. */
-export type Permission =
-  | "keys:write"
-  | "mocks:call"
-  | "mocks:read"
-  | "mocks:write"
-  | "requests:read";
+import type { Permission, ProjectRole } from "@repo/contract/organization/organization-schema";
 
 const SCOPE_PERMISSIONS = {
   "keys:write": ["keys:write"],
@@ -17,14 +10,18 @@ const SCOPE_PERMISSIONS = {
 
 const VIEWER: Permission[] = ["mocks:call", "mocks:read", "requests:read"];
 const EDITOR: Permission[] = [...VIEWER, "mocks:write"];
-const ADMIN: Permission[] = [...EDITOR, "keys:write"];
+const ADMIN: Permission[] = [...EDITOR, "keys:write", "members:write"];
 
-const ROLE_PERMISSIONS = new Map([
-  ["admin", ADMIN],
-  ["editor", EDITOR],
+const ROLES = {
+  admin: ADMIN,
+  editor: EDITOR,
+  owner: [...ADMIN, "project:delete"],
+  viewer: VIEWER,
+} satisfies Record<ProjectRole, Permission[]>;
+
+const ROLE_PERMISSIONS = new Map<string, Permission[]>([
+  ...Object.entries(ROLES),
   ["member", EDITOR],
-  ["owner", ADMIN],
-  ["viewer", VIEWER],
 ]);
 
 export const permissionsOfScopes = (scopes: ApiKeyScope[]) =>

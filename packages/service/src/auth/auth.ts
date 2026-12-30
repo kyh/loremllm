@@ -5,11 +5,15 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
 import { admin, emailOTP, organization } from "better-auth/plugins";
+import { and, eq } from "@repo/db";
+import { session as sessionTable } from "@repo/db/drizzle-schema-auth";
+import { z } from "zod";
 
 import { EMAIL_MODE, EMAIL_OFF_WARNING, sendEmail } from "../email/send-email.ts";
 import { env } from "../env.ts";
 import { APP_URL } from "./app-url.ts";
 import { clientIpOptionsOf } from "./client-ip.ts";
+import { projectOptions } from "./project-options.ts";
 import { FALLBACK_ORGANIZATION_SLUG, isSlugCollision, slugify } from "./utils.ts";
 
 const sendsEmail = EMAIL_MODE.kind !== "off";
@@ -37,8 +41,10 @@ const MAX_SLUG_ATTEMPTS = 3;
 const slugFor = async (baseSlug: string, attempt: number) =>
   attempt === 1 ? await generateAvailableSlug(baseSlug) : `${baseSlug}-${randomUUID().slice(0, 8)}`;
 
+const resendSchema = z.object({ resend: z.literal(true) });
+
 // WARNING: better-auth checks no origin on a code's sign-in and answers success when its sender throws.
-const guardSignInCodes = createAuthMiddleware(async (ctx) => {
+const guardRequests = createAuthMiddleware(async (ctx) => {
   if (ctx.path === "/sign-in/email-otp") {
     await formCsrfMiddleware(ctx);
   }
@@ -48,6 +54,24 @@ const guardSignInCodes = createAuthMiddleware(async (ctx) => {
       code: "EMAIL_DISABLED",
       message: "Sign-in by email is unavailable: this site sends no email.",
     });
+  }
+
+  if (ctx.path === "/organization/invite-member" && resendSchema.safeParse(ctx.body).success) {
+    throw APIError.from("BAD_REQUEST", {
+      code: "RESEND_UNSUPPORTED",
+      message: "Cancel the invitation and send a new one.",
+    });
+  }
+});
+
+const leftSchema = z.object({ organizationId: z.string(), userId: z.string() });
+
+// WARNING: `/organization/leave` runs none of better-auth's organization hooks.
+const settleAfterLeaving = createAuthMiddleware(async (ctx) => {
+  const left = leftSchema.safeParse(ctx.context.returned);
+
+  if (ctx.path === "/organization/leave" && left.success) {
+    await settleMember(left.data);
   }
 });
 
@@ -63,7 +87,7 @@ export const auth = betterAuth({
   database: drizzleAdapter(db, {
     provider: "sqlite",
   }),
-  hooks: { before: guardSignInCodes },
+  hooks: { after: settleAfterLeaving, before: guardRequests },
   databaseHooks: {
     session: {
       create: {
@@ -75,7 +99,18 @@ export const auth = betterAuth({
     },
   },
   plugins: [
-    organization(),
+    organization({
+      ...projectOptions,
+      organizationHooks: {
+        ...projectOptions.organizationHooks,
+        afterDeleteOrganization: async ({ organization: deleted, user }) => {
+          await settleMember({ organizationId: deleted.id, userId: user.id });
+        },
+        afterRemoveMember: async ({ member }) => {
+          await settleMember(member);
+        },
+      },
+    }),
     emailOTP({
       sendVerificationOTP: async ({ email, otp, type }) => {
         if (type !== "sign-in" || !sendsEmail) {
@@ -94,6 +129,7 @@ export const auth = betterAuth({
   rateLimit: {
     enabled: true,
     max: 10,
+    customRules: { "/organization/invite-member": { max: 5, window: 60 } },
     storage: "database",
     window: 60,
   },
@@ -129,7 +165,10 @@ const createPersonalOrganization = async (user: { id: string; name: string }, at
 };
 
 const activeOrganizationIdOf = async (userId: string) => {
-  const membership = await db.query.member.findFirst({ where: { userId } });
+  const membership = await db.query.member.findFirst({
+    orderBy: { createdAt: "asc" },
+    where: { userId },
+  });
 
   if (membership) {
     return membership.organizationId;
@@ -144,4 +183,19 @@ const activeOrganizationIdOf = async (userId: string) => {
   const created = await createPersonalOrganization(user);
 
   return created.id;
+};
+
+const settleMember = async ({
+  organizationId,
+  userId,
+}: {
+  organizationId: string;
+  userId: string;
+}) => {
+  await db
+    .update(sessionTable)
+    .set({ activeOrganizationId: await activeOrganizationIdOf(userId) })
+    .where(
+      and(eq(sessionTable.userId, userId), eq(sessionTable.activeOrganizationId, organizationId)),
+    );
 };

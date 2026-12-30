@@ -21,13 +21,15 @@ import {
 import { useQuery } from "@tanstack/react-query";
 
 import { orpc } from "#/orpc/browser.ts";
-import { LoadFailed, Loading } from "../../_components/load-state.tsx";
+import { useCan } from "../../../_components/project.ts";
+import { LoadFailed, Loading, NothingYet } from "../../_components/load-state.tsx";
 import { NewMockForm } from "./new-mock-form.tsx";
 
 const WHAT_IT_IS = "A mock answers in place of a model, with the replies you give it.";
 
 export const MockList = () => {
   const mocks = useQuery(orpc.mock.list.queryOptions());
+  const canEdit = useCan("mocks:write");
 
   if (mocks.isPending) {
     return <Loading />;
@@ -43,6 +45,10 @@ export const MockList = () => {
         }}
       />
     );
+  }
+
+  if (mocks.data.length === 0 && !canEdit) {
+    return <NothingYet>No mocks yet. An editor of this project can add one.</NothingYet>;
   }
 
   if (mocks.data.length === 0) {
@@ -63,16 +69,18 @@ export const MockList = () => {
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-lg font-semibold">Mocks</h1>
-        <Dialog>
-          <DialogTrigger render={<Button size="sm" />}>New mock</DialogTrigger>
-          <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
-            <DialogHeader>
-              <DialogTitle>New mock</DialogTitle>
-              <DialogDescription>{WHAT_IT_IS}</DialogDescription>
-            </DialogHeader>
-            <NewMockForm />
-          </DialogContent>
-        </Dialog>
+        {canEdit ? (
+          <Dialog>
+            <DialogTrigger render={<Button size="sm" />}>New mock</DialogTrigger>
+            <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl">
+              <DialogHeader>
+                <DialogTitle>New mock</DialogTitle>
+                <DialogDescription>{WHAT_IT_IS}</DialogDescription>
+              </DialogHeader>
+              <NewMockForm />
+            </DialogContent>
+          </Dialog>
+        ) : null}
       </div>
       <ul className="border-border divide-border divide-y rounded-lg border">
         {mocks.data.map((mock) => (

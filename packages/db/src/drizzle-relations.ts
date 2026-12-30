@@ -4,7 +4,12 @@ import * as schema from "./drizzle-schema.ts";
 import * as schemaAuth from "./drizzle-schema-auth.ts";
 
 export const relations = defineRelations({ ...schema, ...schemaAuth }, (r) => ({
+  invitation: {
+    organization: r.one.organization({ from: r.invitation.organizationId, to: r.organization.id }),
+    user: r.one.user({ from: r.invitation.inviterId, to: r.user.id }),
+  },
   member: {
+    organization: r.one.organization({ from: r.member.organizationId, to: r.organization.id }),
     user: r.one.user({ from: r.member.userId, to: r.user.id }),
   },
   mock: {

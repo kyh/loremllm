@@ -6,7 +6,6 @@ import type { SurfaceExceptions } from "@repo/contract/surface-parity";
 import { callsIn, parityProblems } from "@repo/contract/surface-parity";
 
 const SIGNING_IN = "How a person signs in to the site. The public endpoints have no accounts.";
-const NO_PAGE_YET = "No page shows an organization or its members yet.";
 const NO_WAITLIST = "Sign-up is open, so nothing has a waitlist form.";
 
 const DASHBOARD_ONLY =
@@ -15,15 +14,29 @@ const DASHBOARD_ONLY =
 const REST_ONLY = "Mocks and keys are managed at /api/v1. This endpoint answers from collections.";
 const NOT_A_MOCK = "The REST API manages mocks. Collections have the dashboard and /api/chat.";
 
+const MEMBERS =
+  "better-auth serves what changes a project or its members, so the contract only reads them.";
+
+const PEOPLE_ONLY = "A key belongs to one project and to no person, so it sees no members.";
+
 const PAGES: SurfaceExceptions = {
   extras: {
+    "authClient.organization.acceptInvitation": MEMBERS,
+    "authClient.organization.cancelInvitation": MEMBERS,
+    "authClient.organization.create": MEMBERS,
+    "authClient.organization.delete": MEMBERS,
+    "authClient.organization.inviteMember": MEMBERS,
+    "authClient.organization.leave": MEMBERS,
+    "authClient.organization.rejectInvitation": MEMBERS,
+    "authClient.organization.removeMember": MEMBERS,
+    "authClient.organization.setActive": MEMBERS,
+    "authClient.organization.updateMemberRole": MEMBERS,
     "authClient.emailOtp.sendVerificationOtp": SIGNING_IN,
     "authClient.signIn.emailOtp": SIGNING_IN,
     "authClient.signOut": SIGNING_IN,
   },
   gaps: {
     "interaction.query": "The dashboard's test chat asks /api/chat, like any other client.",
-    "organization.get": NO_PAGE_YET,
     "waitlist.join": NO_WAITLIST,
   },
 };
@@ -59,7 +72,9 @@ const REST_API: SurfaceExceptions = {
     "interaction.query": NOT_A_MOCK,
     "interaction.update": NOT_A_MOCK,
     "mock.test": "It answers for a draft in the editor. With a key, send the mock a real request.",
-    "organization.get": NO_PAGE_YET,
+    "organization.current": PEOPLE_ONLY,
+    "organization.list": PEOPLE_ONLY,
+    "organization.members": PEOPLE_ONLY,
     "waitlist.join": NO_WAITLIST,
   },
 };
@@ -76,7 +91,9 @@ const PUBLIC_ENDPOINT: SurfaceExceptions = {
     "interaction.create": DASHBOARD_ONLY,
     "interaction.delete": DASHBOARD_ONLY,
     "interaction.update": DASHBOARD_ONLY,
-    "organization.get": NO_PAGE_YET,
+    "organization.current": PEOPLE_ONLY,
+    "organization.list": PEOPLE_ONLY,
+    "organization.members": PEOPLE_ONLY,
     "waitlist.join": NO_WAITLIST,
   },
 };

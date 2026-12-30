@@ -336,6 +336,7 @@ const privacySections: ProseBlock[] = [
   ),
   bullets(
     '**Contact data**, such as your name and email address. When you sign up with an email address, the name on your account is the part of your email address before the "@".',
+    "**Project membership data**, such as the projects you belong to, your role in each, and the email address and role in any invitation you send or receive. Members of a project can see each other's email addresses and roles, and someone you invite sees yours.",
     "**Communications data** based on our exchanges with you, including when you contact us by email, through GitHub issues, social media, or otherwise.",
     "**User-generated content and input data**, such as the collections you create (their names, descriptions, settings and public ids), the interactions you save in them (their titles, descriptions, inputs and outputs), the mocks you create (their scenarios, settings and earlier versions), the requests sent to a hosted mock and the replies it gave, the names of the API keys you create, the requests you send to the Service's API (lorem settings, markdown text and chat questions) and the messages exchanged in an eve session, as well as associated metadata, such as when a collection or interaction was created or last edited.",
     "**Other data** not specifically listed here, which we will use as described in this Privacy Policy or as otherwise disclosed at the time of collection.",

@@ -3,7 +3,7 @@ import { mockInteraction } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
 import { findOwnedCollection, findOwnedInteraction, touchCollection } from "../collection/owned.ts";
-import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { can, os, requireActiveOrganization, requireSession } from "../orpc.ts";
 import { enforceProjectRateLimit } from "../rate-limit/rate-limit.ts";
 import { generateEmbedding } from "./embedding-service.ts";
 import {
@@ -30,7 +30,7 @@ const asPercent = (value: number) => `${(value * 100).toFixed(1)}%`;
 const scoped = os.interaction.use(requireSession).use(requireActiveOrganization);
 
 export const interactionRouter = {
-  create: scoped.create.handler(async ({ context, input }) => {
+  create: scoped.create.use(can("mocks:write")).handler(async ({ context, input }) => {
     const collection = await findOwnedCollection(context, input.collectionId);
 
     const embedding = await embedOrThrow(
@@ -70,7 +70,7 @@ export const interactionRouter = {
     });
   }),
 
-  delete: scoped.delete.handler(async ({ context, input }) => {
+  delete: scoped.delete.use(can("mocks:write")).handler(async ({ context, input }) => {
     const { collection, interaction } = await findOwnedInteraction(context, input.interactionId);
 
     await context.db.transaction(async (tx) => {
@@ -162,7 +162,7 @@ export const interactionRouter = {
     };
   }),
 
-  update: scoped.update.handler(async ({ context, input }) => {
+  update: scoped.update.use(can("mocks:write")).handler(async ({ context, input }) => {
     const { collection, interaction } = await findOwnedInteraction(context, input.interactionId);
     const stored = { ...interaction, collectionId: collection.id };
 

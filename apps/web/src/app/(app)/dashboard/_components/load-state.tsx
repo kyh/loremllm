@@ -33,3 +33,10 @@ export const LoadFailed = ({ message, onRetry, title }: LoadFailedProps) => (
     </CardContent>
   </Card>
 );
+
+/** An empty list, for someone who can't add to it. */
+export const NothingYet = ({ children }: { children: string }) => (
+  <p className="text-muted-foreground border-border rounded-lg border px-4 py-8 text-center text-sm">
+    {children}
+  </p>
+);

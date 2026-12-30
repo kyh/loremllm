@@ -6,12 +6,12 @@ import * as route from "./route.ts";
 
 const { POST } = route;
 
-const url = "https://app.kyh.io/api/orpc/organization/get";
+const url = "https://app.kyh.io/api/orpc/organization/current";
 
 const post = async (headers: Record<string, string>) =>
   await POST(
     new NextRequest(url, {
-      body: JSON.stringify({ json: { slug: "acme" } }),
+      body: JSON.stringify({}),
       headers: { "content-type": "application/json", ...headers },
       method: "POST",
     }),

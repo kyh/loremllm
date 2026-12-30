@@ -12,7 +12,8 @@ import { orpc } from "#/orpc/browser.ts";
 
 interface MockSettingsProps {
   mock: RouterOutputs["mock"]["byId"];
-  isReadOnly: boolean;
+  canEdit: boolean;
+  isManaged: boolean;
 }
 
 const Row = ({ children, text, title }: { children: ReactNode; text: string; title: string }) => (
@@ -25,7 +26,7 @@ const Row = ({ children, text, title }: { children: ReactNode; text: string; tit
   </div>
 );
 
-export const MockSettings = ({ isReadOnly, mock }: MockSettingsProps) => {
+export const MockSettings = ({ canEdit, isManaged, mock }: MockSettingsProps) => {
   const router = useRouter();
   const queryClient = useQueryClient();
   const isPublic = mock.visibility === "public";
@@ -95,7 +96,7 @@ export const MockSettings = ({ isReadOnly, mock }: MockSettingsProps) => {
         <Button
           variant="outline"
           size="sm"
-          disabled={isReadOnly}
+          disabled={isManaged || !canEdit}
           loading={setVisibility.isPending}
           onClick={() => {
             setVisibility.mutate({
@@ -114,6 +115,7 @@ export const MockSettings = ({ isReadOnly, mock }: MockSettingsProps) => {
         <Button
           variant="outline"
           size="sm"
+          disabled={!canEdit}
           loading={forgetConversations.isPending}
           onClick={() => {
             forgetConversations.mutate({ mock: mock.slug });
@@ -126,7 +128,7 @@ export const MockSettings = ({ isReadOnly, mock }: MockSettingsProps) => {
         <Button
           variant="destructive"
           size="sm"
-          disabled={deleteMock.isPending}
+          disabled={!canEdit || deleteMock.isPending}
           onClick={confirmDelete}
         >
           Delete mock

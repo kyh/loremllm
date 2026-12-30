@@ -1,4 +1,4 @@
 {
   "title": "Mocks",
-  "pages": ["index", "scenarios", "routing", "replies", "endpoints", "cli", "hosting"]
+  "pages": ["index", "scenarios", "routing", "replies", "endpoints", "cli", "hosting", "teams"]
 }

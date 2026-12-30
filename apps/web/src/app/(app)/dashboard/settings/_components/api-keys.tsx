@@ -22,6 +22,7 @@ import type { RouterOutputs } from "@repo/contract";
 import type { ApiKeyScope } from "@repo/contract/api-key/api-key-schema";
 import { API_KEY_SCOPES } from "@repo/contract/api-key/api-key-schema";
 import { orpc } from "#/orpc/browser.ts";
+import { useCan } from "../../../_components/project.ts";
 import { LoadFailed, Loading } from "../../_components/load-state.tsx";
 
 type ApiKey = RouterOutputs["apiKey"]["list"][number];
@@ -205,7 +206,7 @@ const KeyRow = ({ apiKey }: { apiKey: ApiKey }) => {
   );
 };
 
-export const ApiKeys = () => {
+const KeyList = () => {
   const keys = useQuery(orpc.apiKey.list.queryOptions());
 
   if (keys.isPending) {
@@ -248,4 +249,10 @@ export const ApiKeys = () => {
       )}
     </section>
   );
+};
+
+export const ApiKeys = () => {
+  const canManage = useCan("keys:write");
+
+  return canManage ? <KeyList /> : null;
 };

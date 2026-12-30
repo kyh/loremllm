@@ -10,6 +10,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
+import { useCan } from "../../../../_components/project.ts";
 import { LoadFailed, Loading } from "../../../_components/load-state.tsx";
 import { ConnectCard } from "./connect-card.tsx";
 import { editorReducer, openEditor } from "./editor-state.ts";
@@ -74,7 +75,9 @@ const MockWorkspace = ({ mock }: { mock: Mock }) => {
     openEditor(initial.definition, initial.version),
   );
 
-  const isReadOnly = mock.managedBy === "config";
+  const canEdit = useCan("mocks:write");
+  const isManaged = mock.managedBy === "config";
+  const isReadOnly = isManaged || !canEdit;
 
   return (
     <div className="flex flex-col gap-4">
@@ -93,7 +96,7 @@ const MockWorkspace = ({ mock }: { mock: Mock }) => {
         <span className="text-muted-foreground text-xs tabular-nums">v{mock.version}</span>
       </div>
       <ConnectCard path={mock.path} isPublic={mock.visibility === "public"} />
-      {isReadOnly ? <ManagedByConfig mock={mock} /> : null}
+      {isManaged && canEdit ? <ManagedByConfig mock={mock} /> : null}
       <Tabs
         value={tab}
         onValueChange={(value) => {
@@ -138,7 +141,7 @@ const MockWorkspace = ({ mock }: { mock: Mock }) => {
           />
         </TabsContent>
         <TabsContent value="settings">
-          <MockSettings mock={mock} isReadOnly={isReadOnly} />
+          <MockSettings mock={mock} canEdit={canEdit} isManaged={isManaged} />
         </TabsContent>
       </Tabs>
     </div>

@@ -27,11 +27,12 @@ import { parseCollectionSettings, settingsDraftFromCollection } from "./collecti
 type Collection = RouterOutputs["collection"]["byId"];
 
 interface CollectionSettingsProps {
+  canEdit: boolean;
   collection: Collection;
   onDeleted: () => void;
 }
 
-export const CollectionSettings = ({ collection, onDeleted }: CollectionSettingsProps) => {
+export const CollectionSettings = ({ canEdit, collection, onDeleted }: CollectionSettingsProps) => {
   const queryClient = useQueryClient();
 
   const { draft, field } = useDraft(settingsDraftFromCollection(collection));
@@ -131,78 +132,82 @@ export const CollectionSettings = ({ collection, onDeleted }: CollectionSettings
             collectionId={collection.publicId}
             collectionName={collection.name ?? "Untitled Collection"}
           />
-          <Button
-            variant="destructive-ghost"
-            size="sm"
-            onClick={confirmDelete}
-            disabled={deleteCollection.isPending}
-          >
-            Delete
-          </Button>
+          {canEdit ? (
+            <Button
+              variant="destructive-ghost"
+              size="sm"
+              onClick={confirmDelete}
+              disabled={deleteCollection.isPending}
+            >
+              Delete
+            </Button>
+          ) : null}
         </div>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <form onSubmit={handleUpdate} className="grid gap-3 sm:grid-cols-2">
-          <div className="grid gap-1.5">
-            <Label htmlFor="collection-name">Collection name</Label>
-            <Input
-              id="collection-name"
-              placeholder="My new collection"
-              {...field("name")}
-              required
-            />
-          </div>
-          <div className="grid gap-1.5">
-            <Label htmlFor="collection-min-similarity">Match threshold (%)</Label>
-            <Input
-              id="collection-min-similarity"
-              type="number"
-              min={0}
-              max={100}
-              step={1}
-              {...field("minSimilarityPercent")}
-            />
-            <p className="text-muted-foreground text-xs">
-              Queries below this similarity return a 404 instead of the best match. 0 disables.
-            </p>
-          </div>
-          <div className="grid gap-1.5 sm:col-span-2">
-            <Label htmlFor="collection-description">Description (optional)</Label>
-            <Textarea
-              id="collection-description"
-              placeholder="A brief description of what this collection does."
-              {...field("description")}
-              rows={3}
-            />
-          </div>
-          <div className="flex justify-end sm:col-span-2">
-            <Button type="submit" loading={updateCollection.isPending}>
-              Update collection
+      {canEdit ? (
+        <CardContent className="space-y-4">
+          <form onSubmit={handleUpdate} className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="collection-name">Collection name</Label>
+              <Input
+                id="collection-name"
+                placeholder="My new collection"
+                {...field("name")}
+                required
+              />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="collection-min-similarity">Match threshold (%)</Label>
+              <Input
+                id="collection-min-similarity"
+                type="number"
+                min={0}
+                max={100}
+                step={1}
+                {...field("minSimilarityPercent")}
+              />
+              <p className="text-muted-foreground text-xs">
+                Queries below this similarity return a 404 instead of the best match. 0 disables.
+              </p>
+            </div>
+            <div className="grid gap-1.5 sm:col-span-2">
+              <Label htmlFor="collection-description">Description (optional)</Label>
+              <Textarea
+                id="collection-description"
+                placeholder="A brief description of what this collection does."
+                {...field("description")}
+                rows={3}
+              />
+            </div>
+            <div className="flex justify-end sm:col-span-2">
+              <Button type="submit" loading={updateCollection.isPending}>
+                Update collection
+              </Button>
+            </div>
+          </form>
+          <div className="border-border/60 flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">
+                {collection.isPublic ? "Publicly accessible" : "Private collection"}
+              </p>
+              <p className="text-muted-foreground text-xs">
+                {collection.isPublic
+                  ? "Anyone with the collection ID can query this endpoint."
+                  : "Only this project’s members can preview it. Make it public to use the endpoint from your app."}
+              </p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleToggleVisibility}
+              loading={updateVisibility.isPending}
+            >
+              {collection.isPublic ? "Make private" : "Make public"}
             </Button>
           </div>
-        </form>
-        <div className="border-border/60 flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-0.5">
-            <p className="text-sm font-medium">
-              {collection.isPublic ? "Publicly accessible" : "Private collection"}
-            </p>
-            <p className="text-muted-foreground text-xs">
-              {collection.isPublic
-                ? "Anyone with the collection ID can query this endpoint."
-                : "Only you can preview it. Make it public to use the endpoint from your app."}
-            </p>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={handleToggleVisibility}
-            loading={updateVisibility.isPending}
-          >
-            {collection.isPublic ? "Make private" : "Make public"}
-          </Button>
-        </div>
-      </CardContent>
+        </CardContent>
+      ) : null}
     </Card>
   );
 };

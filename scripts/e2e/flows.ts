@@ -213,6 +213,49 @@ export const FLOWS = {
     signsInItself: true,
     summary: "Sign up a new address with a code and land in its own empty workspace",
   },
+  "team-invite": {
+    files: [
+      "apps/web/src/app/(app)/_components/project-switcher.tsx",
+      "apps/web/src/app/(app)/_components/invitations.tsx",
+      "apps/web/src/app/(app)/dashboard/settings/_components/members.tsx",
+    ],
+    route: "/dashboard/settings",
+    run: async ({ baseUrl, page, stamp }) => {
+      const project = `team-${stamp}`;
+      const guest = `guest-${stamp}@loremllm.local`;
+
+      await openHydrated(page, `${baseUrl}/auth/login`);
+      await signInThroughForm(page, `owner-${stamp}@loremllm.local`);
+      await page.getByRole("button", { name: /^Project:/u }).click();
+      await page.getByRole("menuitem", { name: "New project" }).click();
+      await page.getByRole("textbox", { name: "Name" }).fill(project);
+      await page.getByRole("button", { name: "Create project" }).click();
+      await page
+        .getByRole("button", { name: `Project: ${project}` })
+        .waitFor({ timeout: SEEN_WITHIN_MS });
+      await openHydrated(page, `${baseUrl}/dashboard/settings`);
+      await page.getByRole("button", { name: "Invite" }).click();
+      await page.getByRole("textbox", { name: "Email" }).fill(guest);
+      await page.getByRole("combobox", { name: "Role" }).click();
+      await page.getByRole("option", { name: "Viewer" }).click();
+      await page.getByRole("button", { name: "Send invitation" }).click();
+      const invited = await see(page, `Invited ${guest}`);
+
+      await page.getByRole("button", { name: "Sign out" }).click();
+      await page.waitForURL("**/auth/login", { timeout: SEEN_WITHIN_MS });
+      await page.waitForFunction(CONTROLS_HYDRATED, undefined, { timeout: SEEN_WITHIN_MS });
+      await signInThroughForm(page, guest);
+      const received = await see(page, "invited you to");
+      await page.getByRole("button", { name: "Join" }).click();
+      await page
+        .getByRole("button", { name: `Project: ${project}` })
+        .waitFor({ timeout: SEEN_WITHIN_MS });
+
+      return [invited, received, await see(page, "An editor of this project can add one")];
+    },
+    signsInItself: true,
+    summary: "Create a project, invite a viewer, and join it as them",
+  },
   "key-create": {
     files: ["apps/web/src/app/(app)/dashboard/settings/_components/api-keys.tsx"],
     route: "/dashboard/settings",

@@ -29,11 +29,13 @@ import { skipToken, useMutation, useQuery, useQueryClient } from "@tanstack/reac
 import type { RouterOutputs } from "@repo/contract";
 import { useDraft } from "#/lib/draft.ts";
 import { orpc } from "#/orpc/browser.ts";
+import { useCan } from "../../_components/project.ts";
 import { emptyCollectionDraft, parseNewCollection } from "./collection-draft.ts";
 import { CollectionSettings } from "./collection-settings.tsx";
 import { EndpointCard } from "./endpoint-card.tsx";
 import { InteractionForm } from "./interaction-form.tsx";
 import { InteractionsTable } from "./interactions-table.tsx";
+import { NothingYet } from "./load-state.tsx";
 
 const emptyCollectionList: RouterOutputs["collection"]["list"] = [];
 
@@ -125,6 +127,7 @@ const CreateCollectionDialog = ({ onCreated }: CreateCollectionFormProps) => {
 };
 
 export const MockDashboard = () => {
+  const canEdit = useCan("mocks:write");
   const collectionListQuery = useQuery(orpc.collection.list.queryOptions());
   const collections = collectionListQuery.data ?? emptyCollectionList;
   const [selectedCollectionId, setSelectedCollectionId] = useState<string | null>(null);
@@ -172,6 +175,10 @@ export const MockDashboard = () => {
     );
   }
 
+  if (!collections.length && !canEdit) {
+    return <NothingYet>No collections yet. An editor of this project can add one.</NothingYet>;
+  }
+
   if (!collections.length) {
     return (
       <Card>
@@ -195,7 +202,7 @@ export const MockDashboard = () => {
           <h2 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
             Collections
           </h2>
-          <CreateCollectionDialog onCreated={setSelectedCollectionId} />
+          {canEdit ? <CreateCollectionDialog onCreated={setSelectedCollectionId} /> : null}
         </div>
         <nav className="flex flex-col gap-1">
           {collections.map((item) => (
@@ -224,14 +231,15 @@ export const MockDashboard = () => {
           <div className="flex flex-col gap-4">
             <CollectionSettings
               key={collection.id}
+              canEdit={canEdit}
               collection={collection}
               onDeleted={() => {
                 setSelectedCollectionId(null);
               }}
             />
             <EndpointCard publicId={collection.publicId} isPublic={collection.isPublic} />
-            <InteractionForm collectionId={collection.id} />
-            <InteractionsTable interactions={collection.interactions} />
+            {canEdit ? <InteractionForm collectionId={collection.id} /> : null}
+            <InteractionsTable canEdit={canEdit} interactions={collection.interactions} />
           </div>
         ) : (
           <div className="flex justify-center py-20">

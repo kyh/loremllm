@@ -2,9 +2,9 @@ import { eq } from "@repo/db";
 import { db } from "@repo/db/drizzle-client";
 import { session as sessionSchema } from "@repo/db/drizzle-schema-auth";
 import { contract } from "@repo/contract";
+import type { Permission } from "@repo/contract/organization/organization-schema";
 import { implement, ORPCError, os as builder } from "@orpc/server";
 
-import type { Permission } from "./access/permissions.ts";
 import { permissionsOfRole, permissionsOfScopes } from "./access/permissions.ts";
 import type { ApiKeyPrincipal } from "./api-key/api-key-store.ts";
 import type { Session } from "./auth/auth.ts";
@@ -111,7 +111,7 @@ const resolveMembership = async ({ db: database, session }: SessionContext) => {
 
 /**
  * Proves the caller is a member of the session's active organization and
- * exposes it as `context.organizationId`. Pairs with `organizationBase`; apply
+ * exposes it as `context.organizationId`, with what their role allows. Pairs with `organizationBase`; apply
  * it at the implementer after `requireSession`, so it too runs before input
  * validation.
  *
@@ -124,9 +124,15 @@ const resolveMembership = async ({ db: database, session }: SessionContext) => {
 export const requireActiveOrganization = builder
   .$context<SessionContext>()
   .middleware(async ({ context, next }) => {
-    const { organizationId } = await resolveMembership(context);
+    const membership = await resolveMembership(context);
 
-    return await next({ context: { organizationId } });
+    return await next({
+      context: {
+        membership,
+        organizationId: membership.organizationId,
+        permissions: permissionsOfRole(membership.role),
+      },
+    });
   });
 
 /**
@@ -154,7 +160,10 @@ export const requireProject = base.middleware(async ({ context, next }) => {
   return await next({ context: { organizationId, permissions: permissionsOfRole(role) } });
 });
 
-/** Refuses a caller whose role or key doesn't grant `permission`. Runs after `requireProject`. */
+/**
+ * Refuses a caller whose role or key doesn't grant `permission`. Runs after `requireProject` or
+ * `requireActiveOrganization`.
+ */
 export const can = (permission: Permission) =>
   builder
     .$context<ORPCContext & { permissions: ReadonlySet<Permission> }>()
