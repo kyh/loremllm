@@ -66,7 +66,7 @@ A request made several times in one `record` run keeps every answer, and replays
 
 Request headers never are, so keys sent the usual way aren't in a recording. Text that looks like an API key is saved as `[redacted]`, and so is anything `redact` matches. The rest of each prompt and answer is saved as it is, so read a recording before you commit it. A stream is saved in the pieces it came in, and a secret split over two of them isn't caught.
 
-A bare `loremllm push` uploads recordings along with your other mocks, prompts included. To leave them out, name only the mocks you want: `loremllm push <mock>`.
+Recordings stay on your machine until you name one: `loremllm push` skips them, and `loremllm push support-bot` uploads that one as scenarios, prompts included.
 
 Some answers are passed on without being saved: `401`, `403`, `408`, `409`, `429` and `5xx`, a stream that breaks off, and requests whose body isn't JSON, such as file uploads. To test failures, [script them](/docs/mocks/replies).
 

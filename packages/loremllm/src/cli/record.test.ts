@@ -183,7 +183,8 @@ describe("loremllm record", () => {
   it("serves recordings as scenarios, to the same agent", async () => {
     await using project = await createProject();
     await recordOnce(project);
-    const { mocks } = await loadProject(project.cwd, undefined);
+    const { mocks, recordedSlugs } = await loadProject(project.cwd, undefined);
+    assert.deepEqual([...recordedSlugs], ["bot"]);
     await using server = await startMockServer(mocks, { latency: "none" });
 
     assert.equal(await project.record(["--mode", "record"], `${server.url}/m/bot`), 0);
@@ -195,6 +196,8 @@ describe("loremllm record", () => {
     await recordOnce(project);
     assert.equal(await project.run(["promote", "bot"]), 0);
     assert.equal(await project.run(["promote", "bot"]), 1);
+    const { recordedSlugs } = await loadProject(project.cwd, undefined);
+    assert.equal(recordedSlugs.size, 0);
     assert.equal(await project.run(["promote", "nobody"]), 1);
     assert.match(project.output(), /Nothing is recorded for nobody/u);
 

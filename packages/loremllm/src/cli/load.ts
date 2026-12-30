@@ -115,7 +115,7 @@ export const findConfig = async (cwd: string, configPath: string | undefined) =>
 
 /**
  * The config and every mock it serves. For one slug, a mock in the config wins over a JSON one, and
- * either wins over recordings.
+ * either wins over recordings. `recordedSlugs` names the mocks that come from recordings.
  */
 export const loadProject = async (cwd: string, configPath: string | undefined) => {
   const config = await findConfig(cwd, configPath);
@@ -132,7 +132,11 @@ export const loadProject = async (cwd: string, configPath: string | undefined) =
     );
   }
 
-  return { config, mocks: [...mocks.values()] };
+  const recordedSlugs = new Set(
+    recorded.filter((mock) => mocks.get(mock.slug) === mock).map((mock) => mock.slug),
+  );
+
+  return { config, mocks: [...mocks.values()], recordedSlugs };
 };
 
 export const findMock = (mocks: Mock[], slug: string) => {
