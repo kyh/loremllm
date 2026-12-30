@@ -2,14 +2,31 @@ import { ORPCError } from "@orpc/server";
 import { and, eq } from "@repo/db";
 import { apiKey } from "@repo/db/drizzle-schema";
 
-import { can, os, requireProject } from "../orpc.ts";
-import { apiKeyFields, createApiKey } from "./api-key-store.ts";
-
-const MAX_KEYS = 50;
+import { can, os, requireActiveOrganization, requireProject, requireSession } from "../orpc.ts";
+import { approveLogin, claimLogin } from "./cli-login.ts";
+import { apiKeyFields, createApiKey, refuseFullProject } from "./api-key-store.ts";
 
 const scoped = os.apiKey.use(requireProject);
 
 export const apiKeyRouter = {
+  approveLogin: os.apiKey
+    .use(requireSession)
+    .use(requireActiveOrganization)
+    .approveLogin.use(can("mocks:read"))
+    .handler(async ({ context, input }) => {
+      await approveLogin(context.db, {
+        ...input,
+        organizationId: context.organizationId,
+        userId: context.session.user.id,
+      });
+
+      return { success: true } as const;
+    }),
+
+  claimLogin: os.apiKey.claimLogin.handler(
+    async ({ context, input }) => await claimLogin(context.db, input.secret),
+  ),
+
   create: scoped.create.use(can("keys:write")).handler(async ({ context, input }) => {
     const held = context.apiKey?.scopes;
 
@@ -20,13 +37,7 @@ export const apiKeyRouter = {
     }
 
     const { organizationId } = context;
-    const existing = await context.db.$count(apiKey, eq(apiKey.organizationId, organizationId));
-
-    if (existing >= MAX_KEYS) {
-      throw new ORPCError("CONFLICT", {
-        message: `A project can have ${MAX_KEYS} keys. Revoke one you no longer use.`,
-      });
-    }
+    await refuseFullProject(context.db, organizationId);
 
     return await createApiKey(context.db, { ...input, organizationId });
   }),

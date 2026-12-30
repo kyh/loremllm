@@ -1,6 +1,6 @@
 ---
 title: Command line
-description: Serve, test and sample your mocks with the loremllm command.
+description: Serve and test your mocks with the loremllm command, and move them to and from LoremLLM.
 ---
 
 The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` and any mocks saved as JSON.
@@ -11,6 +11,12 @@ The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` 
 | `loremllm dev`                     | Serves your mocks, with an inspector at `/_inspect`                                        |
 | `loremllm test <mock> "<prompt>"`  | Shows which scenario answers a prompt, and its reply                                       |
 | `loremllm route <mock> "<prompt>"` | Sends a prompt many times and shows [where it lands](/docs/mocks/routing#checking-the-mix) |
+
+| `loremllm login` | Gets this machine a key, [approved in your browser](#loremllm-login) |
+| `loremllm push [mock...]` | [Uploads your mocks](#loremllm-push) |
+| `loremllm pull [mock...]` | [Saves hosted mocks](#loremllm-pull) as JSON |
+| `loremllm logs <mock>` | Prints a hosted mock's latest requests, then new ones as they arrive |
+| `loremllm keys create` | Prints a new project key with each `--scope` you give, and an optional `--name` |
 
 All but `init` take `--config <file>`.
 
@@ -24,6 +30,45 @@ All but `init` take `--config <file>`.
 | `--no-watch` |         | Doesn't restart when the config or a file it imports changes |
 
 Set your own defaults with `server: { port, latency }` in `defineConfig`.
+
+## Hosted mocks
+
+These commands work with the mocks you [host on LoremLLM](/docs/mocks/hosting).
+
+### loremllm login
+
+It prints a link and a code, and opens the link. Check that the page shows the same code, pick the project in the menu at the top, and approve. `--no-browser` only prints the link, for a machine you reach over SSH.
+
+The key it saves does what your [role](/docs/mocks/teams) allows, and stops working when your role changes or you leave. It's in `~/.config/loremllm/credentials.json`, readable by you alone. Log in once for each project, and say which one a repository uses:
+
+```ts title="loremllm.config.ts"
+export default defineConfig({ project: "acme", mocks: [supportBot] });
+```
+
+Without `project`, the commands use the last one you logged in to.
+
+### loremllm push
+
+It uploads every mock, or the ones you name, and prints their addresses. A mock that hasn't changed keeps its version. Functions can't be uploaded: use [placeholders](/docs/mocks/replies#functions).
+
+The dashboard shows a pushed mock read-only. A mock made or changed in the dashboard is refused, so a push can't undo someone's edit. `--force` replaces it.
+
+### loremllm pull
+
+It writes each mock to `loremllm/mocks/<mock>.json`, over what's there. It skips a mock your config defines in code, which would win over the file anyway.
+
+### loremllm logs
+
+`--limit` sets how many past requests to start with, 20 by default. `--no-follow` stops after those.
+
+### Without a login
+
+| Variable           | What it does                                                         |
+| ------------------ | -------------------------------------------------------------------- |
+| `LOREMLLM_KEY`     | The project key to use, ahead of any login. Set it in CI             |
+| `LOREMLLM_API_URL` | Another address than `https://www.loremllm.com`, if you run your own |
+
+A key belongs to one project, so `LOREMLLM_KEY` decides where a push goes. `push` needs the scope `mocks:write`, `pull` any `mocks:` scope, `logs` needs `requests:read` and `keys create` needs `keys:write`.
 
 ## In CI
 

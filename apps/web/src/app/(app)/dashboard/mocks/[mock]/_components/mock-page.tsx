@@ -51,7 +51,7 @@ const ManagedByConfig = ({ mock }: { mock: Mock }) => {
       <p className="text-sm">
         A config file manages this mock, so it&apos;s read-only here.{" "}
         <span className="text-muted-foreground">
-          If you take it over, the next push still replaces your edits.
+          If you take it over, a push from code stops until it’s forced.
         </span>
       </p>
       <Button

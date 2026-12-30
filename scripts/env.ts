@@ -13,3 +13,6 @@ export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
 
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
+
+/** What a program a script starts gets from this process: the way to its own programs, and no secret. */
+export const inheritedEnv = () => ({ HOME: process.env.HOME, PATH: process.env.PATH });

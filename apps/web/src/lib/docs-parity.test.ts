@@ -367,7 +367,10 @@ describe("the docs cover the hosted service", () => {
       ["| 1,000, for up to 7 days", "mock/request-log.ts", "MAX_REQUESTS_PER_MOCK = 1000;"],
       ["for up to 7 days", "mock/request-log.ts", "RETENTION_MS = 7 * 24"],
       ["Conversations | 24 hours", "mock/conversation-store.ts", "CONVERSATION_MS = 24 *"],
-      ["Keys, per project | 50 |", "api-key/api-key-router.ts", "MAX_KEYS = 50;"],
+      ["Keys, per project | 50 |", "api-key/api-key-store.ts", "MAX_KEYS = 50;"],
+      ["Members, per project | 50 |", "auth/project-options.ts", "MAX_MEMBERS = 50;"],
+      ["| 30 a day |", "auth/project-options.ts", "MAX_INVITATIONS_PER_DAY = 30;"],
+      ["Projects, per person | 20 |", "auth/project-options.ts", "MAX_PROJECTS = 20;"],
     ];
 
     for (const [label, file, code] of limits) {

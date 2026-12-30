@@ -31,6 +31,7 @@ curl https://www.loremllm.com/api/v1/mocks \
 | `GET /keys`                                       | `keys:write`    | Lists keys, without their secrets                               |
 | `POST /keys`                                      | `keys:write`    | Creates a key from `{ name, scopes }`. Only this answer has it  |
 | `DELETE /keys/:id`                                | `keys:write`    | Revokes a key                                                   |
+| `POST /login`                                     | none            | Hands `loremllm login` its key, once you approve it             |
 
 ## Mocks
 

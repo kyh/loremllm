@@ -1,6 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import type { ApiKeyScope } from "@repo/contract/api-key/api-key-schema";
 import { apiKeyScope } from "@repo/contract/api-key/api-key-schema";
+import { ORPCError } from "@orpc/server";
 import { eq } from "@repo/db";
 import type { Db } from "@repo/db/drizzle-client";
 import { apiKey } from "@repo/db/drizzle-schema";
@@ -12,6 +13,8 @@ const START_LENGTH = KEY_PREFIX.length + 4;
 
 const USED_EVERY_MS = 60_000;
 
+const MAX_KEYS = 50;
+
 /** Whoever holds a project key: the project, and what the key can do there. */
 export interface ApiKeyPrincipal {
   id: string;
@@ -21,7 +24,7 @@ export interface ApiKeyPrincipal {
 
 const storedScopes = z.array(apiKeyScope);
 
-const hashKey = (key: string) => createHash("sha256").update(key).digest("hex");
+export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export const apiKeyFields = (row: typeof apiKey.$inferSelect) => ({
   createdAt: row.createdAt,
@@ -32,21 +35,30 @@ export const apiKeyFields = (row: typeof apiKey.$inferSelect) => ({
   start: row.start,
 });
 
+export const refuseFullProject = async (db: Pick<Db, "$count">, organizationId: string) => {
+  if ((await db.$count(apiKey, eq(apiKey.organizationId, organizationId))) >= MAX_KEYS) {
+    throw new ORPCError("CONFLICT", {
+      message: `A project can have ${MAX_KEYS} keys. Revoke one you no longer use.`,
+    });
+  }
+};
+
 /** Makes a key and stores its hash. The key itself is only in what this returns. */
 export const createApiKey = async (
   db: Pick<Db, "insert">,
-  values: { name: string; organizationId: string; scopes: ApiKeyScope[] },
+  values: { name: string; organizationId: string; scopes: ApiKeyScope[]; userId?: string },
 ) => {
   const key = `${KEY_PREFIX}${randomBytes(32).toString("base64url")}`;
 
   const [created] = await db
     .insert(apiKey)
     .values({
-      hash: hashKey(key),
+      hash: sha256(key),
       name: values.name,
       organizationId: values.organizationId,
       scopes: [...new Set(values.scopes)],
       start: key.slice(0, START_LENGTH),
+      userId: values.userId,
     })
     .returning();
 
@@ -72,7 +84,7 @@ export const authenticateApiKey = async (db: Db, headers: Headers) => {
     return null;
   }
 
-  const found = await db.query.apiKey.findFirst({ where: { hash: hashKey(credential) } });
+  const found = await db.query.apiKey.findFirst({ where: { hash: sha256(credential) } });
 
   if (found === undefined) {
     return null;

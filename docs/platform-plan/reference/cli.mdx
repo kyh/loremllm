@@ -3,19 +3,14 @@ title: CLI
 description: Every loremllm command and flag.
 ---
 
-| Command                                | Description                                     |
-| -------------------------------------- | ----------------------------------------------- |
-| `loremllm init`                        | Create `loremllm.config.ts`                     |
-| `loremllm login`                       | Open a browser to authenticate, and save a key  |
-| `loremllm dev`                         | Run the local server                            |
-| `loremllm push [mock...]`              | Upload mocks and recordings                     |
-| `loremllm pull [mock...]`              | Download hosted mocks                           |
-| `loremllm record -- <command>`         | Run a command through the recording proxy       |
-| `loremllm test <mock> <prompt>`        | Send one prompt, print the match and the stream |
-| `loremllm route <mock> <prompt>`       | Sample routing and print where results land     |
-| `loremllm eval [file...]`              | Run evals and print pass rates                  |
-| `loremllm logs <mock>`                 | Tail the request inspector                      |
-| `loremllm keys create --scope <scope>` | Create a project key                            |
+| Command                          | Description                                     |
+| -------------------------------- | ----------------------------------------------- |
+| `loremllm init`                  | Create `loremllm.config.ts`                     |
+| `loremllm dev`                   | Run the local server                            |
+| `loremllm record -- <command>`   | Run a command through the recording proxy       |
+| `loremllm test <mock> <prompt>`  | Send one prompt, print the match and the stream |
+| `loremllm route <mock> <prompt>` | Sample routing and print where results land     |
+| `loremllm eval [file...]`        | Run evals and print pass rates                  |
 
 ## loremllm dev
 
@@ -35,10 +30,3 @@ description: Every loremllm command and flag.
 | `--provider` | `openai` | `openai`, `anthropic` or `mcp`    |
 | `--mode`     | `auto`   | `record`, `replay` or `auto`      |
 | `--prune`    | off      | Delete recordings no request used |
-
-## Environment
-
-| Variable           | Description                                   |
-| ------------------ | --------------------------------------------- |
-| `LOREMLLM_KEY`     | Project key, used instead of `loremllm login` |
-| `LOREMLLM_API_URL` | API base, for self-hosted installs            |

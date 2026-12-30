@@ -6,6 +6,7 @@ import { drizzleAdapter } from "@better-auth/drizzle-adapter/relations-v2";
 import { APIError, createAuthMiddleware, formCsrfMiddleware } from "better-auth/api";
 import { admin, emailOTP, organization } from "better-auth/plugins";
 import { and, eq } from "@repo/db";
+import { apiKey } from "@repo/db/drizzle-schema";
 import { session as sessionTable } from "@repo/db/drizzle-schema-auth";
 import { z } from "zod";
 
@@ -109,6 +110,9 @@ export const auth = betterAuth({
         afterRemoveMember: async ({ member }) => {
           await settleMember(member);
         },
+        afterUpdateMemberRole: async ({ member }) => {
+          await deleteLoginKeys(member);
+        },
       },
     }),
     emailOTP({
@@ -185,13 +189,19 @@ const activeOrganizationIdOf = async (userId: string) => {
   return created.id;
 };
 
-const settleMember = async ({
-  organizationId,
-  userId,
-}: {
+interface Seat {
   organizationId: string;
   userId: string;
-}) => {
+}
+
+const deleteLoginKeys = async ({ organizationId, userId }: Seat) => {
+  await db
+    .delete(apiKey)
+    .where(and(eq(apiKey.organizationId, organizationId), eq(apiKey.userId, userId)));
+};
+
+const settleMember = async ({ organizationId, userId }: Seat) => {
+  await deleteLoginKeys({ organizationId, userId });
   await db
     .update(sessionTable)
     .set({ activeOrganizationId: await activeOrganizationIdOf(userId) })

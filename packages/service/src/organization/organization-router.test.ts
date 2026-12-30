@@ -3,6 +3,7 @@ import { describe, test } from "node:test";
 import { createRouterClient } from "@orpc/server";
 import { db } from "@repo/db/drizzle-client";
 
+import { createApiKey } from "../api-key/api-key-store.ts";
 import { auth } from "../auth/auth.ts";
 import { mintSignInCode } from "../auth/sign-in-code.ts";
 import { createORPCContext } from "../orpc.ts";
@@ -165,6 +166,39 @@ describe("projects", { skip: dbSuiteSkip }, () => {
     );
     await assert.rejects(auth.api.removeMember({ body: { memberIdOrEmail: ownerId }, headers }));
     await assert.rejects(auth.api.deleteOrganization({ body: { organizationId: id }, headers }));
+  });
+
+  test("a changed role or a removal ends a member's command line logins", async () => {
+    const owner = await signIn("ada@example.com");
+    const { id } = await createProject(owner, "acme");
+    const grace = await joinProject(owner, "grace@example.com", "admin");
+    const api = await grace.api();
+    const memberId = await memberIdOf(owner, "grace@example.com");
+    const { headers } = owner;
+    const user = await db.query.user.findFirst({ where: { email: "grace@example.com" } });
+    assert.ok(user);
+
+    const logIn = async () =>
+      await createApiKey(db, {
+        name: "laptop",
+        organizationId: id,
+        scopes: ["mocks:write"],
+        userId: user.id,
+      });
+
+    await api.apiKey.create({ name: "CI", scopes: ["mocks:call"] });
+    await logIn();
+    await auth.api.updateMemberRole({ body: { memberId, role: "viewer" }, headers });
+
+    const afterDemotion = await db.query.apiKey.findMany();
+    await logIn();
+    await auth.api.removeMember({ body: { memberIdOrEmail: memberId }, headers });
+    const afterRemoval = await db.query.apiKey.findMany();
+
+    assert.deepEqual(
+      [afterDemotion, afterRemoval].map((keys) => keys.map(({ name }) => name)),
+      [["CI"], ["CI"]],
+    );
   });
 
   test("a removed member lands in their own project at once", async () => {

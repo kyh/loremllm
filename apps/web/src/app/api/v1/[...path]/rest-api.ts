@@ -1,4 +1,5 @@
-import { appRouter } from "@repo/service";
+import { appRouter, createORPCContext } from "@repo/service";
+import type { ORPCContext } from "@repo/service";
 import { createApiContext } from "@repo/service/api-key/api-context";
 import { createRouterClient, ORPCError } from "@orpc/server";
 import { platformLimitHeaders } from "#/lib/platform-limit.ts";
@@ -8,8 +9,7 @@ import { jsonObject, REST_PREFIX, REST_ROUTES } from "./rest-routes.ts";
 
 const MAX_BODY_CHARS = 1024 * 1024;
 
-const callerFor = (context: Awaited<ReturnType<typeof createApiContext>>) =>
-  createRouterClient(appRouter, { context });
+const callerFor = (context: ORPCContext) => createRouterClient(appRouter, { context });
 
 const readBody = async (request: Request) => {
   const text = await request.text();
@@ -79,7 +79,11 @@ export const answerRestRequest = async (request: Request) => {
 
     const answer = await route.run({
       body: async () => await readBody(request),
-      caller: callerFor(await createApiContext(request.headers)),
+      caller: callerFor(
+        route.isPublic === true
+          ? await createORPCContext({ headers: new Headers(), session: null })
+          : await createApiContext(request.headers),
+      ),
       params,
       query: Object.fromEntries(url.searchParams),
     });

@@ -36,12 +36,15 @@ const PAGES: SurfaceExceptions = {
     "authClient.signOut": SIGNING_IN,
   },
   gaps: {
+    "apiKey.claimLogin": "Only the command line that asked for a login can take its key.",
     "interaction.query": "The dashboard's test chat asks /api/chat, like any other client.",
     "waitlist.join": NO_WAITLIST,
   },
 };
 
 const HOSTED_MOCKS = [
+  "apiKey.approveLogin",
+  "apiKey.claimLogin",
   "apiKey.create",
   "apiKey.list",
   "apiKey.revoke",
@@ -62,6 +65,7 @@ const HOSTED_MOCKS = [
 const REST_API: SurfaceExceptions = {
   extras: {},
   gaps: {
+    "apiKey.approveLogin": "A person approves a login, signed in to the dashboard.",
     "collection.byId": NOT_A_MOCK,
     "collection.create": NOT_A_MOCK,
     "collection.delete": NOT_A_MOCK,

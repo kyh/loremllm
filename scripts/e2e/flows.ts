@@ -1,7 +1,14 @@
+import { spawn } from "node:child_process";
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Page } from "playwright-core";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
+import { inheritedEnv } from "../env.ts";
+import { LOREMLLM_CLI } from "../loremllm-cli.ts";
 
 interface FlowContext {
   readonly page: Page;
@@ -255,6 +262,51 @@ export const FLOWS = {
     },
     signsInItself: true,
     summary: "Create a project, invite a viewer, and join it as them",
+  },
+  "cli-login": {
+    files: [
+      "apps/web/src/app/(app)/dashboard/cli/_components/approve-login.tsx",
+      "packages/loremllm/src/cli/login.ts",
+    ],
+    route: "/dashboard/cli",
+    run: async ({ baseUrl, page, stamp }) => {
+      await using home = await mkdtempDisposable(path.join(tmpdir(), "loremllm-login-"));
+
+      const terminal = spawn(
+        process.execPath,
+        [LOREMLLM_CLI, "login", "--no-browser", "--name", `e2e-${stamp}`],
+        {
+          cwd: home.path,
+          env: { ...inheritedEnv(), LOREMLLM_API_URL: baseUrl, XDG_CONFIG_HOME: home.path },
+          stdio: ["ignore", "pipe", "inherit"],
+          timeout: 60_000,
+        },
+      );
+
+      const output = createInterface({ input: terminal.stdout });
+      const lines = output[Symbol.asyncIterator]();
+
+      const lineWith = async (pattern: RegExp): Promise<string> => {
+        const { done, value } = await lines.next();
+
+        if (done === true) {
+          throw new Error(`loremllm login ended without printing ${pattern.source}`);
+        }
+
+        return pattern.exec(value)?.[0] ?? (await lineWith(pattern));
+      };
+
+      const url = await lineWith(/http\S+/u);
+      const code = await lineWith(/[0-9A-F]{4}-[0-9A-F]{4}/u);
+      await openHydrated(page, url);
+      const shown = await see(page, code);
+      await page.getByRole("button", { name: "Approve" }).click();
+      const approved = await see(page, "You’re logged in");
+
+      return [shown, approved, await lineWith(/^Logged in to \S+/u)];
+    },
+    signsInItself: false,
+    summary: "Run loremllm login, and approve it in the browser",
   },
   "key-create": {
     files: ["apps/web/src/app/(app)/dashboard/settings/_components/api-keys.tsx"],

@@ -63,8 +63,11 @@ const loadJsonMocks = async (directory: string) => {
   );
 };
 
-/** The config and every mock it serves. A mock in the config wins over a JSON one of its slug. */
-export const loadProject = async (cwd: string, configPath: string | undefined) => {
+export const mocksDirOf = (cwd: string, config: LoremLLMConfig) =>
+  path.resolve(cwd, config.mocksDir ?? DEFAULT_MOCKS_DIR);
+
+/** The config, or an empty one when there's no file and none was asked for. */
+export const findConfig = async (cwd: string, configPath: string | undefined) => {
   const file = path.resolve(cwd, configPath ?? DEFAULT_CONFIG);
   const found = existsSync(file);
 
@@ -73,7 +76,14 @@ export const loadProject = async (cwd: string, configPath: string | undefined) =
   }
 
   const config: LoremLLMConfig = found ? await loadConfig(file) : { mocks: [] };
-  const saved = await loadJsonMocks(path.resolve(cwd, config.mocksDir ?? DEFAULT_MOCKS_DIR));
+
+  return config;
+};
+
+/** The config and every mock it serves. A mock in the config wins over a JSON one of its slug. */
+export const loadProject = async (cwd: string, configPath: string | undefined) => {
+  const config = await findConfig(cwd, configPath);
+  const saved = await loadJsonMocks(mocksDirOf(cwd, config));
 
   const mocks = new Map<string, Mock>([...saved, ...config.mocks].map((mock) => [mock.slug, mock]));
 

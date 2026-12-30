@@ -1,5 +1,5 @@
 import type { ContractClient } from "@repo/contract";
-import { createApiKeyInput } from "@repo/contract/api-key/api-key-schema";
+import { claimLoginInput, createApiKeyInput } from "@repo/contract/api-key/api-key-schema";
 import { ORPCError } from "@orpc/server";
 import { z } from "zod";
 
@@ -27,12 +27,24 @@ const readManagedBy = (query: Record<string, string>) => {
   return parsed.data;
 };
 
+const parseBody = <INPUT>(schema: z.ZodType<INPUT>, body: z.infer<typeof jsonObject>) => {
+  const input = schema.safeParse(body);
+
+  if (!input.success) {
+    throw new ORPCError("BAD_REQUEST", { data: { issues: input.error.issues } });
+  }
+
+  return input.data;
+};
+
 interface Route {
   method: "DELETE" | "GET" | "PATCH" | "POST" | "PUT";
   /** Below `/api/v1`, with `:name` for what varies. */
   path: string;
   status?: number;
   summary: string;
+  /** Takes no key: it is how the command line gets one. */
+  isPublic?: true;
   /** What the JSON body holds. A route without it takes no body. */
   body?: string;
   run: (call: Call) => Promise<object>;
@@ -135,15 +147,8 @@ export const REST_ROUTES: Route[] = [
     path: "/keys",
     summary: "Create a key",
     body: "A `name` and a list of `scopes`",
-    run: async ({ body, caller }) => {
-      const input = createApiKeyInput.safeParse(await body());
-
-      if (!input.success) {
-        throw new ORPCError("BAD_REQUEST", { data: { issues: input.error.issues } });
-      }
-
-      return await caller.apiKey.create(input.data);
-    },
+    run: async ({ body, caller }) =>
+      await caller.apiKey.create(parseBody(createApiKeyInput, await body())),
     status: 201,
   },
   {
@@ -151,5 +156,14 @@ export const REST_ROUTES: Route[] = [
     path: "/keys/:id",
     summary: "Revoke a key",
     run: async ({ caller, params: { id = "" } }) => await caller.apiKey.revoke({ id }),
+  },
+  {
+    isPublic: true,
+    method: "POST",
+    path: "/login",
+    summary: "Take the key of a login approved in the browser",
+    body: "The `secret` whose SHA-256 was approved",
+    run: async ({ body, caller }) =>
+      await caller.apiKey.claimLogin(parseBody(claimLoginInput, await body())),
   },
 ];

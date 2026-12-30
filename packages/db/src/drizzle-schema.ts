@@ -243,6 +243,7 @@ export const apiKey = snakeCase.table(
       .references(() => organization.id, { onDelete: "cascade" }),
     scopes: t.text({ mode: "json" }).$type<string[]>().notNull(),
     start: t.text().notNull(),
+    userId: t.text().references(() => user.id, { onDelete: "cascade" }),
   }),
   (table) => [index("api_key_organization_idx").on(table.organizationId)],
 );

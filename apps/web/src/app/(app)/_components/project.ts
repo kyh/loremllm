@@ -13,7 +13,14 @@ export const useCan = (permission: Permission) => {
   return project.data?.permissions.includes(permission) ?? false;
 };
 
-/** Leaves the page for one of the current project's, dropping everything cached of the last one. */
+/**
+ * Loads a page of the current project afresh, dropping everything cached of the last one. A login
+ * waiting for approval stays open, now for this project.
+ */
 export const openProject = () => {
-  window.location.assign("/dashboard/mocks");
+  if (window.location.pathname === "/dashboard/cli") {
+    window.location.reload();
+  } else {
+    window.location.assign("/dashboard/mocks");
+  }
 };

@@ -1,3 +1,6 @@
+import { mkdtempDisposable } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import nodePath from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { styleText } from "node:util";
 import { createORPCClient } from "@orpc/client";
@@ -7,6 +10,7 @@ import { z } from "zod";
 
 import { describeResponse, SEEDED_EMAIL, signIn } from "./app-session.ts";
 import { appUrl } from "./env.ts";
+import { runLoremllm } from "./loremllm-cli.ts";
 
 const BASE_URL = appUrl().replace(/\/$/u, "");
 
@@ -22,7 +26,7 @@ const fail: (message: string) => never = (message) => {
   throw new SmokeError(message);
 };
 
-const url = (path: string) => `${BASE_URL}${path}`;
+const url = (pathname: string) => `${BASE_URL}${pathname}`;
 
 const BROWSER_HEADERS = { origin: BASE_URL };
 
@@ -240,6 +244,28 @@ const main = async () => {
 
     if (refused.status !== 401) {
       fail(`${mockPath} answered ${await describeResponse(refused)} without a key`);
+    }
+  });
+
+  await step("the command line pushes, pulls and reads the log", async () => {
+    await using folder = await mkdtempDisposable(nodePath.join(tmpdir(), "loremllm-smoke-"));
+
+    const loremllm = (...args: string[]) =>
+      runLoremllm(args, {
+        cwd: folder.path,
+        env: { LOREMLLM_API_URL: BASE_URL, LOREMLLM_KEY: key },
+      });
+
+    const pulled = loremllm("pull", slug);
+    const pushed = loremllm("push", "--force");
+    const logged = loremllm("logs", slug, "--no-follow");
+
+    if (!pushed.includes(mockPath) || !pushed.includes("unchanged")) {
+      fail(`pull then push printed ${pulled}${pushed}`);
+    }
+
+    if (!/200 .*"Hi"/u.test(logged)) {
+      fail(`logs printed ${logged}`);
     }
   });
 

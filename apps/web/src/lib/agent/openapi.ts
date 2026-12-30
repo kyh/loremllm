@@ -135,7 +135,7 @@ const restOperation = (route: RestRoute) => ({
     "409": problemResponse("It would clash with what's there, or go over a limit."),
     "429": problemResponse("The project is over its requests a minute."),
   },
-  security: [{ projectKey: [] }],
+  security: route.isPublic === true ? [] : [{ projectKey: [] }],
   summary: route.summary,
   tags: ["project"],
 });

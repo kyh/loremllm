@@ -24,6 +24,8 @@ const openai = new OpenAI({
 | `useChat` with `DefaultChatTransport` | `https://www.loremllm.com/m/<project>/<mock>/api/chat` |
 | eve                                   | `https://www.loremllm.com/m/<project>/<mock>`          |
 
+Already have a mock in code? [`loremllm push`](/docs/mocks/cli#loremllm-push) uploads it.
+
 ## Who can call it
 
 A mock is **private** until you change it: a request needs a [key](#keys) of its project. Anyone can call a **public** one, with any key or none. A provider's key left in place does no harm: it's never stored.

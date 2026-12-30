@@ -12,13 +12,10 @@ import type { RequestLog } from "../engine.ts";
 import { createMockEngine } from "../engine.ts";
 import { startMockServer } from "../node/server.ts";
 import type { Mock } from "../types.ts";
+import type { CliContext } from "./context.ts";
+import { keys, logs, pull, push } from "./hosted.ts";
+import { login } from "./login.ts";
 import { CliError, DEFAULT_CONFIG, findMock, loadProject } from "./load.ts";
-
-export interface CliContext {
-  cwd: string;
-  write: (text: string) => void;
-  signal: AbortSignal;
-}
 
 const DEFAULT_PORT = 4010;
 
@@ -313,11 +310,30 @@ const HELP = `Mock LLM responses.
     --seed <seed>                     Draw with another seed
   loremllm route <mock> "<prompt>"  Send a prompt many times and show where it lands
     --samples <n>                     How many times (1000)
+
+On loremllm.com:
+
+  loremllm login                    Get a key for this machine, approved in your browser
+    --no-browser                      Only print the link
+  loremllm push [mock...]           Upload your mocks
+    --force                           Replace a mock made or changed in the dashboard
+  loremllm pull [mock...]           Save hosted mocks to loremllm/mocks
+  loremllm logs <mock>              Print a mock's requests as they come in
+    --limit <n>                       How many past ones to start with (20)
+    --no-follow                       Stop after those
+  loremllm keys create              Print a new project key
+    --scope <scope>                   What it can do. Repeat for more
+    --name <name>                     What to call it
 `;
 
 const COMMANDS = new Map([
   ["dev", dev],
   ["init", init],
+  ["keys", keys],
+  ["login", login],
+  ["logs", logs],
+  ["pull", pull],
+  ["push", push],
   ["route", route],
   ["test", test],
 ]);
@@ -339,6 +355,10 @@ export const runCli = async ([name, ...args]: string[], context: CliContext) => 
 
     return await command(args, context);
   } catch (error) {
+    if (context.signal.aborted) {
+      return 0;
+    }
+
     if (error instanceof z.ZodError) {
       context.write(`${error.issues[0]?.message ?? "Invalid option."}\n`);
     } else if (error instanceof CliError || error instanceof TypeError) {

@@ -1,6 +1,6 @@
 {
   "name": "loremllm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mock LLM responses. Script scenarios, tool calls, weighted results and failures, then serve them behind OpenAI, Anthropic, AI SDK and eve compatible endpoints.",
   "keywords": [
     "ai",
