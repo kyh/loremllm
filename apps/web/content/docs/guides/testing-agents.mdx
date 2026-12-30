@@ -56,14 +56,7 @@ Most agents need one change: a way to set the model's base URL or `fetch`. Read 
 
 ## Test the failures
 
-An [error or a broken stream](/docs/mocks/replies#failures) is a reply like any other. This checks that the agent tries again after a rate limit:
-
-```ts
-llm
-  .on(/refund/i)
-  .replyOnce(error(429, { retryAfter: 0 }))
-  .reply(text("Done."));
-```
+An error, a dropped stream or a bad tool call is a reply like any other. See [Testing failures](/docs/guides/testing-failures).
 
 ## Fail on surprises
 

@@ -24,7 +24,7 @@ The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` 
 | `--strict`   | off     | Exits with 1 as soon as a request matches no scenario        |
 | `--no-watch` |         | Doesn't restart when the config or a file it imports changes |
 
-Set your own defaults with `server: { port, latency }` in `defineConfig`.
+To run it in CI, see [Running in CI](/docs/guides/ci). Set your own defaults with `server: { port, latency }` in `defineConfig`.
 
 ## loremllm eval
 
@@ -36,20 +36,6 @@ Runs the files you name, or every `*.eval.ts` in the project. It exits with 1 wh
 | `--seed`    | new on every run | Draws the same samples again    |
 
 Node loads the files itself. If your code relies on a bundler's imports, such as paths without an extension, install `tsx` and run it with `NODE_OPTIONS="--import tsx"`.
-
-## In CI
-
-Start the server before the app, and wait for `/healthz`:
-
-```yaml
-- run: npx loremllm dev --latency none --strict &
-- run: npx wait-on http-get://localhost:4010/healthz
-- run: pnpm test:e2e
-  env:
-    OPENAI_BASE_URL: http://localhost:4010/m/support-bot/v1
-```
-
-`--strict` stops the server on a prompt no scenario expects, so the tests that follow fail too.
 
 ## Mocks as JSON
 

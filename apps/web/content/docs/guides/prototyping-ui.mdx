@@ -3,64 +3,68 @@ title: Prototyping chat UIs
 description: See every state of a chat UI before the backend exists.
 ---
 
-A chat UI has many states: waiting for the first token, streaming, a tool running, a tool done, an error. A scripted reply shows you each one on demand.
+A chat UI has many states: waiting for the first token, streaming, reasoning, a tool running, a tool done, an error. A mock shows you each one on demand.
 
 ## Script the states
 
-Pick the reply from what you type:
+Give each state a prompt, and pass the [mock](/docs/mocks) to `useChat`. It runs in the browser, with no server:
 
 ```tsx
 import { useChat } from "@ai-sdk/react";
-import { StaticChatTransport } from "@loremllm/ai-sdk";
+import { defineMock, error, lorem, markdown, reasoning, text, toolCall } from "loremllm";
+import { mockTransport } from "loremllm/ai-sdk";
 
-const transport = new StaticChatTransport({
-  chunkDelayMs: [20, 60],
-  async *mockResponse({ messages }) {
-    const asked = messages
-      .at(-1)
-      ?.parts.map((part) => (part.type === "text" ? part.text : ""))
-      .join("");
-
-    if (asked === "weather") {
-      yield {
-        type: "tool-getWeather",
-        toolName: "getWeather",
-        toolCallId: "call_1",
-        state: "output-available",
-        input: { city: "Lisbon" },
-        output: { tempC: 21, sky: "clear" },
-      };
-      yield { type: "text", text: "It's 21°C and clear in Lisbon." };
-    } else if (asked === "error") {
-      throw new Error("The model is overloaded.");
-    } else {
-      yield { type: "text", text: "Try **weather** or **error**." };
-    }
-  },
+const demo = defineMock("demo", {
+  stream: { initialDelayMs: 600, chunkDelayMs: [20, 60] },
+  scenarios: [
+    {
+      when: { prompt: "weather" },
+      reply: [
+        reasoning("I should call the weather tool."),
+        toolCall("getWeather", { city: "Lisbon" }, { output: { tempC: 21, sky: "clear" } }),
+        text("It's 21°C and clear in Lisbon."),
+      ],
+    },
+    {
+      when: { prompt: "table" },
+      reply: markdown("| Plan | Price |\n| --- | --- |\n| Free | $0 |"),
+    },
+    { when: { prompt: "error" }, reply: error(503, { message: "The model is overloaded." }) },
+    { reply: lorem({ paragraphs: 2 }) },
+  ],
 });
 
-const { messages, sendMessage, error } = useChat({ transport });
+const transport = mockTransport(demo);
+
+const { messages, sendMessage, error: failure } = useChat({ transport });
 ```
 
-Type `weather` to see a tool card, and `error` to see `error` set.
+Type `weather` to see reasoning and a tool card, `table` to see Markdown arrive, and `error` to see `useChat`'s error set. Anything else gets two paragraphs of filler.
 
-If you already have a [mock](/docs/mocks), `mockTransport` gives it to `useChat` as it is. See [With the AI SDK](/docs/mocks#with-the-ai-sdk).
+Create the transport outside the component, or keep it in a ref, so a render doesn't start a new one.
 
 ## Hold a loading state
 
 `chunkDelayMs` can be a function, so you can stop on the part you're styling:
 
 ```ts
-const chunkDelayMs = (chunk: { type: string }) =>
-  chunk.type === "tool-output-available" ? 5000 : 30;
+const stream = {
+  chunkDelayMs: (chunk: { type: string }) => (chunk.type === "tool-result" ? 5000 : 30),
+};
 ```
 
 The tool call then waits five seconds for its result.
 
+## Write the reply as a function
+
+When the reply needs your own logic, or parts a mock doesn't have, such as files and custom data, use [`StaticChatTransport`](/docs/packages/ai-sdk). It streams whatever your function yields. For an eve UI, use [@loremllm/eve](/docs/packages/eve).
+
 ## Share it
 
-For a preview other people will click through, store the answers in a [collection](/docs/collections/managing) and use the [chat endpoint](/docs/endpoints/chat). People can word their questions however they like, and you can edit answers without a deploy.
+The mock ships with your preview deployment, so a designer who opens it sees the same stream you do.
+
+To let people edit the answers without a deploy, store them in a [collection](/docs/collections/managing) and use the [chat endpoint](/docs/endpoints/chat).
 
 ## Switch to the real backend
 
-Swap the transport for `DefaultChatTransport` with your own `api`. The components don't change. Keep the mock for Storybook and tests.
+Swap the transport for `DefaultChatTransport` with your own `api`. The components don't change. Keep the mock for Storybook and visual tests.

@@ -40,6 +40,10 @@
       "types": "./dist/engine.d.ts",
       "import": "./dist/engine.js"
     },
+    "./eve": {
+      "types": "./dist/eve.d.ts",
+      "import": "./dist/eve.js"
+    },
     "./node": {
       "types": "./dist/node/server.d.ts",
       "import": "./dist/node/server.js"
