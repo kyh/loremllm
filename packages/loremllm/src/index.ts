@@ -30,6 +30,15 @@ export { createMockEngine } from "./engine.ts";
 
 export type { MockEngine, MockEngineOptions, RequestLog } from "./engine.ts";
 
+export type {
+  Eval,
+  EvalFailure,
+  EvalReport,
+  EvalRunOptions,
+  ResultReport,
+  ScorerReport,
+} from "./eval.ts";
+
 export type { Embed, ScenarioTrace } from "./match.ts";
 
 export { parseMock, serializeMock } from "./mock-schema.ts";

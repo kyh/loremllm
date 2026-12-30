@@ -37,6 +37,7 @@ import type {
   MockRequest,
   MockTextContent,
   MockToolCallContent,
+  Scenario,
   StreamSettings,
 } from "./types.ts";
 import type { ReportedUsage } from "./usage.ts";
@@ -84,6 +85,8 @@ export interface MockEngineOptions {
   eveSessionStore?: EveSessionStore;
   /** The result to pick for a scenario, by scenario. */
   pins?: ReadonlyMap<string, string>;
+  /** Called as soon as a scenario is chosen, before another request is matched. */
+  onMatch?: (scenario: Scenario) => void;
   /** Called for every request, before its reply is sent. */
   onRequest?: (log: RequestLog) => void;
   /** How many requests to remember. 1,000 by default. */
@@ -271,7 +274,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     const forced = request.headers["loremllm-scenario"];
 
     if (forced === undefined) {
-      return await matchScenario(mock, request, similarity);
+      return await matchScenario(mock, request, similarity, options.onMatch);
     }
 
     const index = mock.scenarios.findIndex(
@@ -286,6 +289,8 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
         `${mock.slug} has no scenario named "${forced}".`,
       );
     }
+
+    options.onMatch?.(scenario);
 
     return {
       best: { label: forced, match: undefined, scenario, similarity: undefined },

@@ -36,6 +36,8 @@ runtimeOnFail: download
 verifyDepsBeforeRun: install
 
 allowBuilds:
+  # Ships prebuilt. Vite brings it in, for @loremllm/test's Vitest suite.
+  "@parcel/watcher": false
   "@tailwindcss/oxide": true
   esbuild: true
   # Both ship prebuilt: onnxruntime-node's script only fetches CUDA, and nothing here runs on a GPU.

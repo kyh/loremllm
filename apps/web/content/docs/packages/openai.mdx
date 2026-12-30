@@ -1,0 +1,32 @@
+---
+title: "@loremllm/openai"
+description: Run a mock behind the OpenAI SDK, in your own process.
+---
+
+```bash
+npm install -D @loremllm/openai loremllm
+```
+
+`createOpenAIMock` returns a `fetch` that answers OpenAI requests from a [mock](/docs/mocks). Pass it to the SDK and nothing touches the network:
+
+```ts
+import OpenAI from "openai";
+import { createOpenAIMock } from "@loremllm/openai";
+import { supportBot } from "./mocks";
+
+const mock = createOpenAIMock(supportBot, { latency: "none" });
+
+const openai = new OpenAI({ apiKey: "not-checked", fetch: mock.fetch });
+```
+
+It answers Chat Completions, Responses, Embeddings and Models, on [the same routes](/docs/mocks/endpoints#routes) the local server does. Anything else that takes a `fetch` works too, such as the AI SDK's `createOpenAI`.
+
+```ts
+mock.requests; // every request so far, oldest first
+mock.requests.at(-1)?.scenario; // "refund"
+await mock.reset(); // forgets requests and conversations
+```
+
+The second argument takes [the engine's options](/docs/mocks#without-a-server). Replies stream at a real model's pace unless you set `latency`.
+
+In a test, reach for [@loremllm/test](/docs/packages/test) first: it adds scenarios inline and has matchers.

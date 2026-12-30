@@ -1,0 +1,34 @@
+---
+title: Running in CI
+description: Run mock-backed tests in GitHub Actions or any other CI, with no secrets.
+---
+
+Mocks need no API key, so CI runs them like any other test.
+
+## Tests that run a mock in process
+
+With [@loremllm/test](/docs/packages/test) or any of the other [packages](/docs/packages), there is nothing to set up. [Semantic](/docs/mocks/scenarios#semantic) conditions are the one exception to working offline: they download a small model the first time they run.
+
+## Tests that drive your real app
+
+Start the [local server](/docs/mocks/cli#loremllm-dev) first, wait for `/healthz`, and point your app at it:
+
+```yaml title=".github/workflows/e2e.yml"
+- run: npx loremllm dev --latency none --strict &
+- run: npx wait-on http-get://localhost:4010/healthz
+- run: pnpm test:e2e
+  env:
+    OPENAI_BASE_URL: http://localhost:4010/m/support-bot/v1
+```
+
+`--strict` stops the server on a prompt no scenario expects, so the tests that follow fail too. Leave it off to have that one request fail with a 404 and the rest carry on.
+
+Commit your `loremllm.config.ts` and `loremllm/mocks`, and CI serves the same mocks you do.
+
+## Evals
+
+`loremllm eval` exits with 1 when an [eval](/docs/guides/evals) is below its pass rate. Give it a seed, so a run fails only when your code or a mock changed:
+
+```yaml
+- run: npx loremllm eval --seed ci
+```

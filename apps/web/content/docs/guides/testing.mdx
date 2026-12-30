@@ -81,28 +81,4 @@ const response = await handler(
 
 ## Code that calls a model
 
-These packages replace the reply your UI reads. Server code that calls `generateText` or a provider's SDK needs a fake model instead. That's what a [mock](/docs/mocks) is:
-
-```ts
-import OpenAI from "openai";
-import { createMockEngine, defineMock, text, toolCall } from "loremllm";
-
-test("refunds a delivered order", async () => {
-  const mock = defineMock("support-bot", {
-    scenarios: [
-      { when: { prompt: /refund/i }, reply: toolCall("refund", { id: "A-1042" }) },
-      { when: { toolResult: "refund" }, reply: text("Done.") },
-    ],
-  });
-  const engine = createMockEngine(mock, { latency: "none" });
-  const openai = new OpenAI({ apiKey: "x", fetch: engine.fetch });
-
-  const answer = await createSupportAgent({ openai }).run("Refund order A-1042");
-
-  expect(answer).toBe("Done.");
-  expect(payments.refunds).toEqual([{ id: "A-1042" }]);
-  expect(engine.requests).toHaveLength(2);
-});
-```
-
-Your agent and its tools are real. Only the model is fake. To fake the tools of an MCP server too, see [`@loremllm/mcp`](/docs/packages/mcp#in-a-test).
+These packages replace the reply your UI reads. Server code that calls `generateText` or a provider's SDK needs a fake model instead. See [Testing agents](/docs/guides/testing-agents). To fake the tools of an MCP server too, see [`@loremllm/mcp`](/docs/packages/mcp#in-a-test).
