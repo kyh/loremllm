@@ -5,6 +5,7 @@ import { generateText, readUIMessageStream, stepCountIs, tool } from "ai";
 import type { UIMessage } from "ai";
 import { z } from "zod";
 
+import "./mcp/server.ts";
 import { mockModel, mockTransport } from "./ai-sdk.ts";
 import { defineMock, error, reasoning, text, toolCall } from "./builders.ts";
 import { createMockEngine } from "./engine.ts";

@@ -1,6 +1,6 @@
 # loremllm
 
-A fake model you define in code. Point the OpenAI, Anthropic, Vercel AI SDK or eve client at it, and your own agent, tools and UI run for real.
+A fake model you define in code. Point the OpenAI, Anthropic, Vercel AI SDK, eve or MCP client at it, and your own agent, tools and UI run for real.
 
 ```bash
 npm install -D loremllm
@@ -39,6 +39,7 @@ const openai = new OpenAI({ apiKey: "x", baseURL: "http://localhost:4010/m/suppo
 - **Weighted results** give one prompt several answers. The same request always draws the same one.
 - **Tool loops** run your real tools. Only the model is fake.
 - **Failures** on demand: rate limits, overloads, dropped streams, malformed chunks, timeouts.
+- **MCP servers**: script tools, resources and prompts, and point any MCP client at them.
 - **Record and replay.** `npx loremllm record --mock support-bot -- pnpm test` saves what a real model answers.
 - **No network, no key.** Run it as a local server, or in process with `createMockEngine`.
 

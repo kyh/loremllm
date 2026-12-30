@@ -16,6 +16,8 @@ import type {
   OneOfReply,
   ReasoningPart,
   Reply,
+  ReplyContext,
+  ReplyPart,
   SequenceReply,
   SourcePart,
   TextPart,
@@ -83,15 +85,19 @@ export const fault = (
   options: Pick<FaultPart, "afterChunks" | "afterMs"> = {},
 ) => ({ ...options, fault: kind, type: "fault" }) satisfies FaultPart;
 
-const isSequenceOptions = (value: Reply | { loop: boolean }): value is { loop: boolean } =>
-  typeof value === "object" && "loop" in value && !("type" in value);
-
-const isReply = (value: Reply | { loop: boolean }): value is Reply => !isSequenceOptions(value);
+const isSequenceOptions = (value: unknown): value is { loop: boolean } =>
+  typeof value === "object" && value !== null && "loop" in value && !("type" in value);
 
 /** A different reply each time the scenario answers in a conversation. The last one repeats, or `{ loop: true }` starts over. */
-export const sequence = (...items: (Reply | { loop: boolean })[]) => {
-  const reply: SequenceReply = { replies: items.filter(isReply), type: "sequence" };
-  const options = items.find(isSequenceOptions);
+export const sequence = <PART = ReplyPart, CONTEXT = ReplyContext>(
+  ...items: (Reply<NoInfer<PART>, NoInfer<CONTEXT>> | { loop: boolean })[]
+) => {
+  const options = items.find((item) => isSequenceOptions(item));
+
+  const reply: SequenceReply<PART, CONTEXT> = {
+    replies: items.flatMap((item) => (isSequenceOptions(item) ? [] : [item])),
+    type: "sequence",
+  };
 
   if (options !== undefined) {
     reply.loop = options.loop;
@@ -101,11 +107,17 @@ export const sequence = (...items: (Reply | { loop: boolean })[]) => {
 };
 
 /** One of several replies, drawn by weight. The same request always draws the same one. */
-export const oneOf = (choices: Choice[]) => ({ choices, type: "one-of" }) satisfies OneOfReply;
+export const oneOf = <PART = ReplyPart, CONTEXT = ReplyContext>(
+  choices: Choice<NoInfer<PART>, NoInfer<CONTEXT>>[],
+) => {
+  const reply: OneOfReply<PART, CONTEXT> = { choices, type: "one-of" };
+
+  return reply;
+};
 
 const SLUG = /^[a-z0-9][a-z0-9-]*$/u;
 
-/** A mock: one fake model, and the scenarios it answers with. */
+/** A mock: one fake model, the scenarios it answers with, and the MCP server beside it. */
 export const defineMock = (slug: string, options: MockOptions) => {
   if (!SLUG.test(slug)) {
     throw new Error(
@@ -113,7 +125,7 @@ export const defineMock = (slug: string, options: MockOptions) => {
     );
   }
 
-  const mock: Mock = { ...options, slug };
+  const mock: Mock = { ...options, scenarios: options.scenarios ?? [], slug };
 
   return mock;
 };

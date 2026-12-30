@@ -1,6 +1,6 @@
 ---
 title: Overview
-description: Define a fake model in code, then point an OpenAI, Anthropic, AI SDK or eve client at it.
+description: Define a fake model in code, then point an OpenAI, Anthropic, AI SDK, eve or MCP client at it.
 ---
 
 A **mock** is a fake model you define in code. It has a list of [scenarios](/docs/mocks/scenarios): which requests to recognise, and what to answer. It runs on your machine and speaks each provider's own format, so your app talks to it the way it talks to the provider. You change a base URL, nothing else.
@@ -91,7 +91,7 @@ await engine.reset(); // forgets requests and conversations
 | `onRequest`       | Called with each request's log                                                      |
 | `maxRequests`     | How many requests `engine.requests` keeps. 1,000 by default                         |
 
-`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project.
+`engine.createMcpServer()` resolves an MCP server to connect to a transport of your own. `engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project.
 
 In tests, [@loremllm/test](/docs/packages/test) does this for you.
 
@@ -130,6 +130,7 @@ Both also take an engine from `createMockEngine`, when you want to set its optio
 | Option        | What it does                                                                                               |
 | ------------- | ---------------------------------------------------------------------------------------------------------- |
 | `scenarios`   | What to match and what to answer. See [Scenarios](/docs/mocks/scenarios)                                   |
+| `mcp`         | Makes the mock an [MCP server](/docs/mocks/mcp) as well                                                    |
 | `model`       | The model name responses report. By default, the one the request asked for                                 |
 | `stream`      | [Stream timing](/docs/mocks/replies#timing)                                                                |
 | `seed`        | Changes every [random draw](/docs/mocks/routing#seeds)                                                     |
