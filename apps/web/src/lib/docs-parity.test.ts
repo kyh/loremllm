@@ -53,7 +53,7 @@ const publicCopy = new Map([
   ...docs,
   ...[
     "README.md",
-    ...files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/README.md"),
+    ...files(REPO, "packages/{ai-sdk,eve,loremllm,mcp,transport}/README.md"),
     ...files(REPO, "packages/service/scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
@@ -316,8 +316,8 @@ const firstColumn = (url: string, heading: string) =>
 const codeNames = (cells: string[]) =>
   cells.flatMap((cell) => matches(cell, /`(?<name>[\w./-]+)/gu).flat()).toSorted();
 
-const fieldsOf = (name: string) => {
-  const [, body = ""] = packageSource("types.ts").split(`export interface ${name} {`);
+const fieldsOf = (name: string, file = "types.ts") => {
+  const [, body = ""] = packageSource(file).split(`export interface ${name} {`);
 
   return matches(body.split("\n}")[0] ?? "", /^ {2}(?<field>\w+)\??:/gmu)
     .flat()
@@ -406,6 +406,26 @@ describe("the docs cover the loremllm package", () => {
     );
   });
 
+  test("every MCP option, condition and builder", () => {
+    const page = "/docs/mocks/mcp";
+    const types = "mcp/types.ts";
+
+    assert.deepEqual(
+      codeNames(firstColumn(page, "## Server options")),
+      fieldsOf("McpDefinition", types),
+    );
+    assert.deepEqual(codeNames(firstColumn(page, "### Conditions")), fieldsOf("McpWhen", types));
+
+    const documented = codeNames(firstColumn(page, "### Results"));
+
+    for (const [builder] of matches(
+      packageSource("mcp/builders.ts"),
+      /^export const (?<builder>\w+)/gmu,
+    )) {
+      assert.ok(documented.includes(builder ?? ""), `${page} doesn't list ${builder ?? ""}`);
+    }
+  });
+
   test("every header read and sent", () => {
     const engine = packageSource("engine.ts");
     const code = `${engine}${packageSource("request.ts")}`;
@@ -428,7 +448,7 @@ describe("the docs cover the loremllm package", () => {
 
     assert.deepEqual(
       routes.toSorted(),
-      matches(packageSource("engine.ts"), /^ {2}"(?<route>\/(?:v1|api)\/[^"]+)",$/gmu)
+      matches(packageSource("engine.ts"), /^ {2}"(?<route>\/(?:(?:v1|api)\/[^"]+|mcp))",$/gmu)
         .flat()
         .toSorted(),
     );
@@ -462,7 +482,7 @@ const packageManifest = z.object({
 });
 
 const PUBLISHED_PACKAGES = new Map(
-  files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/package.json").map((file) => {
+  files(REPO, "packages/{ai-sdk,eve,loremllm,mcp,transport}/package.json").map((file) => {
     const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
 
     return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];

@@ -33,6 +33,7 @@ import {
 } from "./builders.ts";
 import { createMockEngine } from "./engine.ts";
 import { parseJson } from "./json.ts";
+import "./mcp/server.ts";
 import { MockProblemError } from "./problem.ts";
 import type { MockEngineOptions } from "./engine.ts";
 import type { MockOptions, Scenario } from "./types.ts";

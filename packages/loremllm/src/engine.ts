@@ -14,8 +14,11 @@ import {
 } from "./frames.ts";
 import { jsonValue } from "./json.ts";
 import { embedLocally } from "./local-embed.ts";
+import type { McpServer } from "@modelcontextprotocol/server";
 import type { Embed, ScenarioTrace } from "./match.ts";
 import { createSimilarity, matchScenario, scenarioLabel, toolResultsByName } from "./match.ts";
+import type { McpRuntime } from "./mcp/server.ts";
+import type { McpCall } from "./mcp/types.ts";
 import { asError, MockProblemError, toProblem } from "./problem.ts";
 import { createRandom, hashText } from "./random.ts";
 import type { ParsedRequest } from "./request.ts";
@@ -67,6 +70,8 @@ export interface RequestLog {
   usage: ReportedUsage | undefined;
   /** Why LoremLLM couldn't answer. */
   error: string | undefined;
+  /** What was asked and answered, when the request came over MCP. */
+  mcp?: McpCall;
 }
 
 export interface MockEngineOptions {
@@ -97,6 +102,8 @@ export interface MockEngine {
   fetch: typeof globalThis.fetch;
   /** The requests answered so far, oldest first. */
   requests: readonly RequestLog[];
+  /** A new MCP server for the mock's `mcp` block, to connect to a transport of your own. */
+  createMcpServer: () => Promise<McpServer>;
   /** Forgets every request and conversation. */
   reset: () => Promise<void>;
 }
@@ -187,6 +194,7 @@ const EXPOSED_HEADERS = [
   "loremllm-result",
   "loremllm-scenario",
   "retry-after",
+  "mcp-protocol-version",
   "x-eve-session-id",
   "x-eve-stream-format",
   "x-eve-stream-tail-index",
@@ -225,6 +233,7 @@ const answerHeaders = (settled: Answer) => {
 
 type EndpointPath =
   | "/api/chat"
+  | "/mcp"
   | "/v1/chat/completions"
   | "/v1/embeddings"
   | "/v1/messages"
@@ -234,6 +243,7 @@ type EndpointPath =
 
 const PATHS: EndpointPath[] = [
   "/api/chat",
+  "/mcp",
   "/v1/chat/completions",
   "/v1/embeddings",
   "/v1/messages",
@@ -252,6 +262,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
   const requests: RequestLog[] = [];
   const maxRequests = options.maxRequests ?? 1000;
   const guard = options.guard ?? ((run) => run());
+  const maxPlaceholderChars = options.maxPlaceholderChars ?? Infinity;
 
   const record = (log: RequestLog) => {
     requests.push(log);
@@ -289,17 +300,20 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     };
   };
 
-  const seedOf = (request: MockRequest, scenario: string) => {
-    const asked = request.headers["loremllm-seed"];
+  const seedOf = (headers: Record<string, string>, scenario: string, content: string) => {
+    const asked = headers["loremllm-seed"];
 
     const base =
       asked === "random" ? crypto.randomUUID() : (asked ?? options.seed ?? mock.seed ?? "");
 
-    return hashText(JSON.stringify([base, mock.slug, scenario, requestContent(request)]));
+    return hashText(JSON.stringify([base, mock.slug, scenario, content]));
   };
 
-  const latencyOf = (request: MockRequest) => {
-    const asked = request.headers["loremllm-latency"];
+  const pinOf = (headers: Record<string, string>, scenario: string) =>
+    headers["loremllm-result"] ?? options.pins?.get(scenario);
+
+  const latencyOf = (headers: Record<string, string>) => {
+    const asked = headers["loremllm-latency"];
 
     if (asked === undefined) {
       return options.latency ?? "real";
@@ -333,7 +347,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     };
 
     try {
-      const latency = latencyOf(request);
+      const latency = latencyOf(request.headers);
       const { best, trace } = await chooseScenario(request);
       log.trace = trace;
 
@@ -347,7 +361,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
       }
 
       const { label, scenario } = best;
-      const seed = seedOf(request, label);
+      const seed = seedOf(request.headers, label, requestContent(request));
       const named = request.model === DEFAULT_MODEL ? undefined : request.model;
       const model = scenario.model ?? mock.model ?? named ?? DEFAULT_MODEL;
       log.scenario = label;
@@ -365,8 +379,8 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
           turn: request.turn,
         },
         guard,
-        maxPlaceholderChars: options.maxPlaceholderChars ?? Infinity,
-        pin: request.headers["loremllm-result"] ?? options.pins?.get(label),
+        maxPlaceholderChars,
+        pin: pinOf(request.headers, label),
         reply: scenario.reply,
         request,
         scenario: label,
@@ -608,6 +622,8 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     return response;
   };
 
+  const mcp: McpRuntime = { latencyOf, mock, pinOf, readHeaders, record, seedOf, store };
+
   const route = async (request: Request) => {
     const { pathname } = new URL(request.url);
     const headers = readHeaders(request.headers);
@@ -629,6 +645,12 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
 
     if (path === undefined) {
       throw new MockProblemError("invalid-request", `${mock.slug} serves nothing at ${pathname}.`);
+    }
+
+    if (path === "/mcp") {
+      const { answerMcp } = await import("./mcp/server.ts");
+
+      return await answerMcp(mcp, request);
     }
 
     if (request.method !== "POST") {
@@ -689,6 +711,11 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
   };
 
   const engine: MockEngine = {
+    createMcpServer: async () => {
+      const { createMcpServer } = await import("./mcp/server.ts");
+
+      return createMcpServer(mcp);
+    },
     fetch: async (input, init) => await handle(new Request(input, init)),
     handle,
     requests,

@@ -1,3 +1,5 @@
+import type { McpDefinition } from "./mcp/types.ts";
+
 export type MaybePromise<T> = T | Promise<T>;
 
 export type JsonValue =
@@ -108,6 +110,7 @@ export interface DelayPart {
 
 export interface ErrorPart {
   type: "error";
+  /** An HTTP status. From an MCP tool, a JSON-RPC code. */
   status: number;
   message?: string;
   /** Seconds, sent as the `retry-after` header. */
@@ -139,29 +142,36 @@ export type ReplyPart =
   | UsagePart;
 
 /** Plays its replies in order, one each time the scenario answers in a conversation. */
-export interface SequenceReply {
+export interface SequenceReply<PART = ReplyPart, CONTEXT = ReplyContext> {
   type: "sequence";
-  replies: Reply[];
+  replies: Reply<PART, CONTEXT>[];
   loop?: boolean;
 }
 
-export interface Choice {
+export interface Choice<PART = ReplyPart, CONTEXT = ReplyContext> {
   /** Shown in the `loremllm-result` header, and what a pin names. */
   name?: string;
   /** Its share of the draw, against the other weights. 1 by default. */
   weight?: number;
-  reply: Reply;
+  reply: Reply<PART, CONTEXT>;
 }
 
 /** Draws one of its choices by weight, from the request's seed. */
-export interface OneOfReply {
+export interface OneOfReply<PART = ReplyPart, CONTEXT = ReplyContext> {
   type: "one-of";
-  choices: Choice[];
+  choices: Choice<PART, CONTEXT>[];
 }
 
-export type ReplyFunction = (context: ReplyContext) => MaybePromise<Reply>;
+export type ReplyFunction<PART = ReplyPart, CONTEXT = ReplyContext> = (
+  context: CONTEXT,
+) => MaybePromise<Reply<PART, CONTEXT>>;
 
-export type Reply = ReplyPart | SequenceReply | OneOfReply | ReplyFunction | Reply[];
+export type Reply<PART = ReplyPart, CONTEXT = ReplyContext> =
+  | PART
+  | SequenceReply<PART, CONTEXT>
+  | OneOfReply<PART, CONTEXT>
+  | ReplyFunction<PART, CONTEXT>
+  | Reply<PART, CONTEXT>[];
 
 export interface MockTextContent {
   type: "text";
@@ -285,7 +295,10 @@ export interface MockOptions {
   model?: string;
   description?: string;
   stream?: StreamSettings;
-  scenarios: Scenario[];
+  /** What the mock answers as a model. */
+  scenarios?: Scenario[];
+  /** What the mock answers as an MCP server. */
+  mcp?: McpDefinition;
   /** Changes every random draw the mock makes. */
   seed?: string;
   /** Rates for the cost a response reports. Without them no cost is. */
@@ -296,6 +309,7 @@ export interface MockOptions {
 
 export interface Mock extends MockOptions {
   slug: string;
+  scenarios: Scenario[];
 }
 
 /** Stream timing: as the mock sets it, ten times quicker, or none. */

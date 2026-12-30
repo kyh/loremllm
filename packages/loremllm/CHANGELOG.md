@@ -3,6 +3,9 @@
 ## 0.2.0
 
 - `login`, `push`, `pull`, `logs` and `keys create` work with mocks hosted on loremllm.com
+- Mocks as MCP servers: an `mcp` block with tools, resources and prompts, served at `/mcp`
+- `toolError`, `image` and `resourceLink`
+- `scenarios` can be left out of a mock that is only an MCP server
 
 ## 0.1.0
 

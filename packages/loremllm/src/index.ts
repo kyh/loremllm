@@ -16,7 +16,11 @@ export {
   usage,
 } from "./builders.ts";
 
+export { image, resourceLink, toolError } from "./mcp/builders.ts";
+
 export type * from "./types.ts";
+
+export type * from "./mcp/types.ts";
 
 export { defineConfig } from "./config.ts";
 

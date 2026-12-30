@@ -1,17 +1,19 @@
-import { isReplyFunction } from "./guards.ts";
+import { isOneOf, isReplyFunction, isReplyList, isSequence } from "./guards.ts";
 import { sampleSchema, schemaMismatch } from "./json-schema.ts";
 import { isJsonObject, jsonValue } from "./json.ts";
 import { generateLorem } from "./lorem.ts";
 import { MockProblemError } from "./problem.ts";
+import type { Random } from "./random.ts";
 import { createRandom, hashText } from "./random.ts";
 import type { ConversationStore } from "./store.ts";
-import { createTemplater } from "./template.ts";
+import { createTemplater, matchFields } from "./template.ts";
 import type {
   DelayPart,
   ErrorPart,
   FaultPart,
   FinishPart,
   Guard,
+  JsonObject,
   JsonPart,
   JsonValue,
   MockRequest,
@@ -52,7 +54,11 @@ export interface ResolveInput {
   maxPlaceholderChars: number;
 }
 
-const drawChoice = (reply: OneOfReply, roll: number, pin: string | undefined) => {
+const drawChoice = <PART, CONTEXT>(
+  reply: OneOfReply<PART, CONTEXT>,
+  roll: number,
+  pin: string | undefined,
+) => {
   const choices = reply.choices.map((choice, index) => ({
     label: choice.name ?? String(index),
     reply: choice.reply,
@@ -78,16 +84,15 @@ const drawChoice = (reply: OneOfReply, roll: number, pin: string | undefined) =>
   throw new MockProblemError("internal", "A oneOf needs a choice with a weight above 0.");
 };
 
-const pickInSequence = (reply: SequenceReply, count: number) => {
+const pickInSequence = <PART, CONTEXT>(reply: SequenceReply<PART, CONTEXT>, count: number) => {
   const last = reply.replies.length - 1;
   const index = reply.loop === true ? count % reply.replies.length : Math.min(count, last);
 
   return reply.replies[index] ?? [];
 };
 
-const jsonText = (part: JsonPart, request: MockRequest, seed: string) => {
-  const schema = request.schema?.schema;
-
+/** The JSON a part stands for, held to the schema the caller expects. */
+export const jsonText = (part: JsonPart, schema: JsonObject | undefined, seed: string) => {
   if ("value" in part) {
     const mismatch = schema === undefined ? undefined : schemaMismatch(part.value, schema);
 
@@ -115,13 +120,91 @@ const jsonText = (part: JsonPart, request: MockRequest, seed: string) => {
   );
 };
 
-/** Makes every choice in a reply and flattens it to parts, in order. */
-export const resolveReply = async (input: ResolveInput) => {
-  const { context, request, store } = input;
-  const random = createRandom(context.seed);
-  const templater = await createTemplater(input.reply, context, input.maxPlaceholderChars);
+interface WalkInput<PART, CONTEXT, RESOLVED> {
+  reply: Reply<PART, CONTEXT>;
+  context: CONTEXT;
+  conversationId: string;
+  /** Keeps the reply's sequences apart from other scenarios'. */
+  scenario: string;
+  pin: string | undefined;
+  random: Random;
+  store: ConversationStore;
+  /** `isStatic` is false for a part a function returned, whose placeholders are left alone. */
+  resolvePart: (part: PART, isStatic: boolean) => RESOLVED;
+}
+
+/** Makes every choice in a reply and flattens it, in order. */
+export const walkReply = async <PART, CONTEXT, RESOLVED>(
+  input: WalkInput<PART, CONTEXT, RESOLVED>,
+) => {
   const results: string[] = [];
   let sequences = 0;
+
+  const walkOne: (reply: Reply<PART, CONTEXT>, isStatic: boolean) => Promise<RESOLVED[]> = async (
+    reply,
+    isStatic,
+  ) => {
+    if (isReplyFunction(reply)) {
+      return await walkOne(await reply(input.context), false);
+    }
+
+    if (isReplyList(reply)) {
+      return await walkAll(reply, isStatic);
+    }
+
+    if (isSequence(reply)) {
+      const key = `sequence:${input.scenario}:${sequences}`;
+      sequences += 1;
+
+      return await walkOne(
+        pickInSequence(reply, await input.store.count(input.conversationId, key)),
+        isStatic,
+      );
+    }
+
+    if (isOneOf(reply)) {
+      const choice = drawChoice(reply, input.random.next(), input.pin);
+      results.push(choice.label);
+
+      return await walkOne(choice.reply, isStatic);
+    }
+
+    return [input.resolvePart(reply, isStatic)];
+  };
+
+  const walkAll: (
+    replies: Reply<PART, CONTEXT>[],
+    isStatic: boolean,
+  ) => Promise<RESOLVED[]> = async ([first, ...rest], isStatic) =>
+    first === undefined
+      ? []
+      : [...(await walkOne(first, isStatic)), ...(await walkAll(rest, isStatic))];
+
+  const parts = await walkOne(input.reply, true);
+
+  return { parts, result: results[0] };
+};
+
+/** What a scenario's reply comes to for one request. */
+export const resolveReply = async (input: ResolveInput) => {
+  const { context, request } = input;
+  const random = createRandom(context.seed);
+
+  const templater = await createTemplater(
+    input.reply,
+    {
+      headers: context.headers,
+      lastUserMessage: context.lastUserMessage,
+      match: matchFields(context.match),
+      metadata: context.metadata,
+      model: context.model,
+      toolResults: context.toolResults,
+      turn: context.turn,
+    },
+    context.seed,
+    input.maxPlaceholderChars,
+  );
+
   let toolCalls = 0;
 
   const nextToolCallId = () => {
@@ -139,7 +222,10 @@ export const resolveReply = async (input: ResolveInput) => {
         const filled: JsonPart =
           "value" in part ? { type: "json", value: fillValue(part.value) } : part;
 
-        return { text: jsonText(filled, request, context.seed), type: "json" } as const;
+        return {
+          text: jsonText(filled, request.schema?.schema, context.seed),
+          type: "json",
+        } as const;
       }
 
       case "lorem": {
@@ -189,47 +275,14 @@ export const resolveReply = async (input: ResolveInput) => {
     }
   };
 
-  const resolveOne: (reply: Reply, isStatic: boolean) => Promise<ResolvedPart[]> = async (
-    reply,
-    isStatic,
-  ) => {
-    if (isReplyFunction(reply)) {
-      return await resolveOne(await reply(context), false);
-    }
-
-    if (Array.isArray(reply)) {
-      return await resolveAll(reply, isStatic);
-    }
-
-    if (reply.type === "sequence") {
-      const key = `sequence:${input.scenario}:${sequences}`;
-      sequences += 1;
-
-      return await resolveOne(
-        pickInSequence(reply, await store.count(request.conversationId, key)),
-        isStatic,
-      );
-    }
-
-    if (reply.type === "one-of") {
-      const choice = drawChoice(reply, random.next(), input.pin);
-      results.push(choice.label);
-
-      return await resolveOne(choice.reply, isStatic);
-    }
-
-    return [input.guard(() => resolvePart(reply, isStatic))];
-  };
-
-  const resolveAll: (replies: Reply[], isStatic: boolean) => Promise<ResolvedPart[]> = async (
-    [first, ...rest],
-    isStatic,
-  ) =>
-    first === undefined
-      ? []
-      : [...(await resolveOne(first, isStatic)), ...(await resolveAll(rest, isStatic))];
-
-  const parts = await resolveOne(input.reply, true);
-
-  return { parts, result: results[0] };
+  return await walkReply<ReplyPart, ReplyContext, ResolvedPart>({
+    context,
+    conversationId: request.conversationId,
+    pin: input.pin,
+    random,
+    reply: input.reply,
+    resolvePart: (part, isStatic) => input.guard(() => resolvePart(part, isStatic)),
+    scenario: input.scenario,
+    store: input.store,
+  });
 };

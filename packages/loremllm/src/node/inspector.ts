@@ -42,8 +42,8 @@ export const inspectorPage = `<!doctype html>
       cell(new Date(log.at).toLocaleTimeString()),
       cell(log.mock),
       cell(log.scenario === undefined ? "no match" : [log.scenario, log.result].filter(Boolean).join(" / "), log.scenario === undefined ? "bad" : ""),
-      cell(log.request.lastUserMessage),
-      cell(log.status, log.status >= 400 ? "bad" : ""),
+      cell(log.mcp ? log.mcp.name + " " + JSON.stringify(log.mcp.arguments) : log.request.lastUserMessage),
+      cell(log.status, log.status >= 400 || log.status < 0 ? "bad" : ""),
     );
     const trace = log.trace.map((item) =>
       (item.passed ? "✓ " : "✗ ") + item.scenario +
@@ -54,7 +54,7 @@ export const inspectorPage = `<!doctype html>
       summary,
       ...(log.error ? section("Error", log.error) : []),
       ...section("Scenarios", trace),
-      ...section("Reply", JSON.stringify(log.parts, null, 2)),
+      ...section("Reply", JSON.stringify(log.mcp ? log.mcp.result ?? log.mcp.error ?? "Connection dropped" : log.parts, null, 2)),
       ...section("Request", JSON.stringify(log.request, null, 2)),
       ...section("Chunks", log.chunks.map((chunk) => chunk.atMs + "ms  " + chunk.data.trim()).join("\\n")),
     );

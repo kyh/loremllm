@@ -1,11 +1,12 @@
 {
   "name": "loremllm",
   "version": "0.2.0",
-  "description": "Mock LLM responses. Script scenarios, tool calls, weighted results and failures, then serve them behind OpenAI, Anthropic, AI SDK and eve compatible endpoints.",
+  "description": "Mock LLM responses. Script scenarios, tool calls, weighted results and failures, then serve them behind OpenAI, Anthropic, AI SDK, eve and MCP compatible endpoints.",
   "keywords": [
     "ai",
     "anthropic",
     "llm",
+    "mcp",
     "mock",
     "openai",
     "streaming",
@@ -53,6 +54,7 @@
   "dependencies": {
     "@cfworker/json-schema": "^4.2.0",
     "@loremllm/eve": "workspace:^",
+    "@modelcontextprotocol/server": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {
@@ -61,6 +63,8 @@
     "@anthropic-ai/sdk": "^1.25.0",
     "@faker-js/faker": "^10.6.0",
     "@huggingface/transformers": "^4.4.0",
+    "@modelcontextprotocol/client": "catalog:",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "@types/node": "catalog:",
     "ai": "^7.1.21",
     "eve": "^0.71.0",

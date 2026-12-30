@@ -1,6 +1,6 @@
 ---
 title: Formats and headers
-description: The OpenAI, Anthropic, AI SDK and eve routes a mock serves, and the headers that steer it.
+description: The OpenAI, Anthropic, AI SDK, eve and MCP routes a mock serves, and the headers that steer it.
 ---
 
 Every mock answers in every format at once, from the same scenarios. `loremllm dev` serves each at `http://localhost:4010/m/<mock>`, and a [hosted](/docs/mocks/hosting) mock has the same routes at its own address.
@@ -12,6 +12,7 @@ Every mock answers in every format at once, from the same scenarios. `loremllm d
 | `createAnthropic`                     | `http://localhost:4010/m/support-bot/v1`       |
 | `useChat` with `DefaultChatTransport` | `http://localhost:4010/m/support-bot/api/chat` |
 | eve                                   | `http://localhost:4010/m/support-bot`          |
+| MCP, over Streamable HTTP             | `http://localhost:4010/m/support-bot/mcp`      |
 
 Many SDKs read theirs from the environment, so your code doesn't change:
 
@@ -31,6 +32,7 @@ ANTHROPIC_BASE_URL=http://localhost:4010/m/support-bot
 | `POST /v1/messages`              | Streamed or whole, with tools, forced tools, thinking and output formats |
 | `POST /v1/messages/count_tokens` | An estimate                                                              |
 | `POST /api/chat`                 | An AI SDK UI message stream, for `useChat`                               |
+| `POST /mcp`                      | An [MCP server](/docs/mocks/mcp), for a mock with an `mcp` block         |
 | `/eve/v1/*`                      | [eve's session routes](/docs/endpoints/eve#routes)                       |
 
 Any API key works, and none is stored: credentials are dropped before a request is logged. Browsers on any origin can call it.
@@ -68,3 +70,5 @@ Scripted errors use the provider's shape. These come from LoremLLM, as `applicat
 | `500`  | <span id="internal">`internal`</span>                           | A reply function threw, or an optional package is missing                        |
 
 On eve, a turn ends with `turn.failed` instead, with the type as its code: `NO_SCENARIO_MATCHED`. A scripted `error(503)` has the code `HTTP_503`, and a fault has `MOCK_FAULT_ABORT`.
+
+An MCP client gets the message in a JSON-RPC error with the code `-32603`, and the type in its `data`.
