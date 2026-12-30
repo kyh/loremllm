@@ -1,0 +1,70 @@
+---
+title: Formats and headers
+description: The OpenAI, Anthropic, AI SDK and eve routes a mock serves, and the headers that steer it.
+---
+
+Every mock answers in every format at once, from the same scenarios. `loremllm dev` serves each at `http://localhost:4010/m/<mock>`.
+
+| Client                                | Base URL                                       |
+| ------------------------------------- | ---------------------------------------------- |
+| OpenAI SDK, `createOpenAI`            | `http://localhost:4010/m/support-bot/v1`       |
+| Anthropic SDK                         | `http://localhost:4010/m/support-bot`          |
+| `createAnthropic`                     | `http://localhost:4010/m/support-bot/v1`       |
+| `useChat` with `DefaultChatTransport` | `http://localhost:4010/m/support-bot/api/chat` |
+| eve                                   | `http://localhost:4010/m/support-bot`          |
+
+Many SDKs read theirs from the environment, so your code doesn't change:
+
+```bash
+OPENAI_BASE_URL=http://localhost:4010/m/support-bot/v1
+ANTHROPIC_BASE_URL=http://localhost:4010/m/support-bot
+```
+
+## Routes
+
+| Route                            | Notes                                                                    |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| `POST /v1/chat/completions`      | Streamed or whole, with tools and `response_format`                      |
+| `POST /v1/responses`             | Streamed or whole, with tools, `text.format` and `previous_response_id`  |
+| `POST /v1/embeddings`            | The same input always gets the same vector. Its direction means nothing  |
+| `GET /v1/models`                 | The model names the mock reports                                         |
+| `POST /v1/messages`              | Streamed or whole, with tools, forced tools, thinking and output formats |
+| `POST /v1/messages/count_tokens` | An estimate                                                              |
+| `POST /api/chat`                 | An AI SDK UI message stream, for `useChat`                               |
+| `/eve/v1/*`                      | [eve's session routes](/docs/endpoints/eve#routes)                       |
+
+Any API key works, and none is stored: credentials are dropped before a request is logged. Browsers on any origin can call it.
+
+## Request headers
+
+| Header                     | What it does                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------- |
+| `loremllm-scenario`        | Answers with this scenario, whatever it matches                                 |
+| `loremllm-result`          | Picks this [result](/docs/mocks/routing) by name                                |
+| `loremllm-seed`            | Changes the [draw](/docs/mocks/routing#seeds). `random` makes it new every time |
+| `loremllm-latency`         | `none`, `fast` or `real`                                                        |
+| `loremllm-conversation-id` | Names the [conversation](/docs/mocks/scenarios#conversations)                   |
+
+Any other header can be matched with `when: { header }`.
+
+## Response headers
+
+| Header                | Value                                        |
+| --------------------- | -------------------------------------------- |
+| `loremllm-scenario`   | The scenario that answered, by name or place |
+| `loremllm-result`     | The `oneOf` result that was drawn            |
+| `loremllm-request-id` | The request's id in the inspector            |
+
+## When the mock itself can't answer
+
+Scripted errors use the provider's shape. These come from LoremLLM, as `application/problem+json`. The message also sits where OpenAI's and Anthropic's SDKs look for it, so it shows up in the exception they throw.
+
+| Status | Type                                                            | Meaning                                                                          |
+| ------ | --------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `400`  | <span id="invalid-request">`invalid-request`</span>             | The body isn't valid for the route, or a header names something that isn't there |
+| `404`  | <span id="mock-not-found">`mock-not-found`</span>               | The server has no mock with this name                                            |
+| `404`  | <span id="no-scenario-matched">`no-scenario-matched`</span>     | Nothing matched, and there's no fallback                                         |
+| `422`  | <span id="reply-schema-mismatch">`reply-schema-mismatch`</span> | A `json` reply doesn't fit the request's schema                                  |
+| `500`  | <span id="internal">`internal`</span>                           | A reply function threw, or an optional package is missing                        |
+
+On eve, a turn ends with `turn.failed` instead, with the type as its code: `NO_SCENARIO_MATCHED`. A scripted `error(503)` has the code `HTTP_503`, and a fault has `MOCK_FAULT_ABORT`.

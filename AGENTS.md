@@ -2,7 +2,7 @@
 
 **LoremLLM** mocks LLM responses: you store input/output pairs in a collection, and the hosted endpoints replay the best semantic match instead of calling a real model. This is the one instruction file for every coding agent, meant to be run, not just read. Claude Code, Codex and the rest all load `AGENTS.md`. Don't add a `CLAUDE.md`: Claude Code then reads that file instead of this one.
 
-One pnpm/Turbo monorepo: `apps/web` (Next.js App Router) on `packages/contract` (the oRPC contract) and `packages/service` (its implementation + better-auth), `packages/db` (Drizzle + Turso/libSQL), `packages/ui` (shadcn/Base UI), and the published npm packages: `packages/ai-sdk` (`@loremllm/ai-sdk`, the AI SDK chat transport), `packages/eve` (`@loremllm/eve`, the eve mock server, built on ai-sdk's `mockResponse` types and its `./internal` helpers) and `packages/transport` (deprecated `@loremllm/transport`, a re-export shim of both).
+One pnpm/Turbo monorepo: `apps/web` (Next.js App Router) on `packages/contract` (the oRPC contract) and `packages/service` (its implementation + better-auth), `packages/db` (Drizzle + Turso/libSQL), `packages/ui` (shadcn/Base UI), and the published npm packages: `packages/loremllm` (`loremllm`, the mock engine, local server and command), `packages/ai-sdk` (`@loremllm/ai-sdk`, the AI SDK chat transport), `packages/eve` (`@loremllm/eve`, the eve mock server, built on ai-sdk's `mockResponse` types and its `./internal` helpers) and `packages/transport` (deprecated `@loremllm/transport`, a re-export shim of both).
 
 ## How we work
 
@@ -83,7 +83,7 @@ pnpm verify     # typecheck · lint · format · knip · test
 
 CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`, and that docs search (`/api/search`, fumadocs' `createFromSource`) finds a page.
 
-`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule and surface parity helper, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, error types, payload parsing, markdown stream, `/api/eve` markdown parts and error codes, and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
+`pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/loremllm`, `packages/ai-sdk`, `packages/eve`, `packages/contract`'s query-retry rule and surface parity helper, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, error types, payload parsing, markdown stream, `/api/eve` markdown parts and error codes, and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
 The database suites run against a real libSQL database with the schema pushed, named by `TEST_TURSO_DATABASE_URL`. They empty every table of it before each test, so it must never be the dev one. The service `test` script defaults it to `packages/db/local.test.db` and pushes the schema first, so a plain `pnpm test` runs them, locally and in CI. Run the files outside that script without the variable and they report skipped; with `CI` set they fail rather than skip.
 
@@ -130,12 +130,13 @@ If you run the app on a non-default port, set `PORT` to match (`PORT=3011 next d
 
 ## Platform matrix
 
-| Surface                       | Command                         | Agent-verifiable at runtime?                                   |
-| ----------------------------- | ------------------------------- | -------------------------------------------------------------- |
-| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — `pnpm e2e`, `pnpm smoke`                             |
-| `@loremllm/ai-sdk` (npm)      | `pnpm -F @loremllm/ai-sdk test` | **Yes** — node:test, no network                                |
-| `@loremllm/eve` (npm)         | `pnpm -F @loremllm/eve test`    | **Yes** — node:test; the eve client one uses a loopback server |
-| Public API (`/api/chat`, eve) | `pnpm dev:web` + curl           | **Yes** — plain HTTP, no auth needed                           |
+| Surface                       | Command                         | Agent-verifiable at runtime?                                                   |
+| ----------------------------- | ------------------------------- | ------------------------------------------------------------------------------ |
+| Web (Next.js)                 | `pnpm dev:web`                  | **Yes** — `pnpm e2e`, `pnpm smoke`                                             |
+| `loremllm` (npm)              | `pnpm -F loremllm test`         | **Yes** — node:test through the real OpenAI, Anthropic, AI SDK and eve clients |
+| `@loremllm/ai-sdk` (npm)      | `pnpm -F @loremllm/ai-sdk test` | **Yes** — node:test, no network                                                |
+| `@loremllm/eve` (npm)         | `pnpm -F @loremllm/eve test`    | **Yes** — node:test; the eve client one uses a loopback server                 |
+| Public API (`/api/chat`, eve) | `pnpm dev:web` + curl           | **Yes** — plain HTTP, no auth needed                                           |
 
 There is no mobile, desktop, or extension target. Everything this repo ships can be checked headlessly.
 
@@ -160,7 +161,9 @@ The surfaces here, each held to `@repo/contract` or to the others by its parity 
 - **`@loremllm/ai-sdk` and `@loremllm/eve`**: one `mockResponse` works in both. A message part only one can stream needs its reason in `packages/eve/src/surface-parity.test.ts`.
 - **The words**: `apps/web/src/lib/docs-parity.test.ts` reads the docs, READMEs, home page, `/llms.txt`, prose pages and demo answers, and fails on a loremllm.com address nothing serves, a dead link, a `@loremllm/*` package or export that doesn't exist, an example request `/api/chat` refuses, and an API route, request field, error type or rate limit the docs miss or get wrong. It can't read a claim made in prose ("works with OpenAI"), so check those by hand.
 
-There is no OpenAI, Anthropic or MCP endpoint, no command line and no API key. `docs/platform-plan/` holds the plan for them, kept out of the site.
+- **`loremllm`**: every format it serves reads one `MockRequest` and writes one resolved reply (`src/wire/`), so a condition or a reply part works in all of them or says why not in `/docs/mocks`. The docs' tables are held to its builders, conditions, routes and headers by `docs-parity.test.ts`.
+
+The OpenAI and Anthropic formats are served by `loremllm` alone, on the user's machine. There is no hosted one, no MCP endpoint and no API key. `docs/platform-plan/` holds the plan for them, kept out of the site.
 
 ## Stack
 
@@ -179,6 +182,7 @@ There is no OpenAI, Anthropic or MCP endpoint, no command line and no API key. `
 - `packages/contract` - oRPC contract: zod inputs and output types, shared by server and clients
 - `packages/service` - oRPC implementation of the contract + better-auth
 - `packages/db` - Drizzle ORM + Turso/libSQL
+- `packages/loremllm` - Published npm package (loremllm): mocks as scenarios, the engine that answers with them, the local server and the command
 - `packages/ai-sdk` - Published npm package (@loremllm/ai-sdk): static chat transport for the AI SDK
 - `packages/eve` - Published npm package (@loremllm/eve): static eve-protocol mock server (depends on ai-sdk)
 - `packages/transport` - Deprecated `@loremllm/transport`: re-exports ai-sdk + eve, no source of its own

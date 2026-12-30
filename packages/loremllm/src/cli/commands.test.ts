@@ -1,0 +1,136 @@
+import assert from "node:assert/strict";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import { describe, it } from "node:test";
+
+import { defineMock, error, oneOf, sequence, text, toolCall } from "../builders.ts";
+import { parseMock, serializeMock } from "../mock-schema.ts";
+import { runCli } from "./commands.ts";
+
+const supportBot = defineMock("support-bot", {
+  scenarios: [
+    {
+      name: "cancel",
+      reply: oneOf([
+        { name: "steps", reply: text("Go to Settings."), weight: 3 },
+        { name: "escalate", reply: toolCall("escalate", { why: "{{lastUserMessage}}" }) },
+      ]),
+      when: { prompt: /cancel/iu },
+    },
+    { name: "flaky", reply: sequence(error(429), text("OK")), when: { anyOf: [{ turn: 2 }] } },
+  ],
+});
+
+const createProject = async () => {
+  const cwd = await mkdtemp(path.join(tmpdir(), "loremllm-"));
+  await mkdir(path.join(cwd, "loremllm/mocks"), { recursive: true });
+  await writeFile(
+    path.join(cwd, "loremllm/mocks/support-bot.json"),
+    JSON.stringify(serializeMock(supportBot)),
+  );
+  const output: string[] = [];
+  const printed = Promise.withResolvers<string>();
+  const stopping = new AbortController();
+
+  return {
+    [Symbol.asyncDispose]: async () => {
+      await rm(cwd, { force: true, recursive: true });
+    },
+    cwd,
+    output: () => output.join(""),
+    run: async (...args: string[]) =>
+      await runCli(args, {
+        cwd,
+        signal: stopping.signal,
+        write: (line) => {
+          output.push(line);
+          const url = /http:\/\/localhost:\d+(?=\/_inspect)/u.exec(line)?.[0];
+
+          if (url !== undefined) {
+            printed.resolve(url);
+          }
+        },
+      }),
+    stop: () => {
+      stopping.abort();
+    },
+    url: printed.promise,
+  };
+};
+
+describe("mocks as JSON", () => {
+  it("reads back what it wrote", () => {
+    const written = serializeMock(supportBot);
+    assert.deepEqual(serializeMock(parseMock(written)), written);
+  });
+
+  it("refuses a function, and names what's wrong in a file", () => {
+    assert.throws(
+      () => serializeMock(defineMock("a", { scenarios: [{ reply: () => text("x") }] })),
+      /function at "reply"/u,
+    );
+    assert.throws(
+      () => parseMock({ scenarios: [{ reply: { text: "x", type: "text" }, wen: {} }], slug: "a" }),
+      /scenarios\[0\]/u,
+    );
+  });
+});
+
+describe("loremllm", () => {
+  it("writes a config once", async () => {
+    await using project = await createProject();
+    assert.equal(await project.run("init"), 0);
+    assert.match(
+      await readFile(path.join(project.cwd, "loremllm.config.ts"), "utf-8"),
+      /defineConfig/u,
+    );
+    assert.equal(await project.run("init"), 1);
+  });
+
+  it("tests a prompt", async () => {
+    await using project = await createProject();
+    assert.equal(await project.run("test", "support-bot", "cancel it"), 0);
+    assert.match(project.output(), /Answered by cancel, result (?:steps|escalate)/u);
+    assert.equal(await project.run("test", "support-bot", "hello"), 1);
+    assert.match(project.output(), /No scenario in support-bot matched the prompt "hello"/u);
+    assert.equal(await project.run("test", "other", "hello"), 1);
+    assert.match(project.output(), /no mock named "other"/u);
+  });
+
+  it("samples where a prompt lands", async () => {
+    await using project = await createProject();
+    assert.equal(await project.run("route", "support-bot", "cancel it", "--samples", "400"), 0);
+
+    const share = Number(
+      /cancel {2}steps\s+(?<share>[\d.]+)%/u.exec(project.output())?.groups?.share,
+    );
+
+    assert.ok(share > 66 && share < 84, `steps ${share}`);
+  });
+
+  it("serves mocks, and stops on an unmatched request when strict", async () => {
+    await using project = await createProject();
+    const exit = project.run("dev", "--port", "0", "--strict", "--latency", "none");
+    const url = `${await project.url}/m/support-bot/v1/chat/completions`;
+
+    const ask = async (content: string) =>
+      await fetch(url, {
+        body: JSON.stringify({ messages: [{ content, role: "user" }], model: "m" }),
+        method: "POST",
+      });
+
+    const matched = await ask("cancel");
+    const unmatched = await ask("hello");
+    assert.deepEqual([matched.status, unmatched.status], [200, 404]);
+    assert.equal(await exit, 1);
+  });
+
+  it("refuses options it can't use", async () => {
+    await using project = await createProject();
+    assert.equal(await project.run("dev", "--port", "99999"), 1);
+    assert.equal(await project.run("dev", "--latency", "slow"), 1);
+    assert.equal(await project.run("dev", "--prot", "1"), 1);
+    assert.equal(await project.run("nope"), 1);
+  });
+});

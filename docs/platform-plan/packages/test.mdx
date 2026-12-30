@@ -36,7 +36,7 @@ test("refunds a delivered order", async () => {
 
 `mockLLM` takes a hosted slug, a mock definition, or nothing for an empty mock. `await using` closes the server at the end of the test; without it, the setup file closes it in `afterEach`. Scenarios added with `llm.on()` take priority over the mock's own. Pass `{ seed }` as a second argument to change which [routed result](/docs/mocks/routing) each request draws.
 
-`llm.on(when)` takes the same [`when`](/docs/mocks/matching) as a scenario, or a string or RegExp as shorthand for `{ prompt }`. Replies use the same [builders](/docs/mocks/replies) as config files, re-exported from `@loremllm/test`:
+`llm.on(when)` takes the same [`when`](/docs/mocks/scenarios) as a scenario, or a string or RegExp as shorthand for `{ prompt }`. Replies use the same [builders](/docs/mocks/replies) as config files, re-exported from `@loremllm/test`:
 
 | Method                 | Behaves like                                                      |
 | ---------------------- | ----------------------------------------------------------------- |

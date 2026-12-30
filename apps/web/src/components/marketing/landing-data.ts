@@ -129,6 +129,12 @@ export interface Package {
 export const packages: Package[] = [
   {
     description:
+      "A fake model you define in code. Point the OpenAI, Anthropic or AI SDK at it and test your agent for real.",
+    name: "loremllm",
+    href: "/docs/mocks",
+  },
+  {
+    description:
       "Chat transport for the Vercel AI SDK. Stream scripted replies into useChat with no network.",
     name: "@loremllm/ai-sdk",
     href: "/docs/packages/ai-sdk",
@@ -217,7 +223,7 @@ export const questions: Question[] = [
   },
   {
     answer:
-      "Apps built on the Vercel AI SDK's useChat or on eve, and anything that can read a stream over HTTP. There's no OpenAI or Anthropic compatible endpoint, so their SDKs can't be pointed at it.",
+      "Mocks you run yourself answer the OpenAI and Anthropic SDKs, the Vercel AI SDK and eve. Hosted collections answer useChat, eve and anything that can read a stream over HTTP.",
     question: "Which clients work?",
   },
   {

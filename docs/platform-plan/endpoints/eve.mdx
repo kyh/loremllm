@@ -33,7 +33,7 @@ curl -N https://api.loremllm.com/m/support-bot/eve/v1/session/ses_…/stream
 
 The id also comes back in the `x-eve-session-id` header. Each turn emits `turn.started`, then `message.received`, `reasoning.appended`, `message.appended` and `message.completed`, `actions.requested` and `action.result` for tools, `turn.completed`, and finally `session.waiting` until the next message. The first turn opens with `session.started`.
 
-Each turn is matched against the mock's scenarios, with the eve session id as the [conversation id](/docs/mocks/conversations).
+Each turn is matched against the mock's scenarios, with the eve session id as the [conversation id](/docs/mocks/scenarios#conversations).
 
 ## Failures
 

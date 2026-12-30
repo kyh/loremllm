@@ -1,0 +1,85 @@
+{
+  "name": "loremllm",
+  "version": "0.1.0",
+  "description": "Mock LLM responses. Script scenarios, tool calls, weighted results and failures, then serve them behind OpenAI, Anthropic, AI SDK and eve compatible endpoints.",
+  "keywords": [
+    "ai",
+    "anthropic",
+    "llm",
+    "mock",
+    "openai",
+    "streaming",
+    "testing"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/loremllm.git",
+    "directory": "packages/loremllm"
+  },
+  "bin": {
+    "loremllm": "./dist/cli/main.js"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./engine": {
+      "types": "./dist/engine.d.ts",
+      "import": "./dist/engine.js"
+    },
+    "./node": {
+      "types": "./dist/node/server.d.ts",
+      "import": "./dist/node/server.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.2.0",
+    "@loremllm/eve": "workspace:^",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@ai-sdk/anthropic": "^4.0.129",
+    "@ai-sdk/openai": "^4.0.145",
+    "@anthropic-ai/sdk": "^1.25.0",
+    "@faker-js/faker": "^10.6.0",
+    "@huggingface/transformers": "^4.4.0",
+    "@types/node": "catalog:",
+    "ai": "^7.1.21",
+    "eve": "^0.71.0",
+    "openai": "^7.82.1",
+    "typescript": "catalog:"
+  },
+  "peerDependencies": {
+    "@faker-js/faker": "^10.0.0",
+    "@huggingface/transformers": "^4.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    },
+    "@huggingface/transformers": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

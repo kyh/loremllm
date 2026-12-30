@@ -1,0 +1,83 @@
+---
+title: Scenarios
+description: The ordered rules that decide what a mock answers, and every condition they can match on.
+---
+
+A scenario has an optional `name`, an optional `when` and a [`reply`](/docs/mocks/replies). Scenarios are checked from top to bottom, and the first that matches answers. One without a `when` matches everything, so put it last.
+
+```ts
+scenarios: [
+  {
+    name: "refund",
+    when: { prompt: /refund/i, tools: ["lookupOrder"] },
+    reply: toolCall("lookupOrder", { id: "A-1042" }),
+  },
+  { name: "outage", when: { header: { "x-case": "outage" } }, reply: error(503) },
+  { name: "fallback", reply: lorem({ sentences: 2 }) },
+];
+```
+
+If nothing matches, the mock answers `404` and says which prompt it was. In tests, leave out the fallback so an unexpected prompt fails loudly.
+
+A scenario can also set its own `stream` and `model`, which override the mock's.
+
+## Conditions
+
+Every condition in a `when` must pass.
+
+| Condition    | Matches when                                                                                          |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| `prompt`     | The last user message contains a string, or matches a RegExp                                          |
+| `semantic`   | The last user message is [close in meaning](#semantic) to a text                                      |
+| `system`     | The system prompt contains a string, or matches a RegExp                                              |
+| `turn`       | The conversation is on this turn. 1 is the first user message, and tool results don't start a new one |
+| `model`      | The requested model name contains a string, or matches a RegExp                                       |
+| `header`     | Every listed header has exactly this value                                                            |
+| `tools`      | The request offers every listed tool                                                                  |
+| `toolResult` | The request ends with a result of this tool: a name, or `{ name, output, isError }`                   |
+| `schema`     | The request asks for structured output: `true` for any, or a schema's name                            |
+| `endpoint`   | The format it came in: `openai-chat`, `openai-responses`, `anthropic-messages`, `ai-sdk-ui` or `eve`  |
+| `anyOf`      | Any `when` in the list matches                                                                        |
+| `not`        | This `when` doesn't match                                                                             |
+
+A string matches anywhere in the text, ignoring case. A RegExp is tested as written. `toolResult.output` matches part of an object.
+
+## Tool loops
+
+Provider SDKs run tools in your code: the model asks for a call, you run it, and the next request ends with the result. Match that request with `toolResult`:
+
+```ts
+scenarios: [
+  { when: { prompt: /refund/i }, reply: toolCall("lookupOrder", { id: "A-1042" }) },
+  { when: { toolResult: "lookupOrder" }, reply: toolCall("refund", { id: "A-1042" }) },
+  { when: { toolResult: "refund" }, reply: text("Done. $48 is on its way back.") },
+];
+```
+
+A request that ends with a tool result isn't a new prompt, so `prompt` and `semantic` don't match it. Put a `toolResult` in the same `when` if you want both.
+
+## Semantic
+
+`semantic` matches by meaning rather than by words:
+
+```ts
+{ when: { semantic: "How do I cancel my subscription?" }, reply: text("Go to Settings, then Billing.") }
+```
+
+"cancel my plan" and "I want out of my subscription" both match. When several scenarios match by meaning, the closest wins, whatever their order. An exact scenario listed above them still goes first.
+
+It runs a small embedding model on your machine, which needs one more package. The model downloads once, on first use:
+
+```bash
+npm install -D @huggingface/transformers
+```
+
+The default threshold is a cosine similarity of `0.5`. Set your own with `semantic: { text, threshold }`. `loremllm test` prints the similarity a prompt gets, which is the quickest way to pick one. To use another model, pass `embed` to `createMockEngine`.
+
+## Conversations
+
+A mock remembers a conversation so a [`sequence`](/docs/mocks/replies#builders) can move on. Requests belong together by, in order:
+
+1. the `loremllm-conversation-id` header
+2. the id the format has: a Responses `previous_response_id` or `conversation`, the `useChat` chat id, or the eve session id
+3. the system prompt and first user message

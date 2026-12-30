@@ -36,6 +36,9 @@ verifyDepsBeforeRun: install
 allowBuilds:
   "@tailwindcss/oxide": true
   esbuild: true
+  # Both ship prebuilt: onnxruntime-node's script only fetches CUDA, and nothing here runs on a GPU.
+  onnxruntime-node: false
+  protobufjs: false
   sharp: true
 
 # Stated although 1440 is pnpm's default: only an explicit value is strict. The

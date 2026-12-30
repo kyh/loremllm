@@ -13,6 +13,9 @@
     "packages/eve": {
       "includeEntryExports": false
     },
+    "packages/loremllm": {
+      "includeEntryExports": false
+    },
     "packages/transport": {
       "includeEntryExports": false
     },

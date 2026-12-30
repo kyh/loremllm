@@ -7,6 +7,7 @@ name: Publish
 on:
   push:
     tags:
+      - "loremllm@*"
       - "@loremllm/ai-sdk@*"
       - "@loremllm/eve@*"
       - "@loremllm/transport@*"
@@ -44,6 +45,7 @@ jobs:
           name="${TAG%@*}"
           version="${TAG##*@}"
           case "$name" in
+            loremllm) dir=packages/loremllm ;;
             @loremllm/ai-sdk) dir=packages/ai-sdk ;;
             @loremllm/eve) dir=packages/eve ;;
             @loremllm/transport) dir=packages/transport ;;
