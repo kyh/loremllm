@@ -45,6 +45,12 @@ Make keys under **Settings**. A key looks like `lm_live_…`, belongs to one pro
 
 CI usually needs `mocks:call` alone. A revoked key stops working at once.
 
+## In tests
+
+[@loremllm/test](/docs/packages/test), [evals](/docs/guides/evals) and `loadMock` from `loremllm/node` take a mock's slug. When the slug isn't in your config or `loremllm/mocks`, and `LOREMLLM_KEY` holds a key with `mocks:call`, they download the latest version and run it in your process. A `loremllm login` isn't used, so tests behave the same on every machine.
+
+To keep tests offline, commit what [`loremllm pull`](/docs/mocks/cli#loremllm-pull) saves instead.
+
 ## Versions
 
 Every change you publish makes a new version, and requests get the latest. Pin one with the `loremllm-version: 12` header or in the address, as `/m/<project>/<mock>@12`. The `loremllm-version` response header says which one answered. The last 100 are kept. Restoring an old one publishes it again as the newest.

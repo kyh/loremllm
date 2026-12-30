@@ -91,7 +91,7 @@ await engine.reset(); // forgets requests and conversations
 | `onRequest`       | Called with each request's log                                                      |
 | `maxRequests`     | How many requests `engine.requests` keeps. 1,000 by default                         |
 
-`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project.
+`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project, or a [hosted one](/docs/mocks/hosting#in-tests).
 
 In tests, [@loremllm/test](/docs/packages/test) does this for you.
 

@@ -25,6 +25,10 @@ Start the [local server](/docs/mocks/cli#loremllm-dev) first, wait for `/healthz
 
 Commit your `loremllm.config.ts` and `loremllm/mocks`, and CI serves the same mocks you do.
 
+## Hosted mocks
+
+Commit what [`loremllm pull`](/docs/mocks/cli#loremllm-pull) saves, and CI needs no key. Or set `LOREMLLM_KEY` as a secret, and tests [load the hosted mock](/docs/mocks/hosting#in-tests) as they start.
+
 ## Evals
 
 `loremllm eval` exits with 1 when an [eval](/docs/guides/evals) is below its pass rate. Give it a seed, so a run fails only when your code or a mock changed:

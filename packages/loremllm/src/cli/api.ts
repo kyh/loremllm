@@ -25,7 +25,7 @@ const readJson = async (response: Response) => {
 
 /** Calls the REST API, and throws what it says went wrong. */
 export const callApi = async <ANSWER>(
-  context: CliContext,
+  context: Pick<CliContext, "env" | "signal">,
   { body, key, method, path }: Call,
   answer: z.ZodType<ANSWER>,
 ) => {
