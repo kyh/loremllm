@@ -1,7 +1,10 @@
 import { isString } from "./guards.ts";
 import { isJsonObject } from "./json.ts";
 import { createRandom } from "./random.ts";
-import type { JsonObject, JsonValue, Reply, ReplyContext } from "./types.ts";
+import type { McpPrompt, McpReply, McpResource } from "./mcp/types.ts";
+import type { JsonObject, JsonValue, Reply } from "./types.ts";
+
+type Templated = McpPrompt["messages"] | McpReply | McpResource["text"] | Reply;
 
 const PLACEHOLDER = /\{\{\s*(?<path>[\w$.-]+)\s*\}\}/gu;
 const WHOLE = /^\{\{\s*(?<path>[\w$.-]+)\s*\}\}$/u;
@@ -53,7 +56,7 @@ const createFakerReader = async (seed: string) => {
   };
 };
 
-const matchFields = (match: RegExpExecArray | undefined) => {
+export const matchFields = (match: RegExpExecArray | undefined) => {
   const fields: JsonObject = { groups: { ...match?.groups } };
 
   for (const [index, group] of (match ?? []).entries()) {
@@ -63,24 +66,14 @@ const matchFields = (match: RegExpExecArray | undefined) => {
   return fields;
 };
 
-const usesFaker = (reply: Reply) => JSON.stringify([reply]).includes("faker.");
+const usesFaker = (reply: Templated) => JSON.stringify([reply]).includes("faker.");
 
 /**
- * A function that fills `{{path}}` placeholders in a reply's strings from the request. A string
+ * A function that fills `{{path}}` placeholders in a reply's strings from `fields`. A string
  * that is one whole placeholder takes the type of what it names. An unknown path is left as it is.
  */
-export const createTemplater = async (reply: Reply, context: ReplyContext) => {
-  const fake = usesFaker(reply) ? await createFakerReader(context.seed) : undefined;
-
-  const fields: JsonObject = {
-    headers: context.headers,
-    lastUserMessage: context.lastUserMessage,
-    match: matchFields(context.match),
-    metadata: context.metadata,
-    model: context.model,
-    toolResults: context.toolResults,
-    turn: context.turn,
-  };
+export const createTemplater = async (reply: Templated, fields: JsonObject, seed: string) => {
+  const fake = usesFaker(reply) ? await createFakerReader(seed) : undefined;
 
   const read = (path: string) =>
     path.startsWith("faker.")

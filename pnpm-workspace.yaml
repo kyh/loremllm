@@ -5,6 +5,8 @@ packages:
 catalog:
   "@base-ui/react": ^1.10.0
   "@kyh/tsconfig": ^1.4.1
+  "@modelcontextprotocol/client": ^2.6.0
+  "@modelcontextprotocol/server": ^2.6.0
   "@orpc/client": 2.0.0-beta.55
   "@orpc/contract": 2.0.0-beta.55
   "@orpc/server": 2.0.0-beta.55

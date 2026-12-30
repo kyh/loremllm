@@ -8,6 +8,9 @@
 - `mockEveHandler` in `loremllm/eve`: a mock as a request handler for eve clients
 - Chunks sent before an `abort` fault now reach the client, even with no latency
 - `onMatch` engine option
+- Mocks as MCP servers: an `mcp` block with tools, resources and prompts, served at `/mcp`
+- `toolError`, `image` and `resourceLink`
+- `scenarios` can be left out of a mock that is only an MCP server
 
 ## 0.1.0
 
