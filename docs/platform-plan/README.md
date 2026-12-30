@@ -1,9 +1,9 @@
 # Platform plan
 
-What LoremLLM could become: mocks with scenarios, served behind OpenAI, Anthropic, MCP and AI SDK compatible endpoints, with a command line, a local server, a recorder and a test package.
+What LoremLLM could become: mocks with scenarios, served behind OpenAI, Anthropic, MCP and AI SDK compatible endpoints, with a command line, a local server and a test package.
 
 **None of this exists unless the site's docs (`apps/web/content/docs`) say so.** These pages were written as if it did, to work as a build plan, and were live on the site until December 2026. They moved here so the public docs describe only what runs.
 
-Built so far: scenarios, replies, routing, the local server and the `init`, `dev`, `test` and `route` commands, all in `packages/loremllm` (`/docs/mocks`). The pages here still describe the hosted half of what they cover.
+Built so far: scenarios, replies, routing, the local server and the `init`, `dev`, `test` and `route` commands, all in `packages/loremllm` (`/docs/mocks`), and the recorder, in `packages/record` (`/docs/mocks/recording`). The pages here still describe the hosted half of what they cover.
 
 When you build a part of it, write that part's page in `apps/web/content/docs` from the code, and delete it here. `apps/web/src/lib/docs-parity.test.ts` checks the public docs against the code. It doesn't read this folder.

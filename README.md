@@ -13,6 +13,7 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 ## Packages
 
 - [**`loremllm`**](./packages/loremllm/README.md) - A fake model you define in code: scenarios, weighted results, tool calls and failures, served in OpenAI, Anthropic, AI SDK and eve formats. Includes the `loremllm` command and a local server.
+- [**`@loremllm/record`**](./packages/record/README.md) - Records what a real model or MCP server answers, and replays it without a key or a network. `loremllm record` runs a whole command through it.
 - [**`@loremllm/ai-sdk`**](./packages/ai-sdk/README.md) - Transport implementation for the [Vercel AI SDK UI layer](https://v6.ai-sdk.dev/docs/ai-sdk-ui/transport). Allows you to mock AI interactions directly in your frontend React components.
 - [**`@loremllm/eve`**](./packages/eve/README.md) - Static mock server for the [eve agent framework](https://eve.dev): the same scripted responses, served over eve's session + stream protocol.
 - [`@loremllm/transport`](./packages/transport/README.md) - Deprecated. Re-exports `@loremllm/ai-sdk` and `@loremllm/eve`.
@@ -54,7 +55,7 @@ Responses stream in the [AI SDK UI message format](https://v6.ai-sdk.dev/docs/ai
 
 ## Releasing
 
-npm packages (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/eve`, `@loremllm/transport`) publish from CI only, over npm trusted publishing: no token, provenance attached. Never `npm publish` from a machine. The `release` skill (`.claude/skills/release/SKILL.md`) runs these steps:
+npm packages (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/eve`, `@loremllm/record`, `@loremllm/transport`) publish from CI only, over npm trusted publishing: no token, provenance attached. Never `npm publish` from a machine. The `release` skill (`.claude/skills/release/SKILL.md`) runs these steps:
 
 1. Bump `version` and the package's `CHANGELOG.md` in a PR, and merge it to `main`.
 2. Tag that commit `<npm name>@<version>` and push the tag. Push **one tag per `git push`**: GitHub starts no run when more than three tags arrive at once.

@@ -1,0 +1,55 @@
+{
+  "name": "@loremllm/record",
+  "version": "0.1.0",
+  "description": "Record real LLM and MCP traffic once, then replay it in tests without a key or a network.",
+  "keywords": [
+    "ai",
+    "anthropic",
+    "llm",
+    "mcp",
+    "mock",
+    "openai",
+    "record",
+    "replay",
+    "testing"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/loremllm.git",
+    "directory": "packages/record"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/test-support",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

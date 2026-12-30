@@ -3,11 +3,13 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import { DEFAULT_RECORDINGS_DIR, readRecordings } from "@loremllm/record";
 import { z } from "zod";
 
 import type { LoremLLMConfig } from "../config.ts";
 import { jsonValue } from "../json.ts";
 import { parseMock } from "../mock-schema.ts";
+import { mockFromRecordings } from "../recorded/mock.ts";
 import type { Mock } from "../types.ts";
 
 export const DEFAULT_CONFIG = "loremllm.config.ts";
@@ -63,8 +65,42 @@ const loadJsonMocks = async (directory: string) => {
   );
 };
 
-/** The config and every mock it serves. A mock in the config wins over a JSON one of its slug. */
-export const loadProject = async (cwd: string, configPath: string | undefined) => {
+export const mocksDirOf = (cwd: string, config: LoremLLMConfig) =>
+  path.resolve(cwd, config.mocksDir ?? DEFAULT_MOCKS_DIR);
+
+export const recordingsDirOf = (cwd: string, config: LoremLLMConfig) =>
+  path.resolve(cwd, config.recordingsDir ?? DEFAULT_RECORDINGS_DIR);
+
+/** The recordings of one mock as scenarios, or undefined when none of them holds a model's reply. */
+export const loadRecordedMock = async (directory: string, slug: string) => {
+  try {
+    const recorded = await mockFromRecordings(
+      slug,
+      await readRecordings(path.join(directory, slug)),
+    );
+
+    return recorded.scenarios.length === 0 ? undefined : recorded;
+  } catch (error) {
+    throw new CliError(error instanceof Error ? error.message : `${slug} can't be read.`, {
+      cause: error,
+    });
+  }
+};
+
+const loadRecordedMocks = async (directory: string) => {
+  const found = existsSync(directory) ? await readdir(directory, { withFileTypes: true }) : [];
+
+  const mocks = await Promise.all(
+    found.map(async (entry) =>
+      entry.isDirectory() ? await loadRecordedMock(directory, entry.name) : undefined,
+    ),
+  );
+
+  return mocks.flatMap((mock) => mock ?? []);
+};
+
+/** The config, or an empty one when there's no file and none was asked for. */
+export const findConfig = async (cwd: string, configPath: string | undefined) => {
   const file = path.resolve(cwd, configPath ?? DEFAULT_CONFIG);
   const found = existsSync(file);
 
@@ -73,13 +109,26 @@ export const loadProject = async (cwd: string, configPath: string | undefined) =
   }
 
   const config: LoremLLMConfig = found ? await loadConfig(file) : { mocks: [] };
-  const saved = await loadJsonMocks(path.resolve(cwd, config.mocksDir ?? DEFAULT_MOCKS_DIR));
 
-  const mocks = new Map<string, Mock>([...saved, ...config.mocks].map((mock) => [mock.slug, mock]));
+  return config;
+};
+
+/**
+ * The config and every mock it serves. For one slug, a mock in the config wins over a JSON one, and
+ * either wins over recordings.
+ */
+export const loadProject = async (cwd: string, configPath: string | undefined) => {
+  const config = await findConfig(cwd, configPath);
+  const recorded = await loadRecordedMocks(recordingsDirOf(cwd, config));
+  const saved = await loadJsonMocks(mocksDirOf(cwd, config));
+
+  const mocks = new Map<string, Mock>(
+    [...recorded, ...saved, ...config.mocks].map((mock) => [mock.slug, mock]),
+  );
 
   if (mocks.size === 0) {
     throw new CliError(
-      `No mocks found in ${DEFAULT_CONFIG} or ${DEFAULT_MOCKS_DIR}. Run \`loremllm init\` to start with one.`,
+      `No mocks found in ${DEFAULT_CONFIG}, ${DEFAULT_MOCKS_DIR} or ${DEFAULT_RECORDINGS_DIR}. Run \`loremllm init\` to start with one.`,
     );
   }
 

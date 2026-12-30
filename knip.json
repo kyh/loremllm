@@ -16,6 +16,9 @@
     "packages/loremllm": {
       "includeEntryExports": false
     },
+    "packages/record": {
+      "includeEntryExports": false
+    },
     "packages/transport": {
       "includeEntryExports": false
     },

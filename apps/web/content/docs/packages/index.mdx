@@ -3,11 +3,12 @@ title: Overview
 description: The npm packages, and which to reach for.
 ---
 
-Nothing leaves your machine, and none of them needs an account.
+None of them needs an account, and nothing leaves your machine unless you record: then your requests go to the provider you already use.
 
 | Package                                     | Use it when                                                                                        |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | [`loremllm`](/docs/mocks)                   | Your code calls OpenAI, Anthropic or the AI SDK's `generateText`. Runs a fake model with scenarios |
+| [`@loremllm/record`](/docs/mocks/recording) | You want a real model's answers in your tests. Records them once, then replays them                |
 | [`@loremllm/ai-sdk`](/docs/packages/ai-sdk) | Your UI uses the Vercel AI SDK's `useChat`. Runs in the browser                                    |
 | [`@loremllm/eve`](/docs/packages/eve)       | Your UI uses eve's `useEveAgent`. Runs in any server or a test                                     |
 

@@ -39,6 +39,7 @@ const openai = new OpenAI({ apiKey: "x", baseURL: "http://localhost:4010/m/suppo
 - **Weighted results** give one prompt several answers. The same request always draws the same one.
 - **Tool loops** run your real tools. Only the model is fake.
 - **Failures** on demand: rate limits, overloads, dropped streams, malformed chunks, timeouts.
+- **Record and replay.** `npx loremllm record --mock support-bot -- pnpm test` saves what a real model answers.
 - **No network, no key.** Run it as a local server, or in process with `createMockEngine`.
 
 Docs: [loremllm.com/docs/mocks](https://www.loremllm.com/docs/mocks)

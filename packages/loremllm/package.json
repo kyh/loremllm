@@ -53,6 +53,7 @@
   "dependencies": {
     "@cfworker/json-schema": "^4.2.0",
     "@loremllm/eve": "workspace:^",
+    "@loremllm/record": "workspace:^",
     "zod": "catalog:"
   },
   "devDependencies": {
