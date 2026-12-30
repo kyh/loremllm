@@ -95,6 +95,36 @@ await engine.reset(); // forgets requests and conversations
 
 In tests, [@loremllm/test](/docs/packages/test) does this for you.
 
+## With the AI SDK
+
+`loremllm/ai-sdk` turns a mock into the two things the AI SDK takes. It needs `ai` version 7.
+
+`mockModel` is a language model, for `generateText`, `streamText` and agents. Your tools run for real:
+
+```ts
+import { streamText } from "ai";
+import { mockModel } from "loremllm/ai-sdk";
+
+const result = streamText({
+  model: mockModel(supportBot),
+  prompt: "Refund order A-1042",
+  tools: { lookupOrder, refund },
+});
+```
+
+`mockTransport` is a chat transport, for `useChat`. The mock runs in the browser, with no server:
+
+```tsx
+import { useChat } from "@ai-sdk/react";
+import { mockTransport } from "loremllm/ai-sdk";
+
+const transport = mockTransport(supportBot);
+
+const { messages, sendMessage } = useChat({ transport });
+```
+
+Both also take an engine from `createMockEngine`, when you want to set its options or read its requests.
+
 ## Mock options
 
 | Option        | What it does                                                                                               |
