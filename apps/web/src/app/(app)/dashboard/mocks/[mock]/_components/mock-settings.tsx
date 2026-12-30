@@ -63,7 +63,7 @@ export const MockSettings = ({ canEdit, isManaged, mock }: MockSettingsProps) =>
       toast.error(error.message || "Failed to delete the mock");
     },
     onSuccess: () => {
-      router.push("/dashboard/mocks");
+      router.push("/dashboard");
       queryClient.removeQueries({ queryKey: orpc.mock.byId.key({ input: { mock: mock.slug } }) });
       void queryClient.invalidateQueries({ queryKey: orpc.mock.list.key() });
       toast.success("Mock deleted");

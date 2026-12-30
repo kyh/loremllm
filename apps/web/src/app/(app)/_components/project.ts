@@ -21,6 +21,6 @@ export const openProject = () => {
   if (window.location.pathname === "/dashboard/cli") {
     window.location.reload();
   } else {
-    window.location.assign("/dashboard/mocks");
+    window.location.assign("/dashboard");
   }
 };

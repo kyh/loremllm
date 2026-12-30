@@ -1083,7 +1083,7 @@ const utilityPages: ProsePage[] = [
         text: "The signed-in dashboard where mocks, collections and their interactions are created, edited and tested. It redirects to the login page without a session.",
       },
     ],
-    description: `Manage ${siteConfig.name} collections.`,
+    description: `Manage ${siteConfig.name} mocks and collections.`,
     heading: "Dashboard",
     path: "/dashboard",
     title: "Dashboard",

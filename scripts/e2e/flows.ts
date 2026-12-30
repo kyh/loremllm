@@ -81,7 +81,7 @@ const openedCollection = (page: Page, name: string) =>
   page.locator("[data-slot='card-title']").filter({ hasText: name });
 
 const createCollection = async (page: Page, baseUrl: string, name: string) => {
-  await openHydrated(page, `${baseUrl}/dashboard`);
+  await openHydrated(page, `${baseUrl}/dashboard/collections`);
   await page.getByRole("button", { exact: true, name: "New" }).click();
   const dialog = page.getByRole("dialog");
 
@@ -98,7 +98,7 @@ const createCollection = async (page: Page, baseUrl: string, name: string) => {
 const MOCK_PAGE = "apps/web/src/app/(app)/dashboard/mocks/[mock]/_components";
 
 const createMock = async (page: Page, baseUrl: string, template: string, slug: string) => {
-  await openHydrated(page, `${baseUrl}/dashboard/mocks`);
+  await openHydrated(page, `${baseUrl}/dashboard`);
   const newMock = page.getByRole("button", { name: "New mock" });
 
   await newMock.or(page.getByText("Create your first mock")).waitFor({ timeout: SEEN_WITHIN_MS });
@@ -128,7 +128,7 @@ const askMock = async (baseUrl: string, address: string, prompt: string) => {
 export const FLOWS = {
   "collection-create": {
     files: [`${DASHBOARD}/mock-dashboard.tsx`, `${DASHBOARD}/endpoint-card.tsx`],
-    route: "/dashboard",
+    route: "/dashboard/collections",
     run: async ({ baseUrl, page, stamp }) => {
       const name = `E2E ${stamp}`;
       const created = await createCollection(page, baseUrl, name);
@@ -145,7 +145,7 @@ export const FLOWS = {
   },
   "collection-delete": {
     files: [`${DASHBOARD}/collection-settings.tsx`, `${DASHBOARD}/collection-cache.ts`],
-    route: "/dashboard",
+    route: "/dashboard/collections",
     run: async ({ baseUrl, page, stamp }) => {
       const name = `Doomed ${stamp}`;
 
@@ -164,7 +164,7 @@ export const FLOWS = {
   },
   "collection-publish": {
     files: [`${DASHBOARD}/collection-settings.tsx`, `${DASHBOARD}/collection-draft.ts`],
-    route: "/dashboard",
+    route: "/dashboard/collections",
     run: async ({ baseUrl, page, stamp }) => {
       const renamed = `Published ${stamp}`;
 

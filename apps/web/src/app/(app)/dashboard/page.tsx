@@ -1,30 +1,26 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Spinner } from "@repo/ui/components/spinner";
 
 import { HydrateClient, orpc, prefetch } from "#/orpc/server.tsx";
-import { MockDashboard } from "./_components/mock-dashboard.tsx";
+import { Loading } from "./_components/load-state.tsx";
+import { MockList } from "./mocks/_components/mock-list.tsx";
 
-const PrefetchedDashboard = async () => {
+export const metadata = { title: "Mocks" };
+
+const PrefetchedMocks = async () => {
   await connection();
-  prefetch(orpc.collection.list.queryOptions());
+  prefetch(orpc.mock.list.queryOptions());
 
   return (
     <HydrateClient>
-      <MockDashboard />
+      <MockList />
     </HydrateClient>
   );
 };
 
 const Page = () => (
-  <Suspense
-    fallback={
-      <div className="flex justify-center py-20">
-        <Spinner />
-      </div>
-    }
-  >
-    <PrefetchedDashboard />
+  <Suspense fallback={<Loading />}>
+    <PrefetchedMocks />
   </Suspense>
 );
 

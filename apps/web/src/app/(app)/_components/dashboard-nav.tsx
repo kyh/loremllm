@@ -4,13 +4,15 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/dashboard/mocks", label: "Mocks" },
-  { href: "/dashboard", label: "Collections" },
+  { href: "/dashboard", label: "Mocks" },
+  { href: "/dashboard/collections", label: "Collections" },
   { href: "/dashboard/settings", label: "Settings" },
 ] as const;
 
 const isCurrent = (pathname: string, href: string) =>
-  href === "/dashboard" ? pathname === href : pathname.startsWith(href);
+  href === "/dashboard"
+    ? pathname === href || pathname.startsWith("/dashboard/mocks/")
+    : pathname.startsWith(href);
 
 export const DashboardNav = () => {
   const pathname = usePathname();

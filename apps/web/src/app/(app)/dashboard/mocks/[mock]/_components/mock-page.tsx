@@ -82,10 +82,7 @@ const MockWorkspace = ({ mock }: { mock: Mock }) => {
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
-        <Link
-          href="/dashboard/mocks"
-          className="text-muted-foreground hover:text-foreground text-sm"
-        >
+        <Link href="/dashboard" className="text-muted-foreground hover:text-foreground text-sm">
           Mocks
         </Link>
         <span aria-hidden className="text-muted-foreground text-sm">
