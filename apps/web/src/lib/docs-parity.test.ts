@@ -53,7 +53,7 @@ const publicCopy = new Map([
   ...docs,
   ...[
     "README.md",
-    ...files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/README.md"),
+    ...files(REPO, "packages/{ai-sdk,anthropic,eve,loremllm,openai,test,transport}/README.md"),
     ...files(REPO, "packages/service/scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
@@ -316,8 +316,8 @@ const firstColumn = (url: string, heading: string) =>
 const codeNames = (cells: string[]) =>
   cells.flatMap((cell) => matches(cell, /`(?<name>[\w./-]+)/gu).flat()).toSorted();
 
-const fieldsOf = (name: string) => {
-  const [, body = ""] = packageSource("types.ts").split(`export interface ${name} {`);
+const fieldsOf = (name: string, source = packageSource("types.ts")) => {
+  const [, body = ""] = source.split(`export interface ${name} {`);
 
   return matches(body.split("\n}")[0] ?? "", /^ {2}(?<field>\w+)\??:/gmu)
     .flat()
@@ -455,6 +455,32 @@ describe("the docs cover the loremllm package", () => {
   });
 });
 
+const testSource = (file: string) => read(REPO, `packages/test/src/${file}`);
+
+describe("the docs cover @loremllm/test", () => {
+  test("every property, matcher and eval option", () => {
+    const evals = "/docs/guides/evals";
+    const page = "/docs/packages/test";
+    const evalTypes = packageSource("eval.ts");
+
+    const documented = [
+      [page, "## What it gives you", fieldsOf("MockLLM", testSource("mock-llm.ts"))],
+      [page, "## Options", fieldsOf("MockLLMOptions", testSource("mock-llm.ts"))],
+      [page, "## Matchers", fieldsOf("LLMMatchers<R>", testSource("matchers.ts"))],
+      [evals, "## Options", fieldsOf("EvalOptions<OUTPUT>", testSource("eval.ts"))],
+      [evals, "## The report", fieldsOf("EvalReport", evalTypes)],
+    ] as const;
+
+    for (const [url, heading, fields] of documented) {
+      assert.deepEqual(
+        codeNames(firstColumn(url, heading)),
+        fields.toSorted(),
+        `${url} ${heading}`,
+      );
+    }
+  });
+});
+
 const packageManifest = z.object({
   bin: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   exports: z.record(z.string(), z.object({ import: z.string() })),
@@ -462,11 +488,13 @@ const packageManifest = z.object({
 });
 
 const PUBLISHED_PACKAGES = new Map(
-  files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/package.json").map((file) => {
-    const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
+  files(REPO, "packages/{ai-sdk,anthropic,eve,loremllm,openai,test,transport}/package.json").map(
+    (file) => {
+      const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
 
-    return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];
-  }),
+      return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];
+    },
+  ),
 );
 
 const publishedEntry = (specifier: string) => {

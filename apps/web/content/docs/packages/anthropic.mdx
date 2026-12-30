@@ -1,0 +1,22 @@
+---
+title: "@loremllm/anthropic"
+description: Run a mock behind the Anthropic SDK, in your own process.
+---
+
+```bash
+npm install -D @loremllm/anthropic loremllm
+```
+
+`createAnthropicMock` returns a `fetch` that answers Anthropic requests from a [mock](/docs/mocks). Pass it to the SDK and nothing touches the network:
+
+```ts
+import Anthropic from "@anthropic-ai/sdk";
+import { createAnthropicMock } from "@loremllm/anthropic";
+import { supportBot } from "./mocks";
+
+const mock = createAnthropicMock(supportBot, { latency: "none" });
+
+const anthropic = new Anthropic({ apiKey: "not-checked", fetch: mock.fetch });
+```
+
+It answers the Messages API, with streaming, tool use, thinking and token counting. `mock.requests`, `mock.reset()` and the options work as in [@loremllm/openai](/docs/packages/openai).

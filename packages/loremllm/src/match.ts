@@ -250,6 +250,7 @@ export const matchScenario = async (
   request: MockRequest,
   similarity: ReturnType<typeof createSimilarity>,
   guard: Guard,
+  onMatch?: (scenario: Scenario) => void,
 ) => {
   const texts = mock.scenarios.flatMap((scenario) => semanticTexts(scenario.when));
   const similarityTo = await similarity(request.lastUserMessage, texts);
@@ -281,6 +282,11 @@ export const matchScenario = async (
     if (evaluation.passed && beats) {
       best = { label, match: evaluation.match, scenario, similarity: evaluation.similarity };
     }
+  }
+
+  // WARNING: call this before anything is awaited, or a second request can match a scenario meant to answer once.
+  if (best !== undefined) {
+    onMatch?.(best.scenario);
   }
 
   return { best, trace };
