@@ -1,4 +1,4 @@
 {
   "title": "Packages",
-  "pages": ["index", "cli", "ai-sdk", "eve", "openai", "anthropic", "record", "test"]
+  "pages": ["index", "cli", "record"]
 }

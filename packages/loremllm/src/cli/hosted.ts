@@ -22,7 +22,8 @@ const hostedMock = z.object({
   version: z.number(),
 });
 
-const hostedDetail = hostedMock.extend({ definition: jsonObject });
+/** A hosted mock with its definition, as the REST API sends one. */
+export const hostedDetail = hostedMock.extend({ definition: jsonObject });
 
 const listHosted = async (api: Api) => await api({ path: "/mocks" }, z.array(hostedMock));
 

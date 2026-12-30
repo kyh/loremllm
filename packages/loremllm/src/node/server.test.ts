@@ -109,6 +109,34 @@ describe("startMockServer", () => {
     await assert.rejects(ask("cut"));
   });
 
+  it("delivers what came before the connection dropped", async () => {
+    await using server = await start([
+      { reply: [text("one two three four"), fault("abort", { afterChunks: 2 })] },
+    ]);
+
+    const openai = new OpenAI({
+      apiKey: "x",
+      baseURL: `${server.url}/m/support-bot/v1`,
+      maxRetries: 0,
+    });
+
+    const stream = await openai.chat.completions.create({
+      messages: [{ content: "Hi", role: "user" }],
+      model: "m",
+      stream: true,
+    });
+
+    const received: string[] = [];
+
+    await assert.rejects(async () => {
+      for await (const chunk of stream) {
+        received.push(chunk.choices[0]?.delta.content ?? "");
+      }
+    });
+
+    assert.equal(received.join(""), "one two");
+  });
+
   it("lists its requests, without credentials", async () => {
     await using server = await start([{ reply: text("Hi") }]);
     const url = `${server.url}/m/support-bot/v1/chat/completions`;

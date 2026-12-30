@@ -135,6 +135,12 @@ export const packages: Package[] = [
   },
   {
     description:
+      "Script the model inside a test, assert on what your agent did, and get pass rates over hundreds of runs with no model spend.",
+    name: "@loremllm/test",
+    href: "/docs/packages/test",
+  },
+  {
+    description:
       "Chat transport for the Vercel AI SDK. Stream scripted replies into useChat with no network.",
     name: "@loremllm/ai-sdk",
     href: "/docs/packages/ai-sdk",

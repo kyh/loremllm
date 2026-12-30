@@ -33,9 +33,17 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./ai-sdk": {
+      "types": "./dist/ai-sdk.d.ts",
+      "import": "./dist/ai-sdk.js"
+    },
     "./engine": {
       "types": "./dist/engine.d.ts",
       "import": "./dist/engine.js"
+    },
+    "./eve": {
+      "types": "./dist/eve.d.ts",
+      "import": "./dist/eve.js"
     },
     "./node": {
       "types": "./dist/node/server.d.ts",
@@ -52,6 +60,7 @@
     "typecheck": "tsrs --noEmit"
   },
   "dependencies": {
+    "@ai-sdk/openai": "^4.0.145",
     "@cfworker/json-schema": "^4.2.0",
     "@loremllm/eve": "workspace:^",
     "@modelcontextprotocol/server": "catalog:",
@@ -59,7 +68,6 @@
   },
   "devDependencies": {
     "@ai-sdk/anthropic": "^4.0.129",
-    "@ai-sdk/openai": "^4.0.145",
     "@anthropic-ai/sdk": "^1.25.0",
     "@faker-js/faker": "^10.6.0",
     "@huggingface/transformers": "^4.4.0",
@@ -73,13 +81,17 @@
   },
   "peerDependencies": {
     "@faker-js/faker": "^10.0.0",
-    "@huggingface/transformers": "^4.0.0"
+    "@huggingface/transformers": "^4.0.0",
+    "ai": "^7.0.0"
   },
   "peerDependenciesMeta": {
     "@faker-js/faker": {
       "optional": true
     },
     "@huggingface/transformers": {
+      "optional": true
+    },
+    "ai": {
       "optional": true
     }
   },

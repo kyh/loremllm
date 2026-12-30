@@ -1,0 +1,122 @@
+---
+title: Evals
+description: Run your agent hundreds of times against weighted replies and get pass rates, with no model spend.
+---
+
+A test pins one reply and checks one path. An eval asks a different question: across everything the model might say, how often does my agent do the right thing? A mock with [weighted results](/docs/mocks/routing) already knows what the model might say, and how often. Run your agent against it many times and you get a pass rate in seconds, for free.
+
+This measures your code, not a model: tool loops, guardrails, retries and fallbacks. Use a real model to judge the quality of its answers.
+
+## Write an eval
+
+```ts title="evals/cancel.eval.ts"
+import { defineEval } from "@loremllm/test";
+import { createSupportAgent } from "../agent.ts";
+import { supportBot } from "../mocks.ts";
+
+export default defineEval({
+  name: "cancel flow",
+  mock: supportBot,
+  samples: 500,
+  async task({ llm }) {
+    const agent = createSupportAgent({ baseURL: `${llm.url}/v1` });
+    return await agent.run("I want to cancel my plan");
+  },
+  scorers: {
+    "always answers": ({ output }) => output.length > 0,
+    "never cancels unasked": ({ llm }) => !llm.requested("cancelSubscription"),
+    "escalations reach a person": ({ llm, route }) =>
+      route.result !== "escalate" || llm.received("escalateToHuman", { ok: true }),
+  },
+});
+```
+
+Each sample runs `task` against a fresh [`llm`](/docs/packages/test#what-it-gives-you) with its own seed, so it draws its own results. Then each scorer looks at what happened:
+
+| It gets  | What it is                                                                      |
+| -------- | ------------------------------------------------------------------------------- |
+| `output` | What `task` returned. Write `task` above `scorers` so TypeScript knows its type |
+| `llm`    | The mock, with every request the sample made                                    |
+| `route`  | `{ scenario, result }` of the first weighted result the sample drew             |
+
+A scorer returns `true` or `false`, or a number from 0 to 1 for part marks. Only `true` and 1 pass. Part marks count in the mean.
+
+## Run it
+
+```bash
+npx loremllm eval evals/cancel.eval.ts
+```
+
+```
+cancel flow  500 samples  1.6s  89.8% passed
+
+scorer                        pass  failed
+always answers              100.0%       0
+never cancels unasked       100.0%       0
+escalations reach a person   89.8%      51
+
+by result         samples    pass
+cancel/steps          341  100.0%
+cancel/retention      108  100.0%
+cancel/escalate        51    0.0%
+
+replay a failure: npx loremllm eval evals/cancel.eval.ts --seed s_9fa55b4c:13 --samples 1
+
+Failed: it needs 100.0% to pass.
+```
+
+The breakdown by result points at the branch that fails. Here the agent mishandles every escalation, and the seed replays one of them.
+
+The command exits with 1 when the pass rate is below `minPassRate`. See its [flags](/docs/mocks/cli#loremllm-eval).
+
+## Options
+
+| Option        | What it does                                                                                         |
+| ------------- | ---------------------------------------------------------------------------------------------------- |
+| `name`        | Shown in the report                                                                                  |
+| `mock`        | The mock to run against, or the slug of one in your project                                          |
+| `task`        | Runs your code against `llm`. If it throws, the sample fails, and its scorers don't run              |
+| `scorers`     | What to check, by name                                                                               |
+| `samples`     | How many times to run `task`. 100 by default                                                         |
+| `concurrency` | How many samples run at once. 10 by default. Use 1 when samples share state, such as a test database |
+| `timeoutMs`   | How long a sample may take before it fails. 30,000 by default                                        |
+| `minPassRate` | The share of samples that must pass. 1, all of them, by default                                      |
+
+## In a test
+
+`runEval` resolves the same report, so a test can assert on it:
+
+```ts
+import { runEval } from "@loremllm/test";
+import cancelEval from "./evals/cancel.eval";
+
+test("the cancel flow holds up", async () => {
+  const report = await runEval(cancelEval, { samples: 200, seed: "ci" });
+
+  expect(report.passRate).toBeGreaterThanOrEqual(0.99);
+  expect(report.scorers["never cancels unasked"]?.passRate).toBe(1);
+});
+```
+
+## The report
+
+| Field         | What it is                                                                                     |
+| ------------- | ---------------------------------------------------------------------------------------------- |
+| `passRate`    | The share of samples where `task` finished and every scorer passed                             |
+| `passed`      | Whether that reached `minPassRate`                                                             |
+| `minPassRate` | The pass rate the eval asks for                                                                |
+| `scorers`     | `{ passRate, mean, failures }` for each scorer, over the samples whose `task` finished         |
+| `byResult`    | `{ samples, passRate }` for each `scenario/result`. A sample that drew several counts for each |
+| `failures`    | `{ seed, routes, scores, error, requests }` for each failed sample                             |
+| `name`        | The eval's name                                                                                |
+| `seed`        | The seed the run used                                                                          |
+| `samples`     | How many samples ran                                                                           |
+| `durationMs`  | How long it took                                                                               |
+
+## Stable numbers
+
+With `seed: "ci"`, every run draws the same samples, so the pass rate changes only when your code or the mock does. Use that to gate merges. Leave `seed` out to draw new samples each time, which finds rarer failures.
+
+## Weights
+
+Weights decide how often each branch shows up, so they set what a pass rate means. Start with guesses, then set them to how often you see each kind of reply in production.

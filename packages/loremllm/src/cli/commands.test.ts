@@ -110,6 +110,39 @@ describe("loremllm", () => {
     assert.ok(share > 66 && share < 84, `steps ${share}`);
   });
 
+  it("runs every eval, one after the other, and fails when one does", async () => {
+    await using project = await createProject();
+
+    const writeEval = async (name: string, passRate: number) => {
+      await writeFile(
+        path.join(project.cwd, `${name}.eval.js`),
+        `export default {
+          name: "${name}",
+          run: async ({ samples, seed }) => ({
+            byResult: {}, durationMs: 1, failures: [], minPassRate: 1, name: "${name}",
+            passed: ${passRate} === 1, passRate: ${passRate}, samples, scorers: {}, seed,
+          }),
+        };`,
+      );
+    };
+
+    assert.equal(await project.run("eval"), 1);
+    assert.match(project.output(), /No evals found/u);
+    await writeEval("good", 1);
+    assert.equal(await project.run("eval", "--samples", "3"), 0);
+    await writeEval("bad", 0.9999);
+    assert.equal(await project.run("eval", "--samples", "3"), 1);
+    assert.match(project.output(), /bad {2}3 samples .+ 99\.9% passed[\s\S]+good {2}3 samples/u);
+    assert.equal(await project.run("eval", "good.eval.js", "--samples", "3"), 0);
+    assert.equal(await project.run("eval", "none.eval.js"), 1);
+    await writeFile(path.join(project.cwd, "broken.eval.js"), 'import "./agent";');
+    assert.equal(await project.run("eval", "broken.eval.js"), 1);
+    assert.match(project.output(), /NODE_OPTIONS="--import tsx"/u);
+    await writeFile(path.join(project.cwd, "empty.eval.js"), "export default {};");
+    assert.equal(await project.run("eval", "empty.eval.js"), 1);
+    assert.match(project.output(), /must `export default defineEval/u);
+  });
+
   it("serves mocks, and stops on an unmatched request when strict", async () => {
     await using project = await createProject();
     const exit = project.run("dev", "--port", "0", "--strict", "--latency", "none");

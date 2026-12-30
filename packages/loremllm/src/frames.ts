@@ -273,6 +273,8 @@ const MALFORMED = 'data: {"choices":[{"delta":\n\n';
 export const connectionClosed = () =>
   new Error("The mock closed the connection, as its reply says to.");
 
+const DROP_DELAY_MS = 20;
+
 /** Sends frames on their schedule. A fault that ends the connection makes the body fail. */
 export const playFrames = (frames: TimedFrame[], signal: AbortSignal) => {
   const encoder = new TextEncoder();
@@ -280,7 +282,7 @@ export const playFrames = (frames: TimedFrame[], signal: AbortSignal) => {
   const stopped = AbortSignal.any([signal, cancelled.signal]);
   let index = 0;
 
-  return new ReadableStream<Uint8Array>({
+  const source: UnderlyingDefaultSource<Uint8Array> = {
     cancel: () => {
       cancelled.abort();
     },
@@ -302,7 +304,11 @@ export const playFrames = (frames: TimedFrame[], signal: AbortSignal) => {
         } else if (frame.fault.fault === "malformed") {
           controller.enqueue(encoder.encode(MALFORMED));
         } else {
-          await wait(frame.fault.fault === "timeout" ? hangMs(frame.fault) : 0, stopped);
+          // WARNING: closing at once makes the client throw away the chunks it has received but not read yet.
+          await wait(
+            frame.fault.fault === "timeout" ? hangMs(frame.fault) : DROP_DELAY_MS,
+            stopped,
+          );
           controller.error(connectionClosed());
         }
       } catch (error) {
@@ -311,7 +317,9 @@ export const playFrames = (frames: TimedFrame[], signal: AbortSignal) => {
         }
       }
     },
-  });
+  };
+
+  return new ReadableStream(source, { highWaterMark: 0 });
 };
 
 /** A `data:` line, as every server-sent event here is. */

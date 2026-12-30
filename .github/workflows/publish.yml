@@ -9,7 +9,10 @@ on:
     tags:
       - "loremllm@*"
       - "@loremllm/ai-sdk@*"
+      - "@loremllm/anthropic@*"
       - "@loremllm/eve@*"
+      - "@loremllm/openai@*"
+      - "@loremllm/test@*"
       - "@loremllm/mcp@*"
       - "@loremllm/transport@*"
 
@@ -48,7 +51,10 @@ jobs:
           case "$name" in
             loremllm) dir=packages/loremllm ;;
             @loremllm/ai-sdk) dir=packages/ai-sdk ;;
+            @loremllm/anthropic) dir=packages/anthropic ;;
             @loremllm/eve) dir=packages/eve ;;
+            @loremllm/openai) dir=packages/openai ;;
+            @loremllm/test) dir=packages/test ;;
             @loremllm/mcp) dir=packages/mcp ;;
             @loremllm/transport) dir=packages/transport ;;
             *) echo "::error::$TAG names no package this repo publishes"; exit 1 ;;

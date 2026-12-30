@@ -11,6 +11,8 @@ import { MockProblemError } from "../problem.ts";
 import type { Mock } from "../types.ts";
 import { inspectorPage } from "./inspector.ts";
 
+export { loadMock, type LoadMockOptions } from "../cli/load-mock.ts";
+
 export interface MockServerOptions extends Omit<MockEngineOptions, "onRequest"> {
   /** 0, the default, takes any free port. */
   port?: number;

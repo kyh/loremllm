@@ -1,1 +1,4 @@
-{ "title": "Guides", "pages": ["prototyping-ui", "testing"] }
+{
+  "title": "Guides",
+  "pages": ["prototyping-ui", "testing", "testing-agents", "testing-failures", "evals", "ci"]
+}

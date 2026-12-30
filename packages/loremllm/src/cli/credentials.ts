@@ -15,7 +15,7 @@ const savedLogins = z.record(
 
 type SavedLogins = z.infer<typeof savedLogins>;
 
-export const settingsOf = ({ env = processEnv }: CliContext) => hostedEnv(env);
+export const settingsOf = ({ env = processEnv }: Pick<CliContext, "env">) => hostedEnv(env);
 
 const credentialsFile = (context: CliContext) =>
   path.join(
