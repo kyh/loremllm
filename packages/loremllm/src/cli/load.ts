@@ -150,3 +150,10 @@ export const findMock = (mocks: Mock[], slug: string) => {
 
   return mock;
 };
+
+/** One mock of the project in the current folder, from its config or its JSON files. */
+export const loadMock = async (slug: string, options: { config?: string; cwd?: string } = {}) => {
+  const { mocks } = await loadProject(options.cwd ?? process.cwd(), options.config);
+
+  return findMock(mocks, slug);
+};

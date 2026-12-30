@@ -1,0 +1,84 @@
+{
+  "name": "@loremllm/test",
+  "version": "0.1.0",
+  "description": "Fake a model in Vitest, Jest or node:test: script its replies, assert on what your agent did, and run cheap evals.",
+  "keywords": [
+    "ai",
+    "evals",
+    "jest",
+    "llm",
+    "mock",
+    "testing",
+    "vitest"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/loremllm.git",
+    "directory": "packages/test"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/test-support",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./jest": {
+      "types": "./dist/jest.d.ts",
+      "import": "./dist/jest.js",
+      "default": "./dist/jest.js"
+    },
+    "./vitest": {
+      "types": "./dist/vitest.d.ts",
+      "import": "./dist/vitest.js",
+      "default": "./dist/vitest.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "^4.0.145",
+    "loremllm": "workspace:^"
+  },
+  "devDependencies": {
+    "@jest/globals": "^30.5.0",
+    "@types/node": "catalog:",
+    "ai": "^7.1.21",
+    "expect": "^30.5.0",
+    "jest": "^30.5.0",
+    "openai": "^7.82.1",
+    "typescript": "catalog:",
+    "vitest": "^5.1.0",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "@jest/globals": ">=29",
+    "vitest": ">=4"
+  },
+  "peerDependenciesMeta": {
+    "@jest/globals": {
+      "optional": true
+    },
+    "vitest": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

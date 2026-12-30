@@ -1,0 +1,82 @@
+---
+title: Testing failures
+description: Prove your retries, timeouts and fallbacks work before production does.
+---
+
+Providers rate limit you, time out, and drop streams halfway. A mock does each on demand. These examples use `mockLLM` from [@loremllm/test](/docs/packages/test), and the same replies work in any [mock](/docs/mocks/replies#failures).
+
+## Rate limits and outages
+
+Fail once, then answer:
+
+```ts
+import { error, mockLLM, text } from "@loremllm/test";
+
+test("tries again after a rate limit", async () => {
+  await using llm = await mockLLM();
+  llm
+    .on("Hello")
+    .replyOnce(error(429, { retryAfter: 0 }))
+    .reply(text("OK"));
+
+  expect(await agent.run("Hello", { baseURL: `${llm.url}/v1` })).toBe("OK");
+  expect(llm).toHaveBeenRequestedTimes(2);
+});
+```
+
+The OpenAI and Anthropic SDKs retry on their own, twice by default. To test what your code does once they give up, use `.reply(error(503))`, so that every attempt fails.
+
+## Streams that drop halfway
+
+```ts
+llm
+  .on("report")
+  .reply(text("Here is part one of the report and"), fault("abort", { afterChunks: 4 }));
+```
+
+The client reads "Here is part one", then its connection breaks. Check that your code reports the failure, and doesn't save half an answer as a whole one.
+
+`fault("malformed")` sends a chunk that isn't valid JSON instead.
+
+## Timeouts
+
+```ts
+llm.on("slow").reply(fault("timeout"));
+```
+
+The mock never answers. Give your client a short timeout in the test, and the test stays fast:
+
+```ts
+const openai = new OpenAI({ apiKey: "x", baseURL: `${llm.url}/v1`, timeout: 50, maxRetries: 0 });
+```
+
+## Bad tool calls
+
+Models sometimes call a tool that doesn't exist, or send arguments that don't fit its schema:
+
+```ts
+llm.on("refund").reply(toolCall("refundd", { id: 42 }));
+llm.on({ toolResult: "refundd" }).reply(text("Sorry, I can't do that."));
+```
+
+Your agent should send an error back to the model rather than crash. `expect(llm).toHaveReceivedToolResult("refundd")` checks that it did.
+
+## Refusals and cut-off answers
+
+An answer can also stop early without failing:
+
+```ts
+llm.on("essay").reply(text("The history of"), finish("length"));
+llm.on("secret").reply(text("I can't help with that."), finish("content-filter"));
+```
+
+Each format gets its own value:
+
+| Reply                      | OpenAI Chat Completions | Anthropic    |
+| -------------------------- | ----------------------- | ------------ |
+| `finish("length")`         | `length`                | `max_tokens` |
+| `finish("content-filter")` | `content_filter`        | `refusal`    |
+
+## All of them at once
+
+Put the failures in a [weighted result](/docs/mocks/routing), and an [eval](/docs/guides/evals) tells you how often your agent gets through them.

@@ -39,6 +39,21 @@ const agent = useEveAgent({ host: "/api/mock" });
 
 The handler serves `POST /eve/v1/session`, `POST /eve/v1/session/:id`, `GET /eve/v1/session/:id/stream` and `GET /eve/v1/health`. See the [eve endpoint](/docs/endpoints/eve) for the event list. Human-in-the-loop `inputResponses` turns aren't supported.
 
+## From a mock
+
+To answer from a [mock's](/docs/mocks) scenarios instead of a function, use `mockEveHandler` from `loremllm`. It mounts the same way:
+
+```ts title="app/api/mock/[[...eve]]/route.ts"
+import { mockEveHandler } from "loremllm/eve";
+import { supportBot } from "./mocks";
+
+const handler = mockEveHandler(supportBot);
+
+export { handler as GET, handler as OPTIONS, handler as POST };
+```
+
+It also takes an engine from `createMockEngine`, when you want to set its options or read its requests.
+
 ## Options
 
 | Option                                | What it does                                                                               |

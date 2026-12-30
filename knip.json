@@ -10,13 +10,26 @@
     "packages/ai-sdk": {
       "includeEntryExports": false
     },
+    "packages/anthropic": {
+      "includeEntryExports": false
+    },
     "packages/eve": {
       "includeEntryExports": false
     },
     "packages/loremllm": {
       "includeEntryExports": false
     },
+    "packages/openai": {
+      "includeEntryExports": false
+    },
     "packages/record": {
+      "includeEntryExports": false
+    },
+    "packages/test": {
+      "entry": [
+        "src/test-support/{jest.config,matchers.jest,matchers.vitest,strip-types,vitest.config}.ts"
+      ],
+      "ignoreDependencies": ["expect"],
       "includeEntryExports": false
     },
     "packages/transport": {
