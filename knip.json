@@ -16,6 +16,10 @@
     "packages/loremllm": {
       "includeEntryExports": false
     },
+    "packages/mcp": {
+      "entry": ["src/test-support/stdio-server.ts"],
+      "includeEntryExports": false
+    },
     "packages/transport": {
       "includeEntryExports": false
     },

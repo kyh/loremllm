@@ -67,8 +67,14 @@ const describeRequest = (log: RequestLog, slug: string) => {
       : [log.scenario, log.result].filter((name) => name !== undefined).join("/");
 
   const last = log.request.toolResults.map((result) => `[${result.toolName} result]`).join(" ");
+  const asked = last === "" ? JSON.stringify(log.request.lastUserMessage) : last;
 
-  return `${String(log.status)}  ${slug}  ${answeredBy}  ${last === "" ? JSON.stringify(log.request.lastUserMessage) : last}\n`;
+  const what =
+    log.mcp === undefined
+      ? asked
+      : `${log.mcp.method} ${log.mcp.name} ${JSON.stringify(log.mcp.arguments)}`;
+
+  return `${String(log.status)}  ${slug}  ${answeredBy}  ${what}\n`;
 };
 
 const untilAborted = async (signal: AbortSignal) => {
@@ -160,6 +166,10 @@ const dev = async (args: string[], context: CliContext) => {
 
   for (const mock of mocks) {
     write(`  ${mock.slug.padEnd(width)}  ${server.url}/m/${mock.slug}\n`);
+
+    if (mock.mcp !== undefined) {
+      write(`  ${"".padEnd(width)}  ${server.url}/m/${mock.slug}/mcp\n`);
+    }
   }
 
   write(`  ${"inspector".padEnd(width)}  ${server.url}/_inspect\n`);

@@ -10,6 +10,7 @@ on:
       - "loremllm@*"
       - "@loremllm/ai-sdk@*"
       - "@loremllm/eve@*"
+      - "@loremllm/mcp@*"
       - "@loremllm/transport@*"
 
 permissions:
@@ -48,6 +49,7 @@ jobs:
             loremllm) dir=packages/loremllm ;;
             @loremllm/ai-sdk) dir=packages/ai-sdk ;;
             @loremllm/eve) dir=packages/eve ;;
+            @loremllm/mcp) dir=packages/mcp ;;
             @loremllm/transport) dir=packages/transport ;;
             *) echo "::error::$TAG names no package this repo publishes"; exit 1 ;;
           esac

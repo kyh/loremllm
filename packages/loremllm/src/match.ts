@@ -32,7 +32,8 @@ export interface ScenarioTrace {
 
 const DEFAULT_THRESHOLD = 0.5;
 
-const toRegExp = (match: Exclude<TextMatch, string>) => {
+/** A RegExp of either form, without the flags that make it remember its last match. */
+export const toRegExp = (match: Exclude<TextMatch, string>) => {
   const source = match instanceof RegExp ? match.source : match.regex;
   const flags = match.flags ?? "";
 
@@ -231,7 +232,8 @@ export const createSimilarity = (embed: Embed) => {
 };
 
 /** What a scenario goes by: its name, or its place in the list. */
-export const scenarioLabel = (scenario: Scenario, index: number) => scenario.name ?? String(index);
+export const scenarioLabel = (scenario: Pick<Scenario, "name">, index: number) =>
+  scenario.name ?? String(index);
 
 interface ScenarioMatch {
   scenario: Scenario;
