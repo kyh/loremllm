@@ -11,8 +11,9 @@ The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` 
 | `loremllm dev`                     | Serves your mocks, with an inspector at `/_inspect`                                        |
 | `loremllm test <mock> "<prompt>"`  | Shows which scenario answers a prompt, and its reply                                       |
 | `loremllm route <mock> "<prompt>"` | Sends a prompt many times and shows [where it lands](/docs/mocks/routing#checking-the-mix) |
+| `loremllm eval [file...]`          | Runs [evals](/docs/guides/evals) and prints their pass rates                               |
 
-All but `init` take `--config <file>`.
+`dev`, `test` and `route` take `--config <file>`.
 
 ## loremllm dev
 
@@ -23,21 +24,18 @@ All but `init` take `--config <file>`.
 | `--strict`   | off     | Exits with 1 as soon as a request matches no scenario        |
 | `--no-watch` |         | Doesn't restart when the config or a file it imports changes |
 
-Set your own defaults with `server: { port, latency }` in `defineConfig`.
+To run it in CI, see [Running in CI](/docs/guides/ci). Set your own defaults with `server: { port, latency }` in `defineConfig`.
 
-## In CI
+## loremllm eval
 
-Start the server before the app, and wait for `/healthz`:
+Runs the files you name, or every `*.eval.ts` in the project. It exits with 1 when an eval is below the pass rate it asks for.
 
-```yaml
-- run: npx loremllm dev --latency none --strict &
-- run: npx wait-on http-get://localhost:4010/healthz
-- run: pnpm test:e2e
-  env:
-    OPENAI_BASE_URL: http://localhost:4010/m/support-bot/v1
-```
+| Flag        | Default          | What it does                    |
+| ----------- | ---------------- | ------------------------------- |
+| `--samples` | the eval's own   | How many times to run each task |
+| `--seed`    | new on every run | Draws the same samples again    |
 
-`--strict` stops the server on a prompt no scenario expects, so the tests that follow fail too.
+Node loads the files itself. If your code relies on a bundler's imports, such as paths without an extension, install `tsx` and run it with `NODE_OPTIONS="--import tsx"`.
 
 ## Mocks as JSON
 

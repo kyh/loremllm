@@ -1,0 +1,52 @@
+{
+  "name": "@loremllm/openai",
+  "version": "0.1.0",
+  "description": "Run a LoremLLM mock behind the OpenAI SDK, in your own process.",
+  "keywords": [
+    "ai",
+    "llm",
+    "mock",
+    "openai",
+    "testing"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/loremllm.git",
+    "directory": "packages/openai"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/test-support",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "loremllm": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "openai": "^7.82.1",
+    "typescript": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

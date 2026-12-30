@@ -41,6 +41,8 @@ const openai = new OpenAI({ apiKey: "x", baseURL: "http://localhost:4010/m/suppo
 - **Failures** on demand: rate limits, overloads, dropped streams, malformed chunks, timeouts.
 - **No network, no key.** Run it as a local server, or in process with `createMockEngine`.
 
+`loremllm/ai-sdk` has `mockModel`, for `generateText` and `streamText`, and `mockTransport`, for `useChat`.
+
 Docs: [loremllm.com/docs/mocks](https://www.loremllm.com/docs/mocks)
 
 ## License
