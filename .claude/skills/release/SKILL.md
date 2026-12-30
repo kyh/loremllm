@@ -1,6 +1,6 @@
 ---
 name: release
-description: Bump, changelog and tag the published `loremllm` and `@loremllm/*` npm packages so CI publishes them (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/anthropic`, `@loremllm/eve`, `@loremllm/openai`, `@loremllm/test`, deprecated `@loremllm/transport`). Skips packages with no changes since their last release. Args optional: package and bump type, e.g. "release ai-sdk minor", "release eve patch".
+description: Bump, changelog and tag the published `loremllm` and `@loremllm/*` npm packages so CI publishes them (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/anthropic`, `@loremllm/eve`, `@loremllm/mcp`, `@loremllm/openai`, `@loremllm/test`, deprecated `@loremllm/transport`). Skips packages with no changes since their last release. Args optional: package and bump type, e.g. "release ai-sdk minor", "release eve patch".
 disable-model-invocation: true
 allowed-tools: Bash(git *) Bash(gh run *) Bash(npm *) Bash(pnpm *) Bash(turbo *) Read Edit Write
 ---
@@ -15,6 +15,7 @@ Cut a new npm version of one or more publishable packages. A pushed tag publishe
 | `@loremllm/eve`       | `packages/eve`       | Depends on `@loremllm/ai-sdk` (`workspace:^`). Release after. |
 | `loremllm`            | `packages/loremllm`  | Depends on `@loremllm/eve` (`workspace:^`). Release after it. |
 | `@loremllm/anthropic` | `packages/anthropic` | Depends on `loremllm` (`workspace:^`). Release after it.      |
+| `@loremllm/mcp`       | `packages/mcp`       | Depends on `loremllm` (`workspace:^`). Release after it.      |
 | `@loremllm/openai`    | `packages/openai`    | Depends on `loremllm` (`workspace:^`). Release after it.      |
 | `@loremllm/test`      | `packages/test`      | Depends on `loremllm` (`workspace:^`). Release after it.      |
 | `@loremllm/transport` | `packages/transport` | Deprecated re-export shim of both. See "Deprecation" below.   |
@@ -34,7 +35,7 @@ Below, `<pkg>` is the npm name and `<dir>` its directory. Run steps 1–7 once p
 
 Parse from the user message:
 
-- Package(s): `loremllm`, `ai-sdk`, `anthropic`, `eve`, `openai`, `test`, `transport`, or `all`. Default: every package with changes since its last tag.
+- Package(s): `loremllm`, `ai-sdk`, `anthropic`, `eve`, `mcp`, `openai`, `test`, `transport`, or `all`. Default: every package with changes since its last tag.
 - Bump type: `patch`, `minor`, `major`. Default `patch`.
 - `--force` to release even with no changes since the last tag.
 
