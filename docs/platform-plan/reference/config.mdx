@@ -14,13 +14,12 @@ export default defineConfig({
 
 ## defineConfig
 
-| Option          | Type                | Description                                          |
-| --------------- | ------------------- | ---------------------------------------------------- |
-| `project`       | `string`            | Project slug to push to and pull from                |
-| `mocks`         | `Mock[]`            | Mock definitions                                     |
-| `mocksDir`      | `string`            | Folder for pulled mocks. Default `loremllm/mocks`    |
-| `recordingsDir` | `string`            | Folder for recordings. Default `loremllm/recordings` |
-| `server`        | `{ port, latency }` | Defaults for `loremllm dev`                          |
+| Option     | Type                | Description                                       |
+| ---------- | ------------------- | ------------------------------------------------- |
+| `project`  | `string`            | Project slug to push to and pull from             |
+| `mocks`    | `Mock[]`            | Mock definitions                                  |
+| `mocksDir` | `string`            | Folder for pulled mocks. Default `loremllm/mocks` |
+| `server`   | `{ port, latency }` | Defaults for `loremllm dev`                       |
 
 ## defineMock(slug, options)
 

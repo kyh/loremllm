@@ -3,17 +3,19 @@ title: Command line
 description: Serve, test and sample your mocks with the loremllm command.
 ---
 
-The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` and any mocks saved as JSON.
+The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts`, any mocks saved as JSON, and your [recordings](/docs/mocks/recording).
 
-| Command                            | What it does                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------ |
-| `loremllm init`                    | Writes a starter config                                                                    |
-| `loremllm dev`                     | Serves your mocks, with an inspector at `/_inspect`                                        |
-| `loremllm test <mock> "<prompt>"`  | Shows which scenario answers a prompt, and its reply                                       |
-| `loremllm route <mock> "<prompt>"` | Sends a prompt many times and shows [where it lands](/docs/mocks/routing#checking-the-mix) |
-| `loremllm eval [file...]`          | Runs [evals](/docs/guides/evals) and prints their pass rates                               |
+| Command                                      | What it does                                                                               |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `loremllm init`                              | Writes a starter config                                                                    |
+| `loremllm dev`                               | Serves your mocks, with an inspector at `/_inspect`                                        |
+| `loremllm test <mock> "<prompt>"`            | Shows which scenario answers a prompt, and its reply                                       |
+| `loremllm route <mock> "<prompt>"`           | Sends a prompt many times and shows [where it lands](/docs/mocks/routing#checking-the-mix) |
+| `loremllm eval [file...]`                    | Runs [evals](/docs/guides/evals) and prints their pass rates                               |
+| `loremllm record --mock <mock> -- <command>` | [Records](/docs/mocks/recording) what a command's model answers, and replays it            |
+| `loremllm promote <mock>`                    | Writes a mock's recordings as [JSON](#mocks-as-json) to edit. `--force` overwrites it      |
 
-`dev`, `test` and `route` take `--config <file>`.
+`dev`, `test`, `route`, `record` and `promote` take `--config <file>`.
 
 ## loremllm dev
 

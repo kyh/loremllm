@@ -13,6 +13,7 @@ LoremLLM is a collection of tools that help developers mock LLM responses. aka w
 ## Packages
 
 - [**`loremllm`**](./packages/loremllm/README.md) - A fake model you define in code: scenarios, weighted results, tool calls and failures, served in OpenAI, Anthropic, AI SDK, eve and MCP formats. Includes the `loremllm` command and a local server.
+- [**`@loremllm/record`**](./packages/record/README.md) - Records what a real model or MCP server answers, and replays it without a key or a network. `loremllm record` runs a whole command through it.
 - [**`@loremllm/test`**](./packages/test/README.md) - Script a fake model inside a test, assert on what your agent did, and run evals with no model spend. Matchers for Vitest and Jest.
 - [**`@loremllm/openai`**](./packages/openai/README.md) and [**`@loremllm/anthropic`**](./packages/anthropic/README.md) - A mock as a `fetch` for either SDK, in your own process.
 - [**`@loremllm/ai-sdk`**](./packages/ai-sdk/README.md) - Transport implementation for the [Vercel AI SDK UI layer](https://v6.ai-sdk.dev/docs/ai-sdk-ui/transport). Allows you to mock AI interactions directly in your frontend React components.
@@ -57,7 +58,7 @@ Responses stream in the [AI SDK UI message format](https://v6.ai-sdk.dev/docs/ai
 
 ## Releasing
 
-npm packages (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/anthropic`, `@loremllm/eve`, `@loremllm/openai`, `@loremllm/test`, `@loremllm/mcp`, `@loremllm/transport`) publish from CI only, over npm trusted publishing: no token, provenance attached. Never `npm publish` from a machine. The `release` skill (`.claude/skills/release/SKILL.md`) runs these steps:
+npm packages (`loremllm`, `@loremllm/ai-sdk`, `@loremllm/anthropic`, `@loremllm/eve`, `@loremllm/openai`, `@loremllm/record`, `@loremllm/test`, `@loremllm/mcp`, `@loremllm/transport`) publish from CI only, over npm trusted publishing: no token, provenance attached. Never `npm publish` from a machine. The `release` skill (`.claude/skills/release/SKILL.md`) runs these steps:
 
 1. Bump `version` and the package's `CHANGELOG.md` in a PR, and merge it to `main`.
 2. Tag that commit `<npm name>@<version>` and push the tag. Push **one tag per `git push`**: GitHub starts no run when more than three tags arrive at once.

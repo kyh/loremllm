@@ -63,6 +63,7 @@
     "@ai-sdk/openai": "^4.0.145",
     "@cfworker/json-schema": "^4.2.0",
     "@loremllm/eve": "workspace:^",
+    "@loremllm/record": "workspace:^",
     "@modelcontextprotocol/server": "catalog:",
     "zod": "catalog:"
   },

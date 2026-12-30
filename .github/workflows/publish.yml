@@ -12,6 +12,7 @@ on:
       - "@loremllm/anthropic@*"
       - "@loremllm/eve@*"
       - "@loremllm/openai@*"
+      - "@loremllm/record@*"
       - "@loremllm/test@*"
       - "@loremllm/mcp@*"
       - "@loremllm/transport@*"
@@ -54,6 +55,7 @@ jobs:
             @loremllm/anthropic) dir=packages/anthropic ;;
             @loremllm/eve) dir=packages/eve ;;
             @loremllm/openai) dir=packages/openai ;;
+            @loremllm/record) dir=packages/record ;;
             @loremllm/test) dir=packages/test ;;
             @loremllm/mcp) dir=packages/mcp ;;
             @loremllm/transport) dir=packages/transport ;;

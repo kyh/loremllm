@@ -51,7 +51,10 @@ const publicCopy = new Map([
   ...docs,
   ...[
     "README.md",
-    ...files(REPO, "packages/{ai-sdk,anthropic,eve,loremllm,openai,mcp,test,transport}/README.md"),
+    ...files(
+      REPO,
+      "packages/{ai-sdk,anthropic,eve,loremllm,mcp,openai,record,test,transport}/README.md",
+    ),
     ...files(REPO, "packages/service/scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
@@ -450,7 +453,7 @@ const packageManifest = z.object({
 const PUBLISHED_PACKAGES = new Map(
   files(
     REPO,
-    "packages/{ai-sdk,anthropic,eve,loremllm,openai,mcp,test,transport}/package.json",
+    "packages/{ai-sdk,anthropic,eve,loremllm,mcp,openai,record,test,transport}/package.json",
   ).map((file) => {
     const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
 

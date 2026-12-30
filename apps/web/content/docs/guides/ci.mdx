@@ -25,6 +25,14 @@ Start the [local server](/docs/mocks/cli#loremllm-dev) first, wait for `/healthz
 
 Commit your `loremllm.config.ts` and `loremllm/mocks`, and CI serves the same mocks you do.
 
+## Recordings
+
+Commit `loremllm/recordings` and [replay them](/docs/mocks/recording). A prompt with no recording fails the build instead of calling a real provider:
+
+```yaml
+- run: npx loremllm record --mock support-bot --mode replay --latency none -- pnpm test
+```
+
 ## Evals
 
 `loremllm eval` exits with 1 when an [eval](/docs/guides/evals) is below its pass rate. Give it a seed, so a run fails only when your code or a mock changed:

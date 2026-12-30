@@ -6,7 +6,3 @@ description: What the public CI guide still lacks.
 ## Hosted mocks in CI
 
 Commit `loremllm/mocks/*.json` from `loremllm pull` so CI runs the same mocks without a key. Or set `LOREMLLM_KEY` as a secret and let packages pull at startup.
-
-## Replays
-
-Tests that use [@loremllm/record](/docs/packages/record) should run with `mode: "replay"` in CI. A missing recording then fails the build instead of calling a real provider.

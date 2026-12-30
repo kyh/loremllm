@@ -2,6 +2,7 @@
 
 ## 0.2.0
 
+- `record` runs a command and saves what its model answers, `promote` turns recordings into a mock, and `dev` serves them
 - `loremllm eval` runs evals and prints pass rates by scorer and by weighted result
 - `loadMock` in `loremllm/node` reads one mock from the project
 - `mockModel` and `mockTransport` in `loremllm/ai-sdk`: a mock as an AI SDK model or a `useChat` transport
