@@ -9,7 +9,8 @@ import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/cli
 import { StdioClientTransport } from "@modelcontextprotocol/client/stdio";
 
 import { runCli } from "../cli/commands.ts";
-import { loadProject } from "../cli/load.ts";
+import { choosePush } from "../cli/hosted.ts";
+import { loadProject, writtenSlugs } from "../cli/load.ts";
 import { parseJson } from "../json.ts";
 import { startMockServer } from "../node/server.ts";
 import type { JsonValue } from "../types.ts";
@@ -113,7 +114,8 @@ const createProject = async () => {
       return seen;
     },
     serve: async () => {
-      const { mocks, recordedSlugs } = await loadProject(cwd, undefined);
+      const { config, mocks } = await loadProject(cwd, undefined);
+      const { skipped } = choosePush(mocks, await writtenSlugs(cwd, config), []);
       const server = await startMockServer(mocks, { latency: "none" });
       const client = createClient();
 
@@ -127,7 +129,7 @@ const createProject = async () => {
           await server[Symbol.asyncDispose]();
         },
         client,
-        recordedSlugs,
+        skippedByPush: skipped,
       };
     },
   };
@@ -148,7 +150,7 @@ describe("a recorded MCP server", () => {
 
     {
       await using served = await project.serve();
-      assert.deepEqual([...served.recordedSlugs], ["orders"]);
+      assert.deepEqual(served.skippedByPush, ["orders"]);
       assert.deepEqual(meaning(await explore(served.client)), meaning(real));
     }
 
@@ -170,7 +172,7 @@ describe("a recorded MCP server", () => {
     );
 
     await using promoted = await project.serve();
-    assert.equal(promoted.recordedSlugs.size, 0);
+    assert.deepEqual(promoted.skippedByPush, []);
     assert.deepEqual(meaning(await explore(promoted.client)), meaning(real));
   });
 
