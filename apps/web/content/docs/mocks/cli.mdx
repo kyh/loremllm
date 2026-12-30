@@ -1,0 +1,59 @@
+---
+title: Command line
+description: Serve, test and sample your mocks with the loremllm command.
+---
+
+The `loremllm` command needs Node 22.18 or newer. It reads `loremllm.config.ts` and any mocks saved as JSON.
+
+| Command                            | What it does                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------ |
+| `loremllm init`                    | Writes a starter config                                                                    |
+| `loremllm dev`                     | Serves your mocks, with an inspector at `/_inspect`                                        |
+| `loremllm test <mock> "<prompt>"`  | Shows which scenario answers a prompt, and its reply                                       |
+| `loremllm route <mock> "<prompt>"` | Sends a prompt many times and shows [where it lands](/docs/mocks/routing#checking-the-mix) |
+
+All but `init` take `--config <file>`.
+
+## loremllm dev
+
+| Flag         | Default | What it does                                                 |
+| ------------ | ------- | ------------------------------------------------------------ |
+| `--port`     | `4010`  | Port to listen on. `0` takes any free one                    |
+| `--latency`  | `real`  | `none`, `fast` or `real`                                     |
+| `--strict`   | off     | Exits with 1 as soon as a request matches no scenario        |
+| `--no-watch` |         | Doesn't restart when the config or a file it imports changes |
+
+Set your own defaults with `server: { port, latency }` in `defineConfig`.
+
+## In CI
+
+Start the server before the app, and wait for `/healthz`:
+
+```yaml
+- run: npx loremllm dev --latency none --strict &
+- run: npx wait-on http-get://localhost:4010/healthz
+- run: pnpm test:e2e
+  env:
+    OPENAI_BASE_URL: http://localhost:4010/m/support-bot/v1
+```
+
+`--strict` stops the server on a prompt no scenario expects, so the tests that follow fail too.
+
+## Mocks as JSON
+
+Every `*.json` in `loremllm/mocks` is served as well. The shape is the same as in code: a builder becomes its part, and a RegExp becomes `{ "regex": "refund", "flags": "i" }`.
+
+```json title="loremllm/mocks/support-bot.json"
+{
+  "slug": "support-bot",
+  "scenarios": [
+    {
+      "when": { "prompt": { "regex": "refund", "flags": "i" } },
+      "reply": { "type": "tool-call", "toolName": "lookupOrder", "input": { "id": "A-1042" } }
+    },
+    { "reply": { "type": "lorem", "sentences": 2 } }
+  ]
+}
+```
+
+`serializeMock` and `parseMock` convert between the two. Functions can't be saved, so use [placeholders](/docs/mocks/replies#functions) instead. Set another folder with `mocksDir` in `defineConfig`.

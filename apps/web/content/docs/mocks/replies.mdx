@@ -1,0 +1,124 @@
+---
+title: Replies
+description: Everything a mock can stream back, from text and tool calls to broken connections.
+---
+
+A reply is one part, a list of parts, or a function that returns either. Parts stream in order.
+
+```ts
+reply: [
+  reasoning("They want a refund. Look up the order first."),
+  toolCall("lookupOrder", { id: "A-1042" }),
+];
+```
+
+## Builders
+
+| Builder                           | Streams                                                                                                                   |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `text(string)`                    | Text                                                                                                                      |
+| `markdown(string)`                | Text, a line at a time                                                                                                    |
+| `lorem(options)`                  | Filler. `words`, `sentences` or `paragraphs`, each a number or `[min, max]`                                               |
+| `reasoning(string)`               | A reasoning block                                                                                                         |
+| `toolCall(name, input, options?)` | A [tool call](#tool-calls)                                                                                                |
+| `json(value)`                     | [Structured output](#structured-output)                                                                                   |
+| `source({ url, title })`          | A source, attached to the text before it                                                                                  |
+| `usage(tokens)`                   | [Token usage](#reasoning-and-usage) to report                                                                             |
+| `finish(reason)`                  | How it ends: `"stop"`, `"length"`, `"content-filter"` or `"tool-calls"`                                                   |
+| `delay(ms)`                       | A pause                                                                                                                   |
+| `error(status, options?)`         | An [HTTP error](#failures)                                                                                                |
+| `fault(kind, options?)`           | A [broken connection](#failures)                                                                                          |
+| `sequence(...replies)`            | A different reply each time the scenario answers in a conversation. The last one repeats, or `{ loop: true }` starts over |
+| `oneOf(choices)`                  | One of several, [by weight](/docs/mocks/routing)                                                                          |
+
+## Functions
+
+A function gets the request and returns a reply. It can be async.
+
+```ts
+{
+  when: { prompt: /weather in (?<city>[a-z ]+)/i },
+  reply: ({ match }) => toolCall("getWeather", { city: match?.groups?.city ?? "Lisbon" }),
+}
+```
+
+| Field                         | Value                                                       |
+| ----------------------------- | ----------------------------------------------------------- |
+| `messages`, `lastUserMessage` | The conversation, and the text of its last user message     |
+| `toolResults`                 | The results the request ends with, by tool name             |
+| `match`                       | What the scenario's RegExp matched                          |
+| `turn`, `model`               | The turn number, and the requested model                    |
+| `headers`, `metadata`         | The request's headers without credentials, and its metadata |
+| `seed`                        | The request's seed, for randomness of your own              |
+
+Strings can use the same fields without a function: `"You asked: {{lastUserMessage}}"`, `"{{match.groups.city}}"`, `"{{toolResults.lookupOrder.total}}"`. A string that is one whole placeholder keeps its type, so a number stays a number. `{{faker.person.fullName}}` works too, once you install `@faker-js/faker`.
+
+## Tool calls
+
+By default a tool call ends the reply, and your code runs the tool. See [Tool loops](/docs/mocks/scenarios#tool-loops). Several calls in one reply are parallel calls.
+
+For UI work, resolve the call in the reply. `useChat` and eve clients then render it finished:
+
+```ts
+reply: [
+  toolCall("getWeather", { city: "Lisbon" }, { output: { tempC: 21 } }),
+  text("It's 21°C in Lisbon."),
+];
+```
+
+Use `{ error: "Order not found" }` for one that failed. OpenAI's and Anthropic's formats can't carry a result from the model, so there it's a plain call.
+
+## Structured output
+
+`json(value)` answers a request for structured output, and `json({ schema: true })` builds a value from the schema the request sent, with its formats, enums and bounds respected. Mix in fixed fields with `json({ schema: true, values: { currency: "USD" } })`.
+
+A value that doesn't fit the request's schema gets a `422`, so the mistake shows up in your mock. When an Anthropic request forces a tool, the value arrives as that tool's input.
+
+## Reasoning and usage
+
+Reasoning streams as summary events on OpenAI Responses, and as `thinking` blocks on Anthropic when the request turns thinking on. Chat Completions can't carry it.
+
+Every response reports token usage. The counts are estimates, not a tokenizer's. When a test needs exact numbers, set them:
+
+```ts
+reply: [text("Done."), usage({ inputTokens: 1200, outputTokens: 18, cachedInputTokens: 1000 })];
+```
+
+With `pricing` on the mock, the inspector, `engine.requests` and the AI SDK stream's metadata show a cost.
+
+## Failures
+
+`error` sends a real error response in the provider's own shape, so SDKs throw their usual classes:
+
+```ts
+error(429, { retryAfter: 2 }); // OpenAI.RateLimitError, Anthropic.RateLimitError
+error(529); // Anthropic's overloaded_error. Other formats get a 503
+```
+
+After other parts, the error arrives inside the stream instead. `fault` breaks the connection:
+
+| Call                                  | What happens                                                      |
+| ------------------------------------- | ----------------------------------------------------------------- |
+| `fault("abort", { afterChunks })`     | The connection drops, after that many chunks if you give a number |
+| `fault("timeout", { afterMs })`       | Nothing more arrives, and it drops after 30 seconds or `afterMs`  |
+| `fault("malformed", { afterChunks })` | A chunk that isn't valid JSON                                     |
+
+To test a retry, fail once and then answer:
+
+```ts
+reply: sequence(error(429, { retryAfter: 1 }), text("OK"));
+```
+
+## Timing
+
+Set `stream` on a mock or a scenario:
+
+| Setting          | Default    | What it does                                                       |
+| ---------------- | ---------- | ------------------------------------------------------------------ |
+| `initialDelayMs` | `200`      | Wait before the first chunk                                        |
+| `chunking`       | `"word"`   | Split text by `"word"`, `"line"` or a RegExp                       |
+| `chunkDelayMs`   | `[10, 30]` | Wait between chunks: a number, a range, or a function of the chunk |
+| `toolDelayMs`    | `300`      | Extra wait before a tool call                                      |
+| `pattern`        | `"steady"` | `"bursty"` groups chunks between pauses, `"jitter"` varies them    |
+
+Tests rarely want any of it. `latency: "none"`, `loremllm dev --latency none` or the header `loremllm-latency: none` sends everything at once. eve clients get only `chunkDelayMs`.

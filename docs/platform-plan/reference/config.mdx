@@ -37,13 +37,13 @@ export default defineConfig({
 
 ## Scenario
 
-| Field    | Type                                 | Description                                                    |
-| -------- | ------------------------------------ | -------------------------------------------------------------- |
-| `name`   | `string`                             | Shown in the inspector and assertions                          |
-| `when`   | `When`                               | See [Matching](/docs/mocks/matching). Omit to match everything |
-| `reply`  | `Reply \| Reply[] \| (ctx) => Reply` | See [Replies](/docs/mocks/replies)                             |
-| `stream` | `StreamSettings`                     | Overrides the mock's stream settings                           |
-| `model`  | `string`                             | Overrides the reported model                                   |
+| Field    | Type                                 | Description                                                     |
+| -------- | ------------------------------------ | --------------------------------------------------------------- |
+| `name`   | `string`                             | Shown in the inspector and assertions                           |
+| `when`   | `When`                               | See [Matching](/docs/mocks/scenarios). Omit to match everything |
+| `reply`  | `Reply \| Reply[] \| (ctx) => Reply` | See [Replies](/docs/mocks/replies)                              |
+| `stream` | `StreamSettings`                     | Overrides the mock's stream settings                            |
+| `model`  | `string`                             | Overrides the reported model                                    |
 
 ## JSON mocks
 

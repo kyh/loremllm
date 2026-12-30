@@ -1,0 +1,58 @@
+---
+title: Weighted results
+description: Give one prompt several possible replies, drawn by weight, and get the same draw every time.
+---
+
+A real model doesn't answer a question the same way each time. `oneOf` gives a scenario several results and draws one by weight:
+
+```ts
+import { defineMock, oneOf, text, toolCall } from "loremllm";
+
+export const supportBot = defineMock("support-bot", {
+  scenarios: [
+    {
+      name: "cancel",
+      when: { semantic: "How do I cancel my subscription?" },
+      reply: oneOf([
+        {
+          name: "steps",
+          weight: 7,
+          reply: text("Go to Settings, then Billing, then Cancel plan."),
+        },
+        { name: "retention", weight: 2, reply: text("Before you go: 50% off your next 3 months?") },
+        { name: "escalate", weight: 1, reply: toolCall("escalateToHuman", { reason: "cancel" }) },
+      ]),
+    },
+  ],
+});
+```
+
+Any reply can go in a result, failures included. `weight` is 1 when you leave it out.
+
+## Seeds
+
+Draws are random but not flaky: **the same request always gets the same result**. The seed comes from the mock, the scenario and what the request says. Ids and conversations don't count, so a new chat with the same words gets the same answer.
+
+| To                            | Do                                                                           |
+| ----------------------------- | ---------------------------------------------------------------------------- |
+| Pick one result for a request | Send the header `loremllm-result: retention`                                 |
+| Always pick it in a test      | `createMockEngine(supportBot, { pins: new Map([["cancel", "retention"]]) })` |
+| Draw again for one request    | Send `loremllm-seed: <anything>`                                             |
+| Draw again for the whole mock | Set `seed` on the mock or the engine                                         |
+| Get a new draw every time     | Send `loremllm-seed: random`                                                 |
+
+The seed also decides `lorem` text, JSON made from a schema, fake data and stream timing.
+
+## Checking the mix
+
+`loremllm route` sends one prompt many times and prints where it landed:
+
+```bash
+npx loremllm route support-bot "I want out of my subscription"
+```
+
+```
+cancel  steps       69.8%
+cancel  retention   20.3%
+cancel  escalate     9.9%
+```

@@ -75,7 +75,7 @@ export const docsPage: ProsePage = {
   blocks: [
     {
       kind: "paragraph",
-      text: `${siteConfig.name} has one public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, plus an eve-protocol host per collection and two npm packages that run in your own code. The machine-readable contract is \`/openapi.json\`.`,
+      text: `${siteConfig.name} has one public HTTP endpoint, \`POST ${siteConfig.url}/api/chat\`, plus an eve-protocol host per collection and npm packages that run in your own code. The machine-readable contract is \`/openapi.json\`.`,
     },
     { kind: "heading", text: "POST /api/chat" },
     {

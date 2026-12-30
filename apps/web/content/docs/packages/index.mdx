@@ -1,14 +1,19 @@
 ---
 title: Overview
-description: Two npm packages that stream scripted replies from your own code.
+description: The npm packages, and which to reach for.
 ---
 
-Both packages take the same thing: a function that yields the parts of a reply. Nothing leaves your process, and neither needs an account.
+Nothing leaves your machine, and none of them needs an account.
 
-| Package                                     | Use it when your UI is built on                    |
-| ------------------------------------------- | -------------------------------------------------- |
-| [`@loremllm/ai-sdk`](/docs/packages/ai-sdk) | The Vercel AI SDK's `useChat`. Runs in the browser |
-| [`@loremllm/eve`](/docs/packages/eve)       | eve's `useEveAgent`. Runs in any server or a test  |
+| Package                                     | Use it when                                                                                        |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| [`loremllm`](/docs/mocks)                   | Your code calls OpenAI, Anthropic or the AI SDK's `generateText`. Runs a fake model with scenarios |
+| [`@loremllm/ai-sdk`](/docs/packages/ai-sdk) | Your UI uses the Vercel AI SDK's `useChat`. Runs in the browser                                    |
+| [`@loremllm/eve`](/docs/packages/eve)       | Your UI uses eve's `useEveAgent`. Runs in any server or a test                                     |
+
+## One function, two transports
+
+`@loremllm/ai-sdk` and `@loremllm/eve` take the same thing: a function that yields the parts of a reply.
 
 ```ts
 async function* mockResponse() {
@@ -28,4 +33,4 @@ One `mockResponse` can serve both. Some parts only exist on one side:
 
 eve's protocol has nothing to carry the last two rows, so `@loremllm/eve` fails the turn rather than drop them.
 
-`@loremllm/transport` is the old name for both. It still works, but is deprecated.
+`@loremllm/transport` is the old name for these two. It still works, but is deprecated.

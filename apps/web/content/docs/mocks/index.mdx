@@ -1,0 +1,106 @@
+---
+title: Overview
+description: Define a fake model in code, then point an OpenAI, Anthropic, AI SDK or eve client at it.
+---
+
+A **mock** is a fake model you define in code. It has a list of [scenarios](/docs/mocks/scenarios): which requests to recognise, and what to answer. It runs on your machine and speaks each provider's own format, so your app talks to it the way it talks to the provider. You change a base URL, nothing else.
+
+```bash
+npm install -D loremllm
+npx loremllm init
+```
+
+`init` writes a `loremllm.config.ts`:
+
+```ts title="loremllm.config.ts"
+import { defineConfig, defineMock, lorem, text, toolCall } from "loremllm";
+
+export default defineConfig({
+  mocks: [
+    defineMock("support-bot", {
+      model: "gpt-4.1",
+      scenarios: [
+        {
+          name: "refund",
+          when: { prompt: /refund/i },
+          reply: toolCall("lookupOrder", { id: "A-1042" }),
+        },
+        {
+          name: "refunded",
+          when: { toolResult: "lookupOrder" },
+          reply: text("Done. $48 is on its way back to your card."),
+        },
+        { name: "fallback", reply: lorem({ sentences: 2 }) },
+      ],
+    }),
+  ],
+});
+```
+
+Serve it:
+
+```bash
+npx loremllm dev
+```
+
+Then point your client at it:
+
+```ts
+import OpenAI from "openai";
+
+const openai = new OpenAI({
+  baseURL: "http://localhost:4010/m/support-bot/v1",
+  apiKey: "not-checked",
+});
+```
+
+Ask it to "refund order A-1042" and it calls `lookupOrder`. Your code runs the real tool and sends the result back, and the second scenario answers. It does the same on every run.
+
+Open `http://localhost:4010/_inspect` to see each request, the scenario that answered it, and why the others didn't.
+
+## Without a server
+
+`createMockEngine` runs a mock in your own process. Its `fetch` goes to any SDK that takes one:
+
+```ts
+import OpenAI from "openai";
+import { createMockEngine } from "loremllm";
+import { supportBot } from "./mocks";
+
+const engine = createMockEngine(supportBot, { latency: "none" });
+
+const openai = new OpenAI({
+  apiKey: "not-checked",
+  baseURL: "http://mock.test/v1",
+  fetch: engine.fetch,
+});
+
+engine.requests; // every request it answered, with its scenario, reply and chunks
+await engine.reset(); // forgets requests and conversations
+```
+
+| Option            | What it does                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------- |
+| `latency`         | `"real"` (default), `"fast"` or `"none"`                                            |
+| `seed`            | Used in place of the mock's own [seed](/docs/mocks/routing#seeds)                   |
+| `pins`            | A `Map` of scenario name to the [result](/docs/mocks/routing#seeds) it always picks |
+| `embed`           | Your own embedding function for [semantic matching](/docs/mocks/scenarios#semantic) |
+| `store`           | Where conversations live. In memory by default                                      |
+| `eveSessionStore` | Where eve sessions live. In memory by default                                       |
+| `onRequest`       | Called with each request's log                                                      |
+| `maxRequests`     | How many requests `engine.requests` keeps. 1,000 by default                         |
+
+`engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does.
+
+## Mock options
+
+| Option        | What it does                                                                                               |
+| ------------- | ---------------------------------------------------------------------------------------------------------- |
+| `scenarios`   | What to match and what to answer. See [Scenarios](/docs/mocks/scenarios)                                   |
+| `model`       | The model name responses report. By default, the one the request asked for                                 |
+| `stream`      | [Stream timing](/docs/mocks/replies#timing)                                                                |
+| `seed`        | Changes every [random draw](/docs/mocks/routing#seeds)                                                     |
+| `pricing`     | `{ inputPerMillion, outputPerMillion }`. Adds a `cost` to [usage](/docs/mocks/replies#reasoning-and-usage) |
+| `description` | A note for people. Nothing reads it                                                                        |
+
+Mocks run on your machine or in your own app. [Collections](/docs/collections/managing) are the hosted way to store answers, and are separate from them.

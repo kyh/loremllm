@@ -1,0 +1,99 @@
+import { existsSync } from "node:fs";
+import { readdir, readFile } from "node:fs/promises";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+
+import { z } from "zod";
+
+import type { LoremLLMConfig } from "../config.ts";
+import { jsonValue } from "../json.ts";
+import { parseMock } from "../mock-schema.ts";
+import type { Mock } from "../types.ts";
+
+export const DEFAULT_CONFIG = "loremllm.config.ts";
+
+const DEFAULT_MOCKS_DIR = "loremllm/mocks";
+
+/** An error whose message is all the person needs to see. */
+export class CliError extends Error {
+  override name = "CliError";
+}
+
+const configModule = z.object({
+  default: z.custom<LoremLLMConfig>(
+    (value) =>
+      z.object({ mocks: z.array(z.object({ slug: z.string() })) }).safeParse(value).success,
+    "loremllm.config.ts must `export default defineConfig({ mocks: […] })`.",
+  ),
+});
+
+const loadConfig = async (file: string) => {
+  const loaded: unknown = await import(pathToFileURL(file).href);
+  const parsed = configModule.safeParse(loaded);
+
+  if (!parsed.success) {
+    throw new CliError(parsed.error.issues[0]?.message ?? `${file} isn't a LoremLLM config.`);
+  }
+
+  return parsed.data.default;
+};
+
+const loadJsonMocks = async (directory: string) => {
+  if (!existsSync(directory)) {
+    return [];
+  }
+
+  const names = await readdir(directory);
+
+  return await Promise.all(
+    names
+      .filter((name) => name.endsWith(".json"))
+      .toSorted()
+      .map(async (name) => {
+        const file = path.join(directory, name);
+
+        try {
+          return parseMock(jsonValue.parse(JSON.parse(await readFile(file, "utf-8"))));
+        } catch (error) {
+          throw new CliError(`${file}: ${error instanceof Error ? error.message : "unreadable"}`, {
+            cause: error,
+          });
+        }
+      }),
+  );
+};
+
+/** The config and every mock it serves. A mock in the config wins over a JSON one of its slug. */
+export const loadProject = async (cwd: string, configPath: string | undefined) => {
+  const file = path.resolve(cwd, configPath ?? DEFAULT_CONFIG);
+  const found = existsSync(file);
+
+  if (!found && configPath !== undefined) {
+    throw new CliError(`There's no config at ${file}.`);
+  }
+
+  const config: LoremLLMConfig = found ? await loadConfig(file) : { mocks: [] };
+  const saved = await loadJsonMocks(path.resolve(cwd, config.mocksDir ?? DEFAULT_MOCKS_DIR));
+
+  const mocks = new Map<string, Mock>([...saved, ...config.mocks].map((mock) => [mock.slug, mock]));
+
+  if (mocks.size === 0) {
+    throw new CliError(
+      `No mocks found in ${DEFAULT_CONFIG} or ${DEFAULT_MOCKS_DIR}. Run \`loremllm init\` to start with one.`,
+    );
+  }
+
+  return { config, mocks: [...mocks.values()] };
+};
+
+export const findMock = (mocks: Mock[], slug: string) => {
+  const mock = mocks.find((candidate) => candidate.slug === slug);
+
+  if (mock === undefined) {
+    throw new CliError(
+      `There's no mock named "${slug}". This project has ${mocks.map((candidate) => candidate.slug).join(", ")}.`,
+    );
+  }
+
+  return mock;
+};

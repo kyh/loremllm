@@ -51,7 +51,7 @@ const publicCopy = new Map([
   ...docs,
   ...[
     "README.md",
-    ...files(REPO, "packages/{ai-sdk,eve,transport}/README.md"),
+    ...files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/README.md"),
     ...files(REPO, "packages/service/scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
@@ -299,6 +299,99 @@ describe("the docs cover the public API", () => {
   });
 });
 
+const packageSource = (file: string) => read(REPO, `packages/loremllm/src/${file}`);
+
+const firstColumn = (url: string, heading: string) =>
+  tableRows(section(docsPage(url), heading))
+    .slice(1)
+    .map(([name = ""]) => name);
+
+const codeNames = (cells: string[]) =>
+  cells.flatMap((cell) => matches(cell, /`(?<name>[\w./-]+)/gu).flat()).toSorted();
+
+const fieldsOf = (name: string) => {
+  const [, body = ""] = packageSource("types.ts").split(`export interface ${name} {`);
+
+  return matches(body.split("\n}")[0] ?? "", /^ {2}(?<field>\w+)\??:/gmu)
+    .flat()
+    .toSorted();
+};
+
+describe("the docs cover the loremllm package", () => {
+  test("every condition, stream setting and mock option", () => {
+    const documented = {
+      MockOptions: codeNames(firstColumn("/docs/mocks", "## Mock options")),
+      StreamSettings: codeNames(firstColumn("/docs/mocks/replies", "## Timing")),
+      When: codeNames(firstColumn("/docs/mocks/scenarios", "## Conditions")),
+    };
+
+    for (const [name, fields] of Object.entries(documented)) {
+      assert.deepEqual(fields, fieldsOf(name), name);
+    }
+  });
+
+  test("every reply builder", () => {
+    const [exported = ""] = packageSource("index.ts").split('} from "./builders.ts"');
+
+    const builders = matches(exported, /(?<name>\w+),/gu)
+      .flat()
+      .filter((name) => name !== "defineMock");
+
+    assert.deepEqual(
+      codeNames(firstColumn("/docs/mocks/replies", "## Builders")),
+      builders.toSorted(),
+    );
+  });
+
+  test("every header read and sent", () => {
+    const engine = packageSource("engine.ts");
+    const code = `${engine}${packageSource("request.ts")}`;
+
+    assert.deepEqual(
+      codeNames(firstColumn("/docs/mocks/endpoints", "## Request headers")),
+      [...new Set(matches(code, /headers\["(?<header>loremllm-[a-z-]+)"\]/gu).flat())].toSorted(),
+    );
+
+    assert.deepEqual(
+      codeNames(firstColumn("/docs/mocks/endpoints", "## Response headers")),
+      [...new Set(matches(engine, /^ {2}"(?<header>loremllm-[a-z-]+)",$/gmu).flat())].toSorted(),
+    );
+  });
+
+  test("every route and problem type", () => {
+    const routes = firstColumn("/docs/mocks/endpoints", "## Routes").flatMap((cell) =>
+      matches(cell, /`(?:GET |POST )(?<route>[^`]+)`/gu).flat(),
+    );
+
+    assert.deepEqual(
+      routes.toSorted(),
+      matches(packageSource("engine.ts"), /^ {2}"(?<route>\/(?:v1|api)\/[^"]+)",$/gmu)
+        .flat()
+        .toSorted(),
+    );
+
+    const problems = tableRows(
+      section(docsPage("/docs/mocks/endpoints"), "## When the mock itself can't answer"),
+    )
+      .slice(1)
+      .map(([status = "", type = ""]) =>
+        [...matches(type, /<span id="(?<id>[^"]+)">`\k<id>`<\/span>/gu).flat(), status]
+          .join(" ")
+          .replaceAll("`", ""),
+      );
+
+    assert.deepEqual(
+      problems.toSorted(),
+      matches(
+        packageSource("problem.ts"),
+        /"?(?<type>[a-z-]+)"?: \{[^}]*?status: (?<status>\d{3})/gu,
+      )
+        .map((groups) => groups.join(" "))
+        .toSorted(),
+    );
+  });
+});
+
 const packageManifest = z.object({
   bin: z.union([z.string(), z.record(z.string(), z.string())]).optional(),
   exports: z.record(z.string(), z.object({ import: z.string() })),
@@ -306,7 +399,7 @@ const packageManifest = z.object({
 });
 
 const PUBLISHED_PACKAGES = new Map(
-  files(REPO, "packages/{ai-sdk,eve,transport}/package.json").map((file) => {
+  files(REPO, "packages/{ai-sdk,eve,loremllm,transport}/package.json").map((file) => {
     const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
 
     return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];
@@ -314,9 +407,12 @@ const PUBLISHED_PACKAGES = new Map(
 );
 
 const publishedEntry = (specifier: string) => {
-  const [scope = "", name = "", ...subpath] = specifier.split("/");
-  const published = PUBLISHED_PACKAGES.get(`${scope}/${name}`);
-  const target = published?.manifest.exports[[".", ...subpath].join("/")]?.import;
+  const segments = specifier.split("/");
+  const nameLength = specifier.startsWith("@") ? 2 : 1;
+  const published = PUBLISHED_PACKAGES.get(segments.slice(0, nameLength).join("/"));
+
+  const target =
+    published?.manifest.exports[[".", ...segments.slice(nameLength)].join("/")]?.import;
 
   return published === undefined || target === undefined
     ? undefined
@@ -360,7 +456,10 @@ describe("the public copy names only what exists", () => {
   });
 
   test("code samples import names the packages export", async () => {
-    const imports = inCopy(/import \{(?<names>[^}]+)\} from "(?<specifier>@loremllm\/[^"]+)"/gu);
+    const imports = inCopy(
+      /import \{(?<names>[^}]+)\} from "(?<specifier>@loremllm\/[^"]+|loremllm(?:\/[^"]+)?)"/gu,
+    );
+
     assert.ok(imports.length > 0);
 
     await Promise.all(
