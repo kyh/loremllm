@@ -27,6 +27,7 @@ const responseSchema = z.strictObject({
 
 const exchangeSchema = z.strictObject({ request: requestSchema, response: responseSchema });
 
+/** Checks what a recording file holds. */
 export const recordingSchema = z.strictObject({
   exchanges: z.array(exchangeSchema),
   version: z.literal(1),

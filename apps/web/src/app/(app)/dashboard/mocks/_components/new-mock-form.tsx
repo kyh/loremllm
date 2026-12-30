@@ -13,14 +13,42 @@ import { orpc } from "#/orpc/browser.ts";
 import type { TemplateName } from "./mock-templates.ts";
 import { MOCK_TEMPLATES } from "./mock-templates.ts";
 
+type Source = TemplateName | "recordings";
+
+const RECORDINGS = {
+  hint: "Files that loremllm record saved on your machine",
+  label: "From recordings",
+  slug: "recorded",
+};
+
 const TEMPLATE_NAMES: TemplateName[] = ["blank", "support", "rag", "coding", "extraction"];
+
+const SOURCES: Source[] = [...TEMPLATE_NAMES, "recordings"];
+
+const sourceOf = (source: Source) =>
+  source === "recordings" ? RECORDINGS : MOCK_TEMPLATES[source];
+
+const definitionFrom = async (source: Source, slug: string, files: File[]) => {
+  if (source !== "recordings") {
+    return { ...MOCK_TEMPLATES[source].definition, slug };
+  }
+
+  const { mockFromFiles } = await import("loremllm/recordings");
+
+  const contents = await Promise.all(
+    files.map(async (file) => ({ name: file.name, text: await file.text() })),
+  );
+
+  return await mockFromFiles(slug, contents);
+};
 
 export const NewMockForm = () => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const [template, setTemplate] = useState<TemplateName>("blank");
+  const [source, setSource] = useState<Source>("blank");
   const [slug, setSlug] = useState("");
-  const { definition, slug: suggested } = MOCK_TEMPLATES[template];
+  const [files, setFiles] = useState<File[]>([]);
+  const { slug: suggested } = sourceOf(source);
 
   const createMock = useMutation({
     ...orpc.mock.create.mutationOptions(),
@@ -34,9 +62,19 @@ export const NewMockForm = () => {
     },
   });
 
+  const readSource = useMutation({
+    mutationFn: async () => await definitionFrom(source, slug || suggested, files),
+    onError: (error) => {
+      toast.error(error.message);
+    },
+    onSuccess: (definition) => {
+      createMock.mutate({ definition });
+    },
+  });
+
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    createMock.mutate({ definition: { ...definition, slug: slug || suggested } });
+    readSource.mutate();
   };
 
   return (
@@ -44,7 +82,7 @@ export const NewMockForm = () => {
       <fieldset className="grid gap-2">
         <legend className="pb-2 text-sm font-medium">Start from</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {TEMPLATE_NAMES.map((name) => (
+          {SOURCES.map((name) => (
             <label
               key={name}
               className="hover:bg-muted has-checked:border-foreground has-focus-visible:ring-ring/50 border-border flex cursor-pointer flex-col gap-0.5 rounded-md border p-3 has-focus-visible:ring-3"
@@ -53,18 +91,37 @@ export const NewMockForm = () => {
                 type="radio"
                 name="template"
                 value={name}
-                checked={name === template}
+                checked={name === source}
                 onChange={() => {
-                  setTemplate(name);
+                  setSource(name);
                 }}
                 className="sr-only"
               />
-              <span className="text-sm font-medium">{MOCK_TEMPLATES[name].label}</span>
-              <span className="text-muted-foreground text-xs">{MOCK_TEMPLATES[name].hint}</span>
+              <span className="text-sm font-medium">{sourceOf(name).label}</span>
+              <span className="text-muted-foreground text-xs">{sourceOf(name).hint}</span>
             </label>
           ))}
         </div>
       </fieldset>
+      {source === "recordings" && (
+        <div className="grid gap-1.5">
+          <Label htmlFor="new-mock-recordings">Recordings</Label>
+          <Input
+            id="new-mock-recordings"
+            type="file"
+            accept=".json,application/json"
+            multiple
+            required
+            onChange={(event) => {
+              setFiles([...(event.target.files ?? [])]);
+            }}
+          />
+          <p className="text-muted-foreground text-xs">
+            Pick every file in one mock&apos;s folder of <code>loremllm/recordings</code>. The
+            prompts and replies in them become scenarios that your project can read.
+          </p>
+        </div>
+      )}
       <div className="grid gap-1.5">
         <Label htmlFor="new-mock-slug">Name</Label>
         <Input
@@ -83,7 +140,7 @@ export const NewMockForm = () => {
         </p>
       </div>
       <div className="flex justify-end">
-        <Button type="submit" loading={createMock.isPending}>
+        <Button type="submit" loading={readSource.isPending || createMock.isPending}>
           Create mock
         </Button>
       </div>

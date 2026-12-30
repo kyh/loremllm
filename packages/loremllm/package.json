@@ -48,6 +48,10 @@
     "./node": {
       "types": "./dist/node/server.d.ts",
       "import": "./dist/node/server.js"
+    },
+    "./recordings": {
+      "types": "./dist/recordings.d.ts",
+      "import": "./dist/recordings.js"
     }
   },
   "publishConfig": {

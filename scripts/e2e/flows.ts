@@ -97,7 +97,13 @@ const createCollection = async (page: Page, baseUrl: string, name: string) => {
 
 const MOCK_PAGE = "apps/web/src/app/(app)/dashboard/mocks/[mock]/_components";
 
-const createMock = async (page: Page, baseUrl: string, template: string, slug: string) => {
+const createMock = async (
+  page: Page,
+  baseUrl: string,
+  template: string,
+  slug: string,
+  recording?: string,
+) => {
   await openHydrated(page, `${baseUrl}/dashboard`);
   const newMock = page.getByRole("button", { name: "New mock" });
 
@@ -108,11 +114,51 @@ const createMock = async (page: Page, baseUrl: string, template: string, slug: s
   }
 
   await page.getByText(template, { exact: true }).click();
+
+  if (recording !== undefined) {
+    await page.getByLabel("Recordings", { exact: true }).setInputFiles({
+      buffer: Buffer.from(recording),
+      mimeType: "application/json",
+      name: "refund.json",
+    });
+  }
+
   await page.getByRole("textbox", { name: "Name" }).fill(slug);
   await page.getByRole("button", { name: "Create mock" }).click();
   await page.waitForURL(`**/dashboard/mocks/${slug}`, { timeout: SEEN_WITHIN_MS });
   await page.getByRole("tab", { name: "Scenarios" }).waitFor({ timeout: SEEN_WITHIN_MS });
 };
+
+const RECORDING = JSON.stringify({
+  exchanges: [
+    {
+      request: {
+        body: { messages: [{ content: "Refund order A-1042", role: "user" }], model: "gpt-5" },
+        method: "POST",
+        path: "/v1/chat/completions",
+      },
+      response: {
+        atMs: 5,
+        content: {
+          type: "json",
+          value: {
+            choices: [
+              {
+                finish_reason: "stop",
+                index: 0,
+                message: { content: "On its way back.", role: "assistant" },
+              },
+            ],
+            id: "chatcmpl-1",
+          },
+        },
+        headers: { "content-type": "application/json" },
+        status: 200,
+      },
+    },
+  ],
+  version: 1,
+});
 
 const askMock = async (baseUrl: string, address: string, prompt: string) => {
   const response = await fetch(`${baseUrl}${new URL(address).pathname}/v1/chat/completions`, {
@@ -378,6 +424,19 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Create a project key, see it once, then revoke it",
+  },
+  "mock-from-recordings": {
+    files: ["apps/web/src/app/(app)/dashboard/mocks/_components/new-mock-form.tsx"],
+    route: "/dashboard",
+    run: async ({ baseUrl, page, stamp }) => {
+      await createMock(page, baseUrl, "From recordings", `recorded-${stamp}`, RECORDING);
+      await page.getByRole("textbox", { name: "Test the draft" }).fill("Refund order A-1042");
+      await page.getByRole("button", { exact: true, name: "Test" }).click();
+
+      return [await see(page, "Refund order A-1042 answered"), await see(page, "On its way back.")];
+    },
+    signsInItself: false,
+    summary: "Start a mock from a recording file, and get its reply",
   },
   "mock-edit": {
     files: [
