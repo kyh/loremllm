@@ -6,11 +6,11 @@ import { isJsonObject, parseJson } from "../json.ts";
 import { completeRequest, textContent } from "../request.ts";
 import type { ParsedRequest } from "../request.ts";
 import type {
-  Choice,
   MockMessage,
   MockRequest,
   MockTextContent,
   MockToolCallContent,
+  ReplyContext,
   ReplyPart,
   Scenario,
   StreamSettings,
@@ -20,6 +20,8 @@ import { parseMessages } from "../wire/anthropic.ts";
 import { parseChat } from "../wire/openai-chat.ts";
 import type { PreviousResponse } from "../wire/openai-responses.ts";
 import { parseResponses } from "../wire/openai-responses.ts";
+import { weighReplies } from "./choices.ts";
+import { mcpFromExchanges } from "./mcp.ts";
 import { readReply } from "./replies.ts";
 import type { RecordedEndpoint } from "./replies.ts";
 
@@ -169,19 +171,6 @@ const readInOrder: (exchanges: Exchange[], previous: Previous) => Promise<Answer
   return [...answered, ...(await readInOrder(rest, previous))];
 };
 
-const withoutUsage = (reply: ReplyPart[]) =>
-  JSON.stringify(reply.filter((part) => part.type !== "usage"));
-
-const choicesOf = (answers: Answered[]) =>
-  [...Map.groupBy(answers, ({ reply }) => withoutUsage(reply)).values()].flatMap(
-    ([first, ...same]) => {
-      const choice: Choice[] =
-        first === undefined ? [] : [{ reply: first.reply, weight: same.length + 1 }];
-
-      return choice;
-    },
-  );
-
 const nameOf = (when: When) => {
   const said = isString(when.prompt) ? when.prompt.replaceAll(/\s+/gu, " ").slice(0, 40) : "Empty";
   const { toolResult } = when;
@@ -208,6 +197,7 @@ const nameApart = (scenarios: Scenario[]) => {
 /**
  * Turns recordings into a mock: a scenario for each prompt and tool result, at the turn it came. A
  * request that was answered in several ways becomes a `oneOf`, weighted by how often each came back.
+ * What was recorded of an MCP server becomes the mock's `mcp` block.
  */
 export const mockFromRecordings = async (slug: string, recordings: Exchange[][]) => {
   const previous: Previous = new Map();
@@ -228,7 +218,11 @@ export const mockFromRecordings = async (slug: string, recordings: Exchange[][])
     }
 
     const when = conditionsOf(first.request);
-    const choices = choicesOf(answers);
+
+    const choices = weighReplies<ReplyPart, ReplyContext>(
+      answers.map(({ reply }) => reply),
+      (part) => part.type !== "usage",
+    );
 
     const scenario: Scenario = {
       name: nameOf(when),
@@ -240,7 +234,10 @@ export const mockFromRecordings = async (slug: string, recordings: Exchange[][])
     return [scenario];
   });
 
+  const mcp = mcpFromExchanges(recordings.flat());
+
   return defineMock(slug, {
+    ...(mcp !== undefined && { mcp }),
     scenarios: nameApart(
       scenarios.toSorted((left, right) => specificity(right) - specificity(left)),
     ),
