@@ -2,8 +2,9 @@ import { and, eq, sql } from "@repo/db";
 import { db } from "@repo/db/drizzle-client";
 import { mock, mockVersion } from "@repo/db/drizzle-schema";
 import { organization } from "@repo/db/drizzle-schema-auth";
+import { setTimeout as sleep } from "node:timers/promises";
 import { ORPCError } from "@orpc/server";
-import type { Mock, RequestLog } from "loremllm";
+import type { Mock, MockEngineOptions, RequestLog } from "loremllm";
 import { createMockEngine, MockProblemError, parseMock } from "loremllm";
 
 import { permissionsOfScopes } from "../access/permissions.ts";
@@ -23,6 +24,7 @@ const MAX_BODY_BYTES = 4 * 1024 * 1024;
 const MAX_ANSWER_MS = 120_000;
 const MAX_PLACEHOLDER_CHARS = 1024 * 1024;
 const PRUNE_ONE_IN = 20;
+const WATCH_MS = 3000;
 
 const parsedMocks = createLru<Mock>(200);
 
@@ -79,7 +81,7 @@ const findMock = async (address: MockAddress, headers: Headers) => {
     });
   }
 
-  return { ...found, slug };
+  return { ...found, isPinned: pinned !== undefined, slug };
 };
 
 type FoundMock = Awaited<ReturnType<typeof findMock>>;
@@ -149,6 +151,26 @@ const readBody = async (request: Request) => {
   return Buffer.concat(chunks);
 };
 
+// WARNING: not `AbortSignal.any`. Node can collect the signal it makes while an answer still streams, and then neither the caller leaving nor the time limit ends that answer.
+const answerSignal = (request: Request) => {
+  const stop = new AbortController();
+
+  const leave = () => {
+    stop.abort(request.signal.reason);
+  };
+
+  if (request.signal.aborted) {
+    leave();
+  }
+
+  request.signal.addEventListener("abort", leave, { once: true });
+  setTimeout(() => {
+    stop.abort(new DOMException("The answer took too long.", "TimeoutError"));
+  }, MAX_ANSWER_MS).unref();
+
+  return stop.signal;
+};
+
 const toEngineRequest = async (request: Request, path: string) => {
   const headers = new Headers([...request.headers].filter(([name]) => !HIDDEN_HEADERS.test(name)));
 
@@ -158,7 +180,7 @@ const toEngineRequest = async (request: Request, path: string) => {
     body: await readBody(request),
     headers,
     method: request.method,
-    signal: AbortSignal.any([request.signal, AbortSignal.timeout(MAX_ANSWER_MS)]),
+    signal: answerSignal(request),
   });
 };
 
@@ -201,6 +223,52 @@ const createStores = (mockId: string) => {
   };
 };
 
+const latestVersionOf = async ({ id, version }: FoundMock) => {
+  try {
+    const row = await db.query.mock.findFirst({ columns: { latestVersion: true }, where: { id } });
+
+    return row?.latestVersion ?? version;
+  } catch (error) {
+    console.error("Couldn't check a hosted mock for a new version:", error);
+
+    return version;
+  }
+};
+
+const watchVersions = (found: FoundMock) => (changed: () => void) => {
+  const stop = new AbortController();
+
+  const check: (known: FoundMock) => Promise<void> = async (known) => {
+    await sleep(WATCH_MS, undefined, { signal: stop.signal });
+    const version = await latestVersionOf(known);
+
+    if (version !== known.version) {
+      changed();
+    }
+
+    await check({ ...known, version });
+  };
+
+  const watch = async () => {
+    try {
+      await check(found);
+    } catch (error) {
+      if (!stop.signal.aborted) {
+        console.error("Stopped watching a hosted mock:", error);
+      }
+    }
+  };
+
+  void watch();
+
+  return () => {
+    stop.abort();
+  };
+};
+
+const durationOf = (log: RequestLog) =>
+  log.mcp === undefined ? (log.chunks.at(-1)?.atMs ?? 0) : Date.now() - Date.parse(log.at);
+
 const SCRIPTED_FAULT = "The mock closed the connection, as its reply says to.";
 
 const brokenResponse = () =>
@@ -234,8 +302,8 @@ export const answerMockRequest = async (
   const definition = definitionOf(found);
   const engineRequest = await toEngineRequest(request, address.path);
 
-  const save = async (log: RequestLog) => {
-    await saveRequest(db, { log, mockId: found.id, version: found.version });
+  const save = async (log: RequestLog, durationMs: number) => {
+    await saveRequest(db, { durationMs, log, mockId: found.id, version: found.version });
 
     if (Math.random() * PRUNE_ONE_IN < 1) {
       await pruneRequests(db, found.id);
@@ -243,17 +311,25 @@ export const answerMockRequest = async (
     }
   };
 
-  const engine = createMockEngine(definition, {
+  const options: MockEngineOptions = {
     ...createStores(found.id),
     embed: embedHosted,
     guard: createGuard(),
     maxPlaceholderChars: MAX_PLACEHOLDER_CHARS,
     onRequest: (log) => {
+      const durationMs = durationOf(log);
+
       defer(async () => {
-        await save(log);
+        await save(log, durationMs);
       });
     },
-  });
+  };
+
+  if (!found.isPinned) {
+    options.watchMcp = watchVersions(found);
+  }
+
+  const engine = createMockEngine(definition, options);
 
   let response: Response;
 

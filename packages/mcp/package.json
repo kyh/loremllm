@@ -1,0 +1,55 @@
+{
+  "name": "@loremllm/mcp",
+  "version": "0.1.0",
+  "description": "A fake MCP server for tests and local development. Script what each tool returns, then serve it over stdio, HTTP or in memory.",
+  "keywords": [
+    "ai",
+    "llm",
+    "mcp",
+    "mock",
+    "model-context-protocol",
+    "testing"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kyh/loremllm.git",
+    "directory": "packages/mcp"
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.ts",
+    "!src/test-support",
+    "CHANGELOG.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "clean": "git clean -xdf .cache .turbo dist node_modules",
+    "test": "node --test 'src/**/*.test.ts'",
+    "typecheck": "tsrs --noEmit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/server": "catalog:",
+    "loremllm": "workspace:^"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "catalog:",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "zod": "catalog:"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

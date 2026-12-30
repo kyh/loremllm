@@ -96,19 +96,36 @@ export const fitLog = (log: RequestLog) => {
   } satisfies z.infer<typeof jsonObject>;
 };
 
+const promptOf = ({ mcp, request }: RequestLog) => {
+  if (mcp === undefined) {
+    return request.lastUserMessage;
+  }
+
+  return Object.keys(mcp.arguments).length === 0
+    ? mcp.name
+    : `${mcp.name} ${JSON.stringify(mcp.arguments)}`;
+};
+
+interface AnsweredRequest {
+  durationMs: number;
+  log: RequestLog;
+  mockId: string;
+  version: number;
+}
+
 export const saveRequest = async (
   db: Db,
-  { log, mockId, version }: { log: RequestLog; mockId: string; version: number },
+  { durationMs, log, mockId, version }: AnsweredRequest,
 ) => {
   await db.insert(mockRequest).values({
     at: new Date(log.at),
     conversationId: log.request.conversationId.slice(0, MAX_PROMPT_CHARS),
-    durationMs: log.chunks.at(-1)?.atMs ?? 0,
+    durationMs,
     endpoint: log.request.endpoint,
     id: log.id,
     log: fitLog(log),
     mockId,
-    prompt: log.request.lastUserMessage.slice(0, MAX_PROMPT_CHARS),
+    prompt: promptOf(log).slice(0, MAX_PROMPT_CHARS),
     result: log.result,
     scenario: log.scenario,
     status: log.status,

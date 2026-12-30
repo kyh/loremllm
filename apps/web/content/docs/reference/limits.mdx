@@ -20,6 +20,8 @@ description: How often you can ask a project, and how much it can hold.
 
 The requests a minute belong to whoever owns the project. All its [hosted mocks](/docs/mocks/hosting), its collections and the [REST API](/docs/reference/rest-api) share them, whoever is asking. They cover `type: "chat"` requests and eve messages. `lorem` and `markdown` requests don't count, and neither does a request that was refused.
 
+Each MCP message to a mock counts as a request, such as listing its tools. The scenarios of a mock's tools count toward its 100.
+
 Past it, the [chat endpoint](/docs/endpoints/chat), a mock and the REST API answer `429` with the type [`loremllm-rate-limit`](/docs/reference/errors), and a collection's [eve](/docs/endpoints/eve) turn fails with `LOREMLLM_RATE_LIMIT`. The response carries two headers:
 
 | Header           | Value                                    |

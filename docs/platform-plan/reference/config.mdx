@@ -14,13 +14,12 @@ export default defineConfig({
 
 ## defineConfig
 
-| Option          | Type                | Description                                          |
-| --------------- | ------------------- | ---------------------------------------------------- |
-| `project`       | `string`            | Project slug to push to and pull from                |
-| `mocks`         | `Mock[]`            | Mock definitions                                     |
-| `mocksDir`      | `string`            | Folder for pulled mocks. Default `loremllm/mocks`    |
-| `recordingsDir` | `string`            | Folder for recordings. Default `loremllm/recordings` |
-| `server`        | `{ port, latency }` | Defaults for `loremllm dev`                          |
+| Option     | Type                | Description                                       |
+| ---------- | ------------------- | ------------------------------------------------- |
+| `project`  | `string`            | Project slug to push to and pull from             |
+| `mocks`    | `Mock[]`            | Mock definitions                                  |
+| `mocksDir` | `string`            | Folder for pulled mocks. Default `loremllm/mocks` |
+| `server`   | `{ port, latency }` | Defaults for `loremllm dev`                       |
 
 ## defineMock(slug, options)
 
@@ -30,7 +29,7 @@ export default defineConfig({
 | `visibility`  | `"public" \| "private"`                 | Default `"private"`                                                                  |
 | `stream`      | `StreamSettings`                        | `{ chunking, chunkDelayMs, initialDelayMs }`. See [Streaming](/docs/mocks/streaming) |
 | `scenarios`   | `Scenario[]`                            | See [Scenarios](/docs/mocks/scenarios)                                               |
-| `mcp`         | `McpDefinition`                         | See [MCP](/docs/endpoints/mcp)                                                       |
+| `mcp`         | `McpDefinition`                         | See [MCP](/docs/mocks/mcp)                                                           |
 | `seed`        | `string`                                | Seed for anything random                                                             |
 | `pricing`     | `{ inputPerMillion, outputPerMillion }` | Rates for cost estimates                                                             |
 | `description` | `string`                                | Shown in the dashboard                                                               |

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { it } from "node:test";
 
+import "./mcp/server.ts";
 import { defineMock, text } from "./builders.ts";
 import { createMockEngine } from "./engine.ts";
 import { mockEveHandler } from "./eve.ts";

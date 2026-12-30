@@ -1,0 +1,73 @@
+---
+title: "@loremllm/mcp"
+description: A fake MCP server for tests, over stdio, HTTP or in memory.
+---
+
+```bash
+npm install -D @loremllm/mcp
+```
+
+`createMockMcpServer` takes a `name` and the same [tools, resources and prompts](/docs/mocks/mcp) as a mock's `mcp` block:
+
+```ts title="mock-mcp.ts"
+import { createMockMcpServer, json, toolError } from "@loremllm/mcp";
+import { z } from "zod";
+
+const server = createMockMcpServer({
+  name: "orders",
+  tools: {
+    lookupOrder: {
+      description: "Find an order by id",
+      inputSchema: z.object({ id: z.string() }),
+      scenarios: [
+        { when: { input: { id: "A-1042" } }, reply: json({ status: "delivered", total: 48 }) },
+        { reply: toolError("Order not found") },
+      ],
+    },
+  },
+});
+
+server.connect();
+```
+
+`connect()` serves this process's stdin and stdout, for a client that starts the server itself:
+
+```json title="mcp.json"
+{
+  "mcpServers": {
+    "orders": { "command": "node", "args": ["mock-mcp.ts"] }
+  }
+}
+```
+
+## In a test
+
+Give `connect` one end of a pair, and your client the other:
+
+```ts
+import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
+
+const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+server.connect(serverTransport);
+
+const client = new Client({ name: "test", version: "1.0.0" });
+await client.connect(clientTransport);
+
+const result = await client.callTool({ name: "lookupOrder", arguments: { id: "A-1042" } });
+// result.structuredContent → { status: "delivered", total: 48 }
+
+server.calls;
+// [{ method: "tools/call", name: "lookupOrder", arguments: { id: "A-1042" }, result: { … } }]
+```
+
+## The server
+
+| Member             | What it does                                                                           |
+| ------------------ | -------------------------------------------------------------------------------------- |
+| `connect`          | Serves one client over a transport. stdin and stdout by default                        |
+| `listen({ port })` | Serves Streamable HTTP on this machine, and resolves its `url` and a `close`           |
+| `fetch`            | The same without a socket, for a `StreamableHTTPClientTransport` with your own `fetch` |
+| `calls`            | Every tool call, resource read and prompt it answered                                  |
+| `reset`            | Forgets its calls, and starts every `sequence` over                                    |
+
+Besides the `mcp` options, it takes `seed`, which changes every random draw, and `latency`: `"real"`, `"fast"` or `"none"`.

@@ -9,7 +9,9 @@ export interface EditorState {
   /** The version the draft started from. */
   version: number;
   scenarios: ScenarioDraft[];
-  /** Everything the mock sets besides its scenarios, as JSON. */
+  /** The mock's `mcp` block as JSON, or nothing when it isn't an MCP server. */
+  mcp: string;
+  /** Everything else the mock sets, as JSON. */
   options: string;
   openId: string | null;
   edited: boolean;
@@ -17,6 +19,7 @@ export interface EditorState {
 
 export type EditorEvent =
   | { type: "load"; definition: JsonObject; version: number }
+  | { type: "mcp"; mcp: string }
   | { type: "options"; options: string }
   | { type: "open"; id: string | null }
   | { type: "add"; scenario: ScenarioDraft; first?: boolean }
@@ -25,10 +28,11 @@ export type EditorEvent =
   | { type: "remove"; id: string };
 
 export const openEditor = (definition: JsonObject, version: number) => {
-  const { scenarios, slug: _slug, visibility: _visibility, ...options } = definition;
+  const { mcp, scenarios, slug: _slug, visibility: _visibility, ...options } = definition;
 
   return {
     edited: false,
+    mcp: mcp === undefined ? "" : JSON.stringify(mcp, null, 2),
     openId: null,
     options: JSON.stringify(options, null, 2),
     scenarios: z
@@ -54,6 +58,10 @@ export const editorReducer: EditorTransition = (state, event) => {
   switch (event.type) {
     case "load": {
       return openEditor(event.definition, event.version);
+    }
+
+    case "mcp": {
+      return { ...state, edited: true, mcp: event.mcp };
     }
 
     case "options": {
@@ -116,7 +124,7 @@ const writeNumbered = (draft: ScenarioDraft, index: number) => {
 };
 
 /** The draft as a definition to test or publish, or what has to be fixed first. */
-export const writeDefinition = (slug: string, { options, scenarios }: EditorState) => {
+export const writeDefinition = (slug: string, { mcp, options, scenarios }: EditorState) => {
   try {
     const parsed = jsonObject.safeParse(parseJson(options.trim() || "{}", "Mock options"));
 
@@ -129,6 +137,10 @@ export const writeDefinition = (slug: string, { options, scenarios }: EditorStat
       scenarios: scenarios.map(writeNumbered),
       slug,
     };
+
+    if (mcp.trim() !== "") {
+      definition.mcp = parseJson(mcp, "The MCP server");
+    }
 
     return { definition, ok: true } as const;
   } catch (error) {

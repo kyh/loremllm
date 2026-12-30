@@ -53,7 +53,10 @@ const publicCopy = new Map([
   ...docs,
   ...[
     "README.md",
-    ...files(REPO, "packages/{ai-sdk,anthropic,eve,loremllm,openai,test,transport}/README.md"),
+    ...files(
+      REPO,
+      "packages/{ai-sdk,anthropic,eve,loremllm,mcp,openai,record,test,transport}/README.md",
+    ),
     ...files(REPO, "packages/service/scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
@@ -406,6 +409,29 @@ describe("the docs cover the loremllm package", () => {
     );
   });
 
+  test("every MCP option, condition and builder", () => {
+    const page = "/docs/mocks/mcp";
+    const types = "mcp/types.ts";
+
+    assert.deepEqual(
+      codeNames(firstColumn(page, "## Server options")),
+      fieldsOf("McpDefinition", packageSource(types)),
+    );
+    assert.deepEqual(
+      codeNames(firstColumn(page, "### Conditions")),
+      fieldsOf("McpWhen", packageSource(types)),
+    );
+
+    const documented = codeNames(firstColumn(page, "### Results"));
+
+    for (const [builder] of matches(
+      packageSource("mcp/builders.ts"),
+      /^export const (?<builder>\w+)/gmu,
+    )) {
+      assert.ok(documented.includes(builder ?? ""), `${page} doesn't list ${builder ?? ""}`);
+    }
+  });
+
   test("every header read and sent", () => {
     const engine = packageSource("engine.ts");
     const code = `${engine}${packageSource("request.ts")}`;
@@ -428,7 +454,7 @@ describe("the docs cover the loremllm package", () => {
 
     assert.deepEqual(
       routes.toSorted(),
-      matches(packageSource("engine.ts"), /^ {2}"(?<route>\/(?:v1|api)\/[^"]+)",$/gmu)
+      matches(packageSource("engine.ts"), /^ {2}"(?<route>\/(?:(?:v1|api)\/[^"]+|mcp))",$/gmu)
         .flat()
         .toSorted(),
     );
@@ -488,13 +514,14 @@ const packageManifest = z.object({
 });
 
 const PUBLISHED_PACKAGES = new Map(
-  files(REPO, "packages/{ai-sdk,anthropic,eve,loremllm,openai,test,transport}/package.json").map(
-    (file) => {
-      const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
+  files(
+    REPO,
+    "packages/{ai-sdk,anthropic,eve,loremllm,mcp,openai,record,test,transport}/package.json",
+  ).map((file) => {
+    const manifest = packageManifest.parse(JSON.parse(read(REPO, file)));
 
-      return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];
-    },
-  ),
+    return [manifest.name, { dir: path.dirname(path.join(REPO, file)), manifest }];
+  }),
 );
 
 const publishedEntry = (specifier: string) => {

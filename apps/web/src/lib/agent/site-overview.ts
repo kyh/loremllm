@@ -12,7 +12,7 @@ export const siteSummary = `${siteConfig.name} mocks LLM responses: store input/
 
 export const siteIntroParagraphs: string[] = [
   `${siteConfig.name} is a set of tools for building and testing AI interfaces without paying for, or waiting on, a real language model. It is open source and built by ${siteConfig.author.name}.`,
-  "There are three ways to use it. A mock is a list of scenarios, each a condition and a reply: it answers the OpenAI, Anthropic, AI SDK and eve formats, on your machine with the `loremllm` npm package or hosted at `/m/<project>/<mock>`, so an existing client needs only a new base URL. The `@loremllm/ai-sdk` npm package is a chat transport for the Vercel AI SDK: you describe the exact message parts the UI should receive — text, reasoning, tool calls — and `useChat` streams them back with no network request at all. The hosted API at `/api/chat` does the same over HTTP: it streams lorem ipsum, replays a markdown string, or answers from a collection of recorded interactions, picking the closest one by embedding similarity.",
+  "There are three ways to use it. A mock is a list of scenarios, each a condition and a reply: it answers the OpenAI, Anthropic, AI SDK, eve and MCP formats, on your machine with the `loremllm` npm package or hosted at `/m/<project>/<mock>`, so an existing client needs only a new base URL. The `@loremllm/ai-sdk` npm package is a chat transport for the Vercel AI SDK: you describe the exact message parts the UI should receive — text, reasoning, tool calls — and `useChat` streams them back with no network request at all. The hosted API at `/api/chat` does the same over HTTP: it streams lorem ipsum, replays a markdown string, or answers from a collection of recorded interactions, picking the closest one by embedding similarity.",
 ];
 
 /**
@@ -73,7 +73,7 @@ export const agentEndpoints: ProseListItem[] = [
   },
   {
     label: "/m/<project>/<mock>",
-    text: "a hosted mock: `/v1/chat/completions`, `/v1/responses` and `/v1/embeddings`, `/v1/messages`, `/api/chat` and `/eve/v1/session`",
+    text: "a hosted mock: `/v1/chat/completions`, `/v1/responses` and `/v1/embeddings`, `/v1/messages`, `/api/chat`, `/eve/v1/session`, and `/mcp` for MCP clients",
   },
   {
     href: "/docs/reference/rest-api",

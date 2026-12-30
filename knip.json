@@ -22,11 +22,18 @@
     "packages/openai": {
       "includeEntryExports": false
     },
+    "packages/record": {
+      "includeEntryExports": false
+    },
     "packages/test": {
       "entry": [
         "src/test-support/{jest.config,matchers.jest,matchers.vitest,strip-types,vitest.config}.ts"
       ],
       "ignoreDependencies": ["expect"],
+      "includeEntryExports": false
+    },
+    "packages/mcp": {
+      "entry": ["src/test-support/stdio-server.ts"],
       "includeEntryExports": false
     },
     "packages/transport": {

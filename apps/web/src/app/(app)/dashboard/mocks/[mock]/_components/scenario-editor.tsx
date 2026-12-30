@@ -13,6 +13,7 @@ import type { RouterOutputs } from "@repo/contract";
 import { orpc } from "#/orpc/browser.ts";
 import type { EditorEvent, EditorState } from "./editor-state.ts";
 import { writeDefinition } from "./editor-state.ts";
+import { McpSection } from "./mcp-section.tsx";
 import { newScenario } from "./scenario-draft.ts";
 import { ScenarioRow } from "./scenario-row.tsx";
 import { TestPanel } from "./test-panel.tsx";
@@ -138,7 +139,9 @@ export const ScenarioEditor = ({ dispatch, editor, isReadOnly, mock }: ScenarioE
           })}
           {editor.scenarios.length === 0 ? (
             <li className="text-muted-foreground px-4 py-8 text-center text-sm">
-              No scenarios yet, so every request gets a 404.
+              {editor.mcp.trim() === ""
+                ? "No scenarios yet, so every request gets a 404."
+                : "No scenarios for model requests. The MCP server below has its own."}
             </li>
           ) : null}
         </ol>
@@ -154,6 +157,7 @@ export const ScenarioEditor = ({ dispatch, editor, isReadOnly, mock }: ScenarioE
             Add scenario
           </Button>
         )}
+        <McpSection mcp={editor.mcp} isReadOnly={isReadOnly} dispatch={dispatch} />
         <details className="border-border rounded-lg border">
           <summary className="focus-visible:ring-ring/50 cursor-pointer rounded-lg px-4 py-3 text-sm outline-none focus-visible:ring-3">
             Mock options

@@ -124,6 +124,49 @@ const askMock = async (baseUrl: string, address: string, prompt: string) => {
   return `HTTP ${response.status} ${await response.text()}`;
 };
 
+const MCP_SERVER = JSON.stringify(
+  {
+    tools: {
+      lookupOrder: {
+        description: "Find an order by id",
+        scenarios: [
+          {
+            name: "found",
+            reply: { type: "json", value: { id: "{{input.id}}", status: "delivered" } },
+            when: { input: { id: { regex: "^A-" } } },
+          },
+          { name: "missing", reply: { text: "Order not found", type: "tool-error" } },
+        ],
+      },
+    },
+  },
+  null,
+  2,
+);
+
+const callTool = async (
+  baseUrl: string,
+  address: string,
+  name: string,
+  input: Record<string, string>,
+) => {
+  const response = await fetch(`${baseUrl}${new URL(address).pathname}/mcp`, {
+    body: JSON.stringify({
+      id: 1,
+      jsonrpc: "2.0",
+      method: "tools/call",
+      params: { arguments: input, name },
+    }),
+    headers: {
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+    },
+    method: "POST",
+  });
+
+  return `HTTP ${response.status} ${await response.text()}`;
+};
+
 /** Every flow `pnpm e2e` can drive, by name. `pnpm e2e --list` prints this map. */
 export const FLOWS = {
   "collection-create": {
@@ -363,6 +406,30 @@ export const FLOWS = {
     },
     signsInItself: false,
     summary: "Add a scenario, move it, test the draft, publish it and restore the version before",
+  },
+  "mock-mcp": {
+    files: [`${MOCK_PAGE}/mcp-section.tsx`, `${MOCK_PAGE}/request-inspector.tsx`],
+    route: "/dashboard/mocks/[mock]",
+    run: async ({ baseUrl, page, stamp }) => {
+      const slug = `tools-${stamp}`;
+      await createMock(page, baseUrl, "Blank", slug);
+      const address = `${await page.getByText(`/m/`).first().textContent()}`;
+      await page.getByText("MCP server", { exact: true }).click();
+      await page.getByRole("textbox", { name: /MCP definition/u }).fill(MCP_SERVER);
+      const listed = await see(page, "Scenarios: found");
+      await page.getByRole("button", { name: "Publish" }).click();
+      const published = await see(page, "Published version 2");
+      await page.getByRole("tab", { name: "Settings" }).click();
+      await page.getByRole("button", { name: "Make public" }).click();
+      await see(page, "The mock is now public");
+      const answered = await callTool(baseUrl, address, "lookupOrder", { id: "A-1" });
+      await page.getByRole("tab", { name: "Requests" }).click();
+      await page.getByRole("button", { name: /lookupOrder/u }).click();
+
+      return [listed, published, answered, await see(page, "lookupOrder/found answered")];
+    },
+    signsInItself: false,
+    summary: "Give a mock an MCP tool, call it, and read the call",
   },
   "mock-requests": {
     files: [`${MOCK_PAGE}/request-inspector.tsx`, `${MOCK_PAGE}/mock-settings.tsx`],

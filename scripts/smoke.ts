@@ -211,7 +211,11 @@ const main = async () => {
 
   const { path: mockPath } = await step("created a hosted mock (/api/v1/mocks)", async () => {
     const response = await fetch(url("/api/v1/mocks"), {
-      body: JSON.stringify({ scenarios: [{ reply: { text: "Smoke", type: "text" } }], slug }),
+      body: JSON.stringify({
+        mcp: { tools: { smoke: { scenarios: [{ reply: { text: "Tool", type: "text" } }] } } },
+        scenarios: [{ reply: { text: "Smoke", type: "text" } }],
+        slug,
+      }),
       headers: authorized,
       method: "POST",
       signal: deadline(),
@@ -244,6 +248,26 @@ const main = async () => {
 
     if (refused.status !== 401) {
       fail(`${mockPath} answered ${await describeResponse(refused)} without a key`);
+    }
+  });
+
+  await step("the mock answers as an MCP server", async () => {
+    const answered = await fetch(url(`${mockPath}/mcp`), {
+      body: JSON.stringify({
+        id: 1,
+        jsonrpc: "2.0",
+        method: "tools/call",
+        params: { arguments: {}, name: "smoke" },
+      }),
+      headers: { ...authorized, accept: "application/json, text/event-stream" },
+      method: "POST",
+      signal: deadline(),
+    });
+
+    const body = await answered.text();
+
+    if (answered.status !== 200 || !body.includes("Tool")) {
+      fail(`${mockPath}/mcp answered HTTP ${answered.status} ${body}`);
     }
   });
 

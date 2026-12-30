@@ -1,4 +1,15 @@
 {
   "title": "Mocks",
-  "pages": ["index", "scenarios", "routing", "replies", "endpoints", "cli", "hosting", "teams"]
+  "pages": [
+    "index",
+    "scenarios",
+    "routing",
+    "replies",
+    "endpoints",
+    "mcp",
+    "recording",
+    "cli",
+    "hosting",
+    "teams"
+  ]
 }
