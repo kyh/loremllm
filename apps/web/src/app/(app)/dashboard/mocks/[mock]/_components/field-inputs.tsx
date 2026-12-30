@@ -14,7 +14,6 @@ const WIDE = new Set<Field["type"]>(["json", "long"]);
 interface FieldInputProps {
   field: Field;
   value: string;
-  /** Whether a heading above already says what the input is. */
   isTitled: boolean;
   onChange: (value: string) => void;
 }

@@ -45,16 +45,16 @@ const Account = async () => {
 const Layout = (props: LayoutProps<"/">) => (
   <div className="flex min-h-dvh flex-col">
     <header className="border-border/60 bg-background/80 sticky top-0 z-10 border-b backdrop-blur">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-4 px-4 py-3">
-        <div className="flex min-w-0 items-center gap-2 sm:gap-6">
-          <Link href="/" className="flex shrink-0 items-center">
-            <Logo />
-          </Link>
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+        <Link href="/" className="flex shrink-0 items-center">
+          <Logo />
+        </Link>
+        <div className="order-last w-full sm:order-none sm:w-auto">
           <Suspense>
             <DashboardNav />
           </Suspense>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="ml-auto flex items-center gap-3">
           <Suspense>
             <Account />
           </Suspense>

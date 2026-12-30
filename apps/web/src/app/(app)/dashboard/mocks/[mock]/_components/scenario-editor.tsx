@@ -81,9 +81,16 @@ const PublishBar = ({ dispatch, editor, mock }: Omit<ScenarioEditorProps, "isRea
   return (
     <div className="flex items-center justify-between gap-3">
       <p className="text-muted-foreground text-sm">
-        {editor.edited ? "Changes not published yet" : "The first scenario that matches answers"}
+        {editor.edited ? "Unpublished changes" : "No unpublished changes"}
       </p>
       <div className="flex gap-2">
+        <Button
+          size="sm"
+          variant="outline"
+          className="lg:hidden"
+          nativeButton={false}
+          render={<a href="#test">Test</a>}
+        />
         {editor.edited ? (
           <Button size="sm" variant="ghost" onClick={load} disabled={publish.isPending}>
             Discard
@@ -109,6 +116,9 @@ export const ScenarioEditor = ({ dispatch, editor, isReadOnly, mock }: ScenarioE
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <div className="grid gap-4">
         {isReadOnly ? null : <PublishBar mock={mock} editor={editor} dispatch={dispatch} />}
+        <p className="text-muted-foreground text-xs">
+          Scenarios are checked from top to bottom. The first match replies.
+        </p>
         <ol className="border-border divide-border divide-y overflow-hidden rounded-lg border">
           {editor.scenarios.map((scenario, index) => {
             const name = scenario.view === "form" ? scenario.form.name : "";

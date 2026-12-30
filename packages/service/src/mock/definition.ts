@@ -7,8 +7,8 @@ export type Definition = ReturnType<typeof serializeMock>;
 
 type Json = Parameters<typeof parseMock>[0];
 
-export const MAX_SCENARIOS = 100;
-export const MAX_DEFINITION_CHARS = 256 * 1024;
+const MAX_SCENARIOS = 100;
+const MAX_DEFINITION_CHARS = 256 * 1024;
 
 const MAX_SLUG_LENGTH = 64;
 const MAX_SEMANTIC = 100;

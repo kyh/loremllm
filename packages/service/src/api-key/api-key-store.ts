@@ -57,8 +57,7 @@ export const createApiKey = async (
   return { ...apiKeyFields(created), key };
 };
 
-/** The credential of a request, wherever its client puts a provider's key. */
-export const credentialOf = (headers: Headers) => {
+const credentialOf = (headers: Headers) => {
   const bearer = /^Bearer\s+(?<token>\S+)$/iu.exec(headers.get("authorization") ?? "");
   const credential = bearer?.groups?.token ?? headers.get("x-api-key") ?? undefined;
 

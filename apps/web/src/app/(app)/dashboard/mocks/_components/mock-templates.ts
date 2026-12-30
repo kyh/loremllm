@@ -142,6 +142,3 @@ export const MOCK_TEMPLATES: Record<TemplateName, MockTemplate> = {
     slug: "invoice-extractor",
   },
 };
-
-export const isTemplateName = (name: string): name is TemplateName =>
-  Object.hasOwn(MOCK_TEMPLATES, name);

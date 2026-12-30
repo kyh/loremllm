@@ -6,7 +6,7 @@ import type { ORPCContext } from "../orpc.ts";
 import type { Definition } from "./definition.ts";
 import { readDefinition } from "./definition.ts";
 
-export const MAX_MOCKS = 20;
+const MAX_MOCKS = 20;
 
 const KEPT_VERSIONS = 100;
 
@@ -28,7 +28,7 @@ const notFound = (slug: string) =>
     message: `This project has no mock named ${slug}.`,
   });
 
-export const projectSlugOf = async ({ db, organizationId }: ProjectContext) => {
+const projectSlugOf = async ({ db, organizationId }: ProjectContext) => {
   const organization = await db.query.organization.findFirst({
     columns: { slug: true },
     where: { id: organizationId },
@@ -37,7 +37,7 @@ export const projectSlugOf = async ({ db, organizationId }: ProjectContext) => {
   return organization?.slug ?? "";
 };
 
-export const mockSummary = (row: MockRow, project: string) => ({
+const mockSummary = (row: MockRow, project: string) => ({
   createdAt: row.createdAt,
   managedBy: row.managedBy,
   path: `/m/${project}/${row.slug}`,

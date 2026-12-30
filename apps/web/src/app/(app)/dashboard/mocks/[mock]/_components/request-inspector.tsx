@@ -100,7 +100,7 @@ const RequestDetail = ({ id, onCreateScenario, slug }: RequestDetailProps) => {
       {log.parts.length > 0 ? (
         <section className="grid gap-3">
           <h3 className="text-sm font-medium">
-            Reply{log.result === null ? "" : `, drew ${log.result}`}
+            Reply{log.result === null ? "" : `: ${log.result}, picked by weight`}
           </h3>
           <Parts parts={log.parts} />
         </section>
@@ -235,7 +235,7 @@ export const RequestInspector = ({ onCreateScenario, slug }: RequestInspectorPro
         </p>
       ) : (
         <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <div className="grid gap-3">
+          <div className={selected === null ? "grid gap-3" : "hidden gap-3 lg:grid"}>
             <RequestRows requests={requests} selected={selected} onSelect={setSelected} />
             <div className="flex justify-between gap-2">
               <Button
@@ -265,12 +265,24 @@ export const RequestInspector = ({ onCreateScenario, slug }: RequestInspectorPro
               Pick a request to see what was sent and why it got its reply.
             </p>
           ) : (
-            <RequestDetail
-              key={selected}
-              slug={slug}
-              id={selected}
-              onCreateScenario={onCreateScenario}
-            />
+            <div className="grid min-w-0 gap-4">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-fit lg:hidden"
+                onClick={() => {
+                  setSelected(null);
+                }}
+              >
+                Back to requests
+              </Button>
+              <RequestDetail
+                key={selected}
+                slug={slug}
+                id={selected}
+                onCreateScenario={onCreateScenario}
+              />
+            </div>
           )}
         </div>
       )}

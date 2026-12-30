@@ -192,6 +192,68 @@ const main = async () => {
     }
   });
 
+  const slug = `smoke-${Date.now()}`;
+
+  const { id: keyId, key } = await step(
+    "created a project key",
+    async () =>
+      await client.apiKey.create({
+        name: slug,
+        scopes: ["mocks:call", "mocks:write", "requests:read"],
+      }),
+  );
+
+  const authorized = { authorization: `Bearer ${key}`, "content-type": "application/json" };
+
+  const { path: mockPath } = await step("created a hosted mock (/api/v1/mocks)", async () => {
+    const response = await fetch(url("/api/v1/mocks"), {
+      body: JSON.stringify({ scenarios: [{ reply: { text: "Smoke", type: "text" } }], slug }),
+      headers: authorized,
+      method: "POST",
+      signal: deadline(),
+    });
+
+    if (response.status !== 201) {
+      fail(`/api/v1/mocks answered ${await describeResponse(response)}`);
+    }
+
+    return z.object({ path: z.string() }).parse(await response.json());
+  });
+
+  const ask = async (headers: Record<string, string>) =>
+    await fetch(url(`${mockPath}/v1/chat/completions`), {
+      body: JSON.stringify({ messages: [{ content: "Hi", role: "user" }], model: "gpt-5" }),
+      headers,
+      method: "POST",
+      signal: deadline(),
+    });
+
+  await step("the mock answers its key, and nobody else", async () => {
+    const answered = await ask(authorized);
+    const text = await answered.text();
+
+    if (answered.status !== 200 || !text.includes("Smoke")) {
+      fail(`${mockPath} answered HTTP ${answered.status} ${text}`);
+    }
+
+    const refused = await ask({ "content-type": "application/json" });
+
+    if (refused.status !== 401) {
+      fail(`${mockPath} answered ${await describeResponse(refused)} without a key`);
+    }
+  });
+
+  await step("deleted the mock and revoked the key", async () => {
+    await client.mock.delete({ mock: slug });
+    await client.apiKey.revoke({ id: keyId });
+
+    const response = await fetch(url("/api/v1/mocks"), { headers: authorized, signal: deadline() });
+
+    if (response.status !== 401) {
+      fail(`a revoked key got ${await describeResponse(response)}`);
+    }
+  });
+
   await step("the authenticated dashboard renders", async () => {
     const response = await fetch(url("/dashboard"), {
       headers: { ...BROWSER_HEADERS, cookie },

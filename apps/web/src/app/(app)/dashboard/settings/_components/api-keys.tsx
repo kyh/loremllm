@@ -189,7 +189,7 @@ const KeyRow = ({ apiKey }: { apiKey: ApiKey }) => {
         <p className="text-muted-foreground text-xs">
           <code>{apiKey.start}…</code> · {apiKey.scopes.join(", ")}
         </p>
-        <p className="text-muted-foreground text-xs">
+        <p suppressHydrationWarning className="text-muted-foreground text-xs">
           {apiKey.lastUsedAt === null ? "Never used" : `Last used ${day.format(apiKey.lastUsedAt)}`}
         </p>
       </div>

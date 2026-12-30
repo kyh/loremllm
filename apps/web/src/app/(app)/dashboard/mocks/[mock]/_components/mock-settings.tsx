@@ -109,7 +109,7 @@ export const MockSettings = ({ isReadOnly, mock }: MockSettingsProps) => {
       </Row>
       <Row
         title="Conversations"
-        text="Forget how far each conversation has come, so every sequence starts over."
+        text="A scenario with several replies in turn remembers which one each conversation is at. This starts them all over."
       >
         <Button
           variant="outline"

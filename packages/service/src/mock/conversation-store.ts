@@ -12,8 +12,7 @@ const EVE_KEY = "eve";
 const MAX_VALUE_CHARS = 256 * 1024;
 const MAX_ROWS_PER_MOCK = 2000;
 
-/** How long a conversation is remembered after its last request. */
-export const CONVERSATION_MS = 24 * 60 * 60 * 1000;
+const CONVERSATION_MS = 24 * 60 * 60 * 1000;
 
 const jsonValue = z.json();
 

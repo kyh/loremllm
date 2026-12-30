@@ -12,7 +12,7 @@ import {
   writePart,
 } from "./scenario-kinds.ts";
 
-export interface ConditionDraft {
+interface ConditionDraft {
   kind: ConditionName;
   values: Values;
 }
@@ -50,8 +50,7 @@ export type ScenarioDraft =
 
 const ids = { last: 0 };
 
-/** A React key. It never reaches the page or the definition. */
-export const nextId = () => {
+const nextId = () => {
   ids.last += 1;
 
   return `draft-${ids.last}`;

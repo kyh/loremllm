@@ -255,7 +255,7 @@ export const FLOWS = {
       await page.getByRole("textbox", { exact: true, name: "Text" }).first().fill("hello");
       await page.getByRole("textbox", { exact: true, name: "Text" }).last().fill("Hi from a draft");
       await page.getByRole("button", { name: /^Move greeting/u }).press("ArrowUp");
-      await page.getByRole("textbox", { name: "Test a prompt" }).fill("hello there");
+      await page.getByRole("textbox", { name: "Test the draft" }).fill("hello there");
       await page.getByRole("button", { exact: true, name: "Test" }).click();
       const answered = await see(page, "greeting answered");
       await page.getByRole("button", { name: "Publish" }).click();

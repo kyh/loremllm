@@ -79,12 +79,13 @@ export const TestPanel = ({ editor, onAnswered, slug }: TestPanelProps) => {
 
   return (
     <section
+      id="test"
       aria-label="Test"
-      className="border-border grid content-start gap-4 rounded-lg border p-4"
+      className="border-border grid scroll-mt-28 content-start gap-4 rounded-lg border p-4"
     >
       <form onSubmit={handleSubmit} className="grid gap-3">
         <div className="grid gap-1.5">
-          <Label htmlFor="test-prompt">Test a prompt</Label>
+          <Label htmlFor="test-prompt">Test the draft</Label>
           <Textarea
             id="test-prompt"
             rows={2}
@@ -138,7 +139,7 @@ export const TestPanel = ({ editor, onAnswered, slug }: TestPanelProps) => {
           {log.parts.length > 0 ? (
             <div className="grid gap-2">
               <h4 className="text-muted-foreground text-xs font-medium">
-                Reply{log.result === null ? "" : `, drew ${log.result}`}
+                Reply{log.result === null ? "" : `: ${log.result}, picked by weight`}
               </h4>
               <Parts parts={log.parts} />
             </div>
@@ -150,8 +151,8 @@ export const TestPanel = ({ editor, onAnswered, slug }: TestPanelProps) => {
         </div>
       ) : (
         <p className="text-muted-foreground text-xs">
-          Shows which scenario answers, and why the others don&apos;t. It uses your draft, so you
-          can test before you publish.
+          Send a prompt to see which scenario answers, and why the others don’t. Nothing is
+          published.
         </p>
       )}
     </section>

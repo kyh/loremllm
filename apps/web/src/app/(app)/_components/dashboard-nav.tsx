@@ -16,7 +16,7 @@ export const DashboardNav = () => {
   const pathname = usePathname();
 
   return (
-    <nav aria-label="Dashboard" className="flex items-center gap-1">
+    <nav aria-label="Dashboard" className="-mx-2 flex items-center gap-1 sm:mx-0">
       {LINKS.map(({ href, label }) => (
         <Link
           key={href}
