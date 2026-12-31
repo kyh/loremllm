@@ -5,7 +5,7 @@ import { z } from "zod";
 
 import { readDefinition } from "./definition.ts";
 import { createGuard } from "./guard.ts";
-import { embedHosted } from "./hosted-embed.ts";
+import { embedHosted, HOSTED_SEMANTIC_THRESHOLD } from "./hosted-embed.ts";
 import { fitLog } from "./request-log.ts";
 
 const TOOL_CALL_ID = "call_test";
@@ -49,6 +49,7 @@ export const testDefinition = async (input: RouterInputs["mock"]["test"]) => {
     onRequest: (log) => {
       answered = log;
     },
+    semanticThreshold: HOSTED_SEMANTIC_THRESHOLD,
   });
 
   const response = await engine.fetch("http://mock.internal/v1/chat/completions", {

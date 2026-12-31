@@ -82,6 +82,8 @@ export interface MockEngineOptions {
   latency?: Latency;
   /** Embeds text for `semantic` conditions. By default a small model on this machine does. */
   embed?: Embed;
+  /** Lowest similarity a `semantic` condition matches at when it sets none. Fits it to `embed`. 0.5 by default. */
+  semanticThreshold?: number;
   store?: ConversationStore;
   eveSessionStore?: EveSessionStore;
   /** The result to pick for a scenario, by scenario. */
@@ -267,7 +269,7 @@ const DEFAULT_MODEL = "loremllm-1";
 export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) => {
   const store = options.store ?? createMemoryStore();
   let eveSessions = options.eveSessionStore ?? createMemoryEveSessionStore();
-  const similarity = createSimilarity(options.embed ?? embedLocally);
+  const similarity = createSimilarity(options.embed ?? embedLocally, options.semanticThreshold);
   const requests: RequestLog[] = [];
   const maxRequests = options.maxRequests ?? 1000;
   const guard = options.guard ?? ((run) => run());

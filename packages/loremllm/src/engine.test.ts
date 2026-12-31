@@ -560,6 +560,36 @@ describe("routing", () => {
     assert.equal(await ask(openai, "tell me a joke"), "fallback");
   });
 
+  it("matches by meaning from the engine's threshold, unless a scenario sets its own", async () => {
+    const vectors = new Map([
+      ["can I get reimbursed?", [1, 0]],
+      ["asks for their money back", [0.42, 0.9075]],
+    ]);
+
+    const embed = async (texts: string[]) =>
+      await Promise.resolve(texts.map((item) => vectors.get(item) ?? []));
+
+    const answerFrom = async (options: MockEngineOptions, threshold?: number) => {
+      const { openai } = clientsFor(
+        [
+          {
+            reply: text("refund"),
+            when: { semantic: { text: "asks for their money back", threshold } },
+          },
+          { reply: text("fallback") },
+        ],
+        {},
+        { embed, ...options },
+      );
+
+      return await ask(openai, "can I get reimbursed?");
+    };
+
+    assert.equal(await answerFrom({}), "fallback");
+    assert.equal(await answerFrom({ semanticThreshold: 0.4 }), "refund");
+    assert.equal(await answerFrom({ semanticThreshold: 0.4 }, 0.6), "fallback");
+  });
+
   it("forces a scenario by header", async () => {
     const { openai } = clientsFor([
       { reply: text("fallback") },

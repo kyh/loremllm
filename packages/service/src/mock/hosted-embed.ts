@@ -6,6 +6,9 @@ import { createLru } from "./lru.ts";
 
 const MAX_CHARS = 8000;
 
+/** Lowest similarity that matches by default. `text-embedding-3-small` scores lower than the local model. */
+export const HOSTED_SEMANTIC_THRESHOLD = 0.4;
+
 const vectors = createLru<number[]>(5000);
 
 /** Embeds through the AI Gateway, once per text while this server lives. */

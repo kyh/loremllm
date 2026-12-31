@@ -83,7 +83,7 @@ const SEMANTIC: readonly Field[] = [
     label: "Lowest similarity",
     name: "threshold",
     optional: true,
-    placeholder: "0.5",
+    placeholder: "0.4",
     type: "number",
   },
 ];
