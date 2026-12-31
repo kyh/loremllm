@@ -153,6 +153,12 @@ const byKey = <ITEM>(items: ITEM[], keyOf: (item: ITEM) => string) => [
   ...new Map(items.map((item) => [keyOf(item), item])).values(),
 ];
 
+const listedFirst = <ITEM>(listed: ITEM[], used: ITEM[], keyOf: (item: ITEM) => string) => {
+  const known = new Set(listed.map(keyOf));
+
+  return byKey([...listed, ...used.filter((item) => !known.has(keyOf(item)))], keyOf);
+};
+
 const toParts = (result: z.infer<typeof callResult>) => {
   const { content, isError, structuredContent } = result;
   const structured = JSON.stringify(structuredContent);
@@ -246,12 +252,14 @@ const toolsOf = (answers: Answer[]) => {
   const listed = resultsOf(answers, "tools/list", toolsResult).flatMap(({ tools }) => tools);
   const tools = new Map<string, McpTool>();
 
-  for (const name of calls.keys()) {
-    tools.set(name, { scenarios: scenariosOf(calls.get(name) ?? []) });
-  }
-
   for (const { name, ...tool } of listed) {
     tools.set(name, { ...tool, scenarios: scenariosOf(calls.get(name) ?? []) });
+  }
+
+  for (const [name, answered] of calls) {
+    if (!tools.has(name)) {
+      tools.set(name, { scenarios: scenariosOf(answered) });
+    }
   }
 
   return Object.fromEntries(tools);
@@ -281,7 +289,11 @@ const resourcesOf = (answers: Answer[]) => {
 
   const unlisted = [...reads.keys()].map((uri) => ({ name: uri, uri }));
 
-  const resources = byKey([...unlisted, ...listed], ({ uri }) => uri).map((resource) => {
+  const resources = listedFirst<z.infer<typeof resourcesResult>["resources"][number]>(
+    listed,
+    unlisted,
+    ({ uri }) => uri,
+  ).map((resource) => {
     const { blob, mimeType, text = NOT_RECORDED } = reads.get(resource.uri) ?? {};
 
     const found: McpResource = {
@@ -321,7 +333,11 @@ const promptsOf = (answers: Answer[]) => {
 
   const unlisted = [...messages.keys()].map((name) => ({ name }));
 
-  return byKey([...unlisted, ...listed], ({ name }) => name).map((prompt) => {
+  return listedFirst<z.infer<typeof promptsResult>["prompts"][number]>(
+    listed,
+    unlisted,
+    ({ name }) => name,
+  ).map((prompt) => {
     const recorded = messages.get(prompt.name);
 
     const found: McpPrompt = {
