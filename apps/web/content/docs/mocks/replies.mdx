@@ -86,6 +86,17 @@ reply: [text("Done."), usage({ inputTokens: 1200, outputTokens: 18, cachedInputT
 
 With `pricing` on the mock, the inspector, `engine.requests` and the AI SDK stream's metadata show a cost.
 
+## How a reply ends
+
+A reply with a tool call ends with `"tool-calls"`, any other with `"stop"`. `finish` sets it yourself, and each format says it in its own words:
+
+| `finish(reason)`   | Chat Completions | Responses                         | Anthropic    |
+| ------------------ | ---------------- | --------------------------------- | ------------ |
+| `"stop"`           | `stop`           | `completed`                       | `end_turn`   |
+| `"length"`         | `length`         | `incomplete`, `max_output_tokens` | `max_tokens` |
+| `"tool-calls"`     | `tool_calls`     | `completed`                       | `tool_use`   |
+| `"content-filter"` | `content_filter` | `incomplete`, `content_filter`    | `refusal`    |
+
 ## Failures
 
 `error` sends a real error response in the provider's own shape, so SDKs throw their usual classes:

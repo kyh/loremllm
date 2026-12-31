@@ -172,7 +172,7 @@ The surfaces here, each held to `@repo/contract` or to the others by its parity 
 - **`@loremllm/test`**: `docs-parity.test.ts` holds its docs to `mockLLM`'s properties, the matchers, the eval options and the report.
 - **MCP**: one `mcp` block works in `loremllm`'s `/mcp` route and in `@loremllm/mcp`, through the same `createMcpServer` (`packages/loremllm/src/mcp/`). It sits on the MCP SDK's low-level request handlers, because `McpServer.registerTool` turns every error into a tool result. The parity test holds `/docs/mocks/mcp` to its options, conditions and builders.
 
-The OpenAI, Anthropic and MCP formats are served by `loremllm`, on the user's machine or hosted. Collections don't speak them. `docs/platform-plan/` holds the plan for what isn't built, kept out of the site.
+The OpenAI, Anthropic and MCP formats are served by `loremllm`, on the user's machine or hosted. Collections don't speak them.
 
 ## Stack
 
@@ -275,4 +275,4 @@ pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL (the 
 - `packages/service/scripts/seed.ts` — the seed · `packages/service/scripts/interactions/` — its markdown fixtures
 - `apps/web/scripts/og-video.ts` — records the home page's og:video from `scripts/og-video/scene.html` (the ASCII wordmark scrambling into place: a built scene, not the running app) into `apps/web/public/og/`; run by hand with `pnpm -F @repo/web og:video`, never by `verify` or the build
 - `packages/service/src/test-support/` — the database-suite gate and reset, and the Drizzle fixtures
-- `docs/` — design notes, and `platform-plan/`, what isn't built · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`
+- `docs/` — design notes · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`
