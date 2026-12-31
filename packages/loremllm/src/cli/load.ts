@@ -29,8 +29,30 @@ const configModule = z.object({
   ),
 });
 
+const importConfig = async (file: string) => {
+  try {
+    const loaded: unknown = await import(pathToFileURL(file).href);
+
+    return loaded;
+  } catch (error) {
+    const missing =
+      error instanceof Error
+        ? /^Cannot find package '(?<name>[^']+)'/u.exec(error.message)?.groups?.name
+        : undefined;
+
+    if (missing === undefined) {
+      throw error;
+    }
+
+    throw new CliError(
+      `${path.basename(file)} needs ${missing}, which isn't installed here. Run \`npm install -D ${missing}\`, then try again.`,
+      { cause: error },
+    );
+  }
+};
+
 const loadConfig = async (file: string) => {
-  const loaded: unknown = await import(pathToFileURL(file).href);
+  const loaded = await importConfig(file);
   const parsed = configModule.safeParse(loaded);
 
   if (!parsed.success) {

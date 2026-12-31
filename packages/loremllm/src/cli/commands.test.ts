@@ -89,6 +89,13 @@ describe("loremllm", () => {
     assert.equal(await project.run("init"), 1);
   });
 
+  it("says what to install when the config's package is missing", async () => {
+    await using project = await createProject();
+    assert.equal(await project.run("init"), 0);
+    assert.equal(await project.run("login", "--no-browser"), 1);
+    assert.match(project.output(), /needs loremllm.*npm install -D loremllm/u);
+  });
+
   it("tests a prompt", async () => {
     await using project = await createProject();
     assert.equal(await project.run("test", "support-bot", "cancel it"), 0);

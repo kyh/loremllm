@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { JsonObject } from "./fields.ts";
 import { DraftError, jsonObject, parseJson } from "./fields.ts";
 import type { ScenarioDraft } from "./scenario-draft.ts";
-import { readScenario, writeScenario } from "./scenario-draft.ts";
+import { readScenario, summarize, writeScenario } from "./scenario-draft.ts";
 
 export interface EditorState {
   /** The version the draft started from. */
@@ -52,6 +52,12 @@ const moved = (scenarios: ScenarioDraft[], id: string, to: number) => {
     : scenarios.filter((item) => item !== scenario).toSpliced(to, 0, scenario);
 };
 
+const withAdded = (scenarios: ScenarioDraft[], added: ScenarioDraft) => {
+  const catchAll = scenarios.findIndex((item) => summarize(item).conditions.length === 0);
+
+  return scenarios.toSpliced(catchAll === -1 ? scenarios.length : catchAll, 0, added);
+};
+
 type EditorTransition = (state: EditorState, event: EditorEvent) => EditorState;
 
 export const editorReducer: EditorTransition = (state, event) => {
@@ -80,7 +86,7 @@ export const editorReducer: EditorTransition = (state, event) => {
         scenarios:
           event.first === true
             ? [event.scenario, ...state.scenarios]
-            : [...state.scenarios, event.scenario],
+            : withAdded(state.scenarios, event.scenario),
       };
     }
 
