@@ -68,9 +68,9 @@ const matchToolResult = (results: MockToolResultContent[], match: string | ToolR
 };
 
 const semanticOf = (match: string | SemanticMatch) => {
-  const semantic = isString(match) ? { text: match } : match;
+  const semantic: SemanticMatch = isString(match) ? { text: match } : match;
 
-  return { text: semantic.text, threshold: semantic.threshold ?? DEFAULT_THRESHOLD };
+  return semantic;
 };
 
 const cosine = (left: number[], right: number[]) => {
@@ -97,7 +97,10 @@ interface Evaluation {
   match: RegExpExecArray | undefined;
 }
 
-type Similarity = (text: string) => number;
+interface Similarity {
+  promptTo: (text: string) => number;
+  defaultThreshold: number;
+}
 
 const checkRequest = (when: When, request: MockRequest) => {
   const { endpoint, header, schema, toolResult, tools, turn } = when;
@@ -131,11 +134,11 @@ const checkRequest = (when: When, request: MockRequest) => {
 const evaluate = (
   when: When,
   request: MockRequest,
-  similarityTo: Similarity,
+  similarity: Similarity,
   allowAnsweredPrompt = false,
 ) => {
   const conditions: ConditionTrace[] = [];
-  let similarity: number | undefined;
+  let closest: number | undefined;
   let match: RegExpExecArray | undefined;
 
   const check = (condition: string, passed: boolean) => {
@@ -171,33 +174,33 @@ const evaluate = (
   }
 
   if (when.anyOf !== undefined) {
-    const options = when.anyOf.map((option) => evaluate(option, request, similarityTo, answered));
+    const options = when.anyOf.map((option) => evaluate(option, request, similarity, answered));
     const passing = options.filter((option) => option.passed);
     check("anyOf", passing.length > 0);
     match ??= passing.find((option) => option.match !== undefined)?.match;
 
     for (const option of passing) {
       if (option.similarity !== undefined) {
-        similarity = Math.max(similarity ?? 0, option.similarity);
+        closest = Math.max(closest ?? 0, option.similarity);
       }
     }
   }
 
   if (when.not !== undefined) {
-    check("not", !evaluate(when.not, request, similarityTo, answered).passed);
+    check("not", !evaluate(when.not, request, similarity, answered).passed);
   }
 
   if (when.semantic !== undefined) {
-    const { text, threshold } = semanticOf(when.semantic);
-    similarity = similarityTo(text);
-    check("semantic", hasPrompt && similarity >= threshold);
+    const { text, threshold = similarity.defaultThreshold } = semanticOf(when.semantic);
+    closest = similarity.promptTo(text);
+    check("semantic", hasPrompt && closest >= threshold);
   }
 
   const evaluation: Evaluation = {
     conditions,
     match,
     passed: conditions.every((condition) => condition.passed),
-    similarity,
+    similarity: closest,
   };
 
   return evaluation;
@@ -213,12 +216,14 @@ const semanticTexts: (when: When | undefined) => string[] = (when) =>
       ];
 
 /** Remembers the vectors of the texts scenarios compare against, which don't change. */
-export const createSimilarity = (embed: Embed) => {
+export const createSimilarity = (embed: Embed, defaultThreshold = DEFAULT_THRESHOLD) => {
   const known = new Map<string, number[]>();
 
   return async (prompt: string, texts: string[]) => {
     if (texts.length === 0) {
-      return () => 0;
+      const none: Similarity = { defaultThreshold, promptTo: () => 0 };
+
+      return none;
     }
 
     const missing = [...new Set(texts)].filter((text) => !known.has(text));
@@ -228,7 +233,12 @@ export const createSimilarity = (embed: Embed) => {
       known.set(text, vectors[index] ?? []);
     }
 
-    return (text: string) => cosine(promptVector, known.get(text) ?? []);
+    const similarity: Similarity = {
+      defaultThreshold,
+      promptTo: (text) => cosine(promptVector, known.get(text) ?? []),
+    };
+
+    return similarity;
   };
 };
 
@@ -250,16 +260,16 @@ interface ScenarioMatch {
 export const matchScenario = async (
   mock: Mock,
   request: MockRequest,
-  similarity: ReturnType<typeof createSimilarity>,
+  compare: ReturnType<typeof createSimilarity>,
   guard: Guard,
   onMatch?: (scenario: Scenario) => void,
 ) => {
   const texts = mock.scenarios.flatMap((scenario) => semanticTexts(scenario.when));
-  const similarityTo = await similarity(request.lastUserMessage, texts);
+  const similarity = await compare(request.lastUserMessage, texts);
 
   const evaluations = guard(() =>
     mock.scenarios.map((scenario) => ({
-      evaluation: evaluate(scenario.when ?? {}, request, similarityTo),
+      evaluation: evaluate(scenario.when ?? {}, request, similarity),
       scenario,
     })),
   );

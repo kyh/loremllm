@@ -72,7 +72,7 @@ It runs a small embedding model on your machine, which needs one more package. T
 npm install -D @huggingface/transformers
 ```
 
-The default threshold is a cosine similarity of `0.5`. Set your own with `semantic: { text, threshold }`. `loremllm test` prints the similarity a prompt gets, which is the quickest way to pick one. To use another model, pass `embed` to `createMockEngine`.
+The default threshold is a cosine similarity of `0.5`, or `0.4` for a [hosted](/docs/mocks/hosting) mock. Set your own with `semantic: { text, threshold }`. `loremllm test` prints the similarity a prompt gets, which is the quickest way to pick one. To use another model, pass `embed` to `createMockEngine`, with a `semanticThreshold` that fits it.
 
 ## Conversations
 

@@ -219,7 +219,7 @@ export interface ReplyContext {
 
 export interface SemanticMatch {
   text: string;
-  /** Lowest cosine similarity that matches. 0.5 by default. */
+  /** Lowest cosine similarity that matches. 0.5 by default, 0.4 for a hosted mock. */
   threshold?: number;
 }
 

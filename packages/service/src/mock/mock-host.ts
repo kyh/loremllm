@@ -16,7 +16,7 @@ import {
   pruneConversations,
 } from "./conversation-store.ts";
 import { createGuard } from "./guard.ts";
-import { embedHosted } from "./hosted-embed.ts";
+import { embedHosted, HOSTED_SEMANTIC_THRESHOLD } from "./hosted-embed.ts";
 import { createLru } from "./lru.ts";
 import { pruneRequests, saveRequest } from "./request-log.ts";
 
@@ -323,6 +323,7 @@ export const answerMockRequest = async (
         await save(log, durationMs);
       });
     },
+    semanticThreshold: HOSTED_SEMANTIC_THRESHOLD,
   };
 
   if (!found.isPinned) {

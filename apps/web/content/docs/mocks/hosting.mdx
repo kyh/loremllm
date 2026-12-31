@@ -65,7 +65,7 @@ The mock's **Requests** tab shows what your code sent and what it got: the messa
 ## What differs from your machine
 
 - A reply can't be a function. Use [placeholders](/docs/mocks/replies#functions).
-- `semantic` compares with OpenAI's `text-embedding-3-small`, not the small local model, so similarities differ. Check your `threshold` with **Test**.
+- `semantic` compares with OpenAI's `text-embedding-3-small`, not the small local model, so similarities differ. The default `threshold` is `0.4` instead of `0.5`. Check one you set yourself with **Test**.
 - A conversation is forgotten 24 hours after its last request.
 - Working out a reply can take a quarter of a second. A RegExp that takes longer is stopped, and the request gets a `500`.
 - A stream ends after two minutes, and so does a tool's `delay`.
