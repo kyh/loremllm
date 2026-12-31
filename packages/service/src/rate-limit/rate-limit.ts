@@ -3,6 +3,9 @@ import { ORPCError } from "@orpc/server";
 import type { Db } from "@repo/db/drizzle-client";
 import { rateLimit } from "@repo/db/drizzle-schema-auth";
 
+// WARNING: keep the window at or under better-auth's longest (60s): its pruning deletes `rate_limit` rows older than that.
+const PROJECT_RATE_LIMIT = { max: 600, windowSeconds: 60 };
+
 interface RateLimitRule {
   max: number;
   windowSeconds: number;
@@ -54,4 +57,9 @@ export const enforceRateLimit = async (db: Db, key: string, rule: RateLimitRule)
       message: `Too many requests. Try again in ${decision.retryAfterSeconds}s.`,
     });
   }
+};
+
+/** Counts one public request against the project it asks: its collections, mocks and API share a limit. */
+export const enforceProjectRateLimit = async (db: Db, organizationId: string) => {
+  await enforceRateLimit(db, `project:${organizationId}`, PROJECT_RATE_LIMIT);
 };

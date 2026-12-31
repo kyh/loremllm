@@ -13,6 +13,7 @@ import type {
   DelayPart,
   ErrorPart,
   FaultPart,
+  Guard,
   JsonObject,
   JsonPart,
   JsonValue,
@@ -42,7 +43,9 @@ type ResolvedToolPart =
 interface ResolveToolInput {
   context: McpCallContext;
   conversationId: string;
+  guard: Guard;
   label: string;
+  maxPlaceholderChars: number;
   pin: string | undefined;
   scenario: McpScenario;
   store: ConversationStore;
@@ -51,7 +54,7 @@ interface ResolveToolInput {
 
 /** What a tool's scenario comes to for one call. */
 export const resolveToolReply = async (input: ResolveToolInput) => {
-  const { context, scenario, tool } = input;
+  const { context, guard, scenario, tool } = input;
   const random = createRandom(context.seed);
   const output = tool.outputSchema === undefined ? undefined : toJsonSchema(tool.outputSchema);
 
@@ -59,6 +62,7 @@ export const resolveToolReply = async (input: ResolveToolInput) => {
     scenario.reply,
     { headers: context.headers, input: context.input },
     context.seed,
+    input.maxPlaceholderChars,
   );
 
   const resolvePart = (part: McpReplyPart, isStatic: boolean) => {
@@ -141,7 +145,7 @@ export const resolveToolReply = async (input: ResolveToolInput) => {
     pin: input.pin,
     random,
     reply: scenario.reply,
-    resolvePart,
+    resolvePart: (part, isStatic) => guard(() => resolvePart(part, isStatic)),
     scenario: input.label,
     store: input.store,
   });

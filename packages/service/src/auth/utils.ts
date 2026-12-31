@@ -1,7 +1,12 @@
 import { APIError } from "better-auth/api";
 import { z } from "zod";
 
-/** NFKD preserves ASCII base letters. Names without one yield an empty slug; callers supply a fallback. */
+const MAX_BASE_SLUG = 40;
+
+/**
+ * NFKD preserves ASCII base letters. Names without one yield an empty slug; callers supply a
+ * fallback. The length leaves room for the suffix a taken slug gets.
+ */
 export const slugify = (str: string) =>
   str
     .normalize("NFKD")
@@ -11,6 +16,7 @@ export const slugify = (str: string) =>
     .replaceAll(/[^a-z0-9\s-]/gu, "")
     .replaceAll(/\s+/gu, "-")
     .replaceAll(/-+/gu, "-")
+    .slice(0, MAX_BASE_SLUG)
     .replaceAll(/^-|-$/gu, "");
 
 /** Base slug for organizations whose name slugifies to "" — see `slugify`. */
@@ -28,20 +34,3 @@ export const isSlugCollision = (cause: unknown) =>
   cause instanceof APIError
     ? /slug|already (?:exists|taken)/iu.test(cause.message)
     : slugViolationSchema.safeParse(cause).success;
-
-const jsonValue = z.json();
-
-export const zJsonString = z
-  .string()
-  .transform((str, ctx) => {
-    try {
-      const parsed: unknown = JSON.parse(str);
-
-      return parsed;
-    } catch {
-      ctx.addIssue({ code: "custom", message: "Invalid JSON" });
-
-      return z.NEVER;
-    }
-  })
-  .pipe(jsonValue);

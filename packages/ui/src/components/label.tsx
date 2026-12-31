@@ -7,13 +7,15 @@ import { cn } from "cn";
 const Label = ({
   className,
   htmlFor,
+  size = "default",
   ...props
-}: React.ComponentProps<"label"> & { htmlFor: string }) => (
+}: React.ComponentProps<"label"> & { htmlFor: string; size?: "default" | "sm" }) => (
   <label
     data-slot="label"
+    data-size={size}
     htmlFor={htmlFor}
     className={cn(
-      "flex items-center gap-2 text-sm leading-none font-medium select-none group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
+      "flex items-center gap-2 text-sm leading-none font-medium select-none data-[size=sm]:text-xs group-data-[disabled=true]:pointer-events-none group-data-[disabled=true]:opacity-50 peer-disabled:cursor-not-allowed peer-disabled:opacity-50",
       className,
     )}
     {...props}

@@ -97,7 +97,7 @@ describe("interaction.query", { skip: dbSuiteSkip }, () => {
     await db.insert(rateLimit).values({
       count: 599,
       id: "acme",
-      key: `interaction.query:${acme.organization.id}`,
+      key: `project:${acme.organization.id}`,
       lastRequest: Date.now(),
     });
 

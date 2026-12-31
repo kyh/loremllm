@@ -9,7 +9,7 @@
     "clean:workspaces": "turbo run clean",
     "db:push": "pnpm -F db push",
     "db:push-remote": "pnpm -F db push:remote",
-    "db:seed": "pnpm -F @repo/service seed",
+    "db:seed": "turbo run build --filter=@repo/service^... && pnpm -F @repo/service seed",
     "sign-in-code": "pnpm --silent -F @repo/service sign-in-code",
     "dev": "turbo watch studio dev --continue",
     "dev:web": "turbo watch dev --filter=@repo/web --continue",

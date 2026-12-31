@@ -7,7 +7,8 @@ import { describe, it } from "node:test";
 import { defineMock, error, json, reasoning, text, toolCall, usage } from "../builders.ts";
 import { startMockServer } from "../node/server.ts";
 import { runCli } from "./commands.ts";
-import { loadProject } from "./load.ts";
+import { choosePush } from "./hosted.ts";
+import { loadProject, writtenSlugs } from "./load.ts";
 
 const AGENT = `
 import { writeFileSync } from "node:fs";
@@ -183,8 +184,9 @@ describe("loremllm record", () => {
   it("serves recordings as scenarios, to the same agent", async () => {
     await using project = await createProject();
     await recordOnce(project);
-    const { mocks, recordedSlugs } = await loadProject(project.cwd, undefined);
-    assert.deepEqual([...recordedSlugs], ["bot"]);
+    const { config, mocks } = await loadProject(project.cwd, undefined);
+    const bare = choosePush(mocks, await writtenSlugs(project.cwd, config), []);
+    assert.deepEqual(bare, { chosen: [], skipped: ["bot"] });
     await using server = await startMockServer(mocks, { latency: "none" });
 
     assert.equal(await project.record(["--mode", "record"], `${server.url}/m/bot`), 0);
@@ -196,8 +198,9 @@ describe("loremllm record", () => {
     await recordOnce(project);
     assert.equal(await project.run(["promote", "bot"]), 0);
     assert.equal(await project.run(["promote", "bot"]), 1);
-    const { recordedSlugs } = await loadProject(project.cwd, undefined);
-    assert.equal(recordedSlugs.size, 0);
+    const { config, mocks } = await loadProject(project.cwd, undefined);
+    const bare = choosePush(mocks, await writtenSlugs(project.cwd, config), []);
+    assert.deepEqual(bare.skipped, []);
     assert.equal(await project.run(["promote", "nobody"]), 1);
     assert.match(project.output(), /Nothing is recorded for nobody/u);
 

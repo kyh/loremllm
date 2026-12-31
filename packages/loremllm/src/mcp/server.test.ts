@@ -67,6 +67,23 @@ const versions = ["2026-07-28", "older"] as const;
 
 type Version = (typeof versions)[number];
 
+const connectCurrent = async (
+  fetch: typeof globalThis.fetch,
+  headers: Record<string, string> = {},
+  url = URL_BASE,
+) => {
+  const client = new Client(
+    { name: "test", version: "1.0.0" },
+    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
+  );
+
+  await client.connect(
+    new StreamableHTTPClientTransport(new URL(url), { fetch, requestInit: { headers } }),
+  );
+
+  return client;
+};
+
 const connect = async (
   version: Version,
   fetch: typeof globalThis.fetch,
@@ -80,16 +97,7 @@ const connect = async (
     return client;
   }
 
-  const client = new Client(
-    { name: "test", version: "1.0.0" },
-    { versionNegotiation: { mode: { pin: "2026-07-28" } } },
-  );
-
-  await client.connect(
-    new StreamableHTTPClientTransport(new URL(url), { fetch, requestInit: { headers } }),
-  );
-
-  return client;
+  return await connectCurrent(fetch, headers, url);
 };
 
 const engineFor = (mcp: McpDefinition, options: MockEngineOptions = {}) =>
@@ -367,6 +375,126 @@ describe("a tool's scenarios", () => {
     assert.ok(total >= 5 && total <= 9);
     await assert.rejects(callAct(engineWith({ reply: json({ total: "x" }) }), {}), /doesn't fit/u);
     await assert.rejects(callAct(engineWith({ reply: text("x") }), {}), /needs a json part/u);
+  });
+});
+
+for (const version of versions) {
+  describe(`a caller that leaves, protocol ${version}`, () => {
+    it("ends a tool's delay", { timeout: 5000 }, async () => {
+      const recorded = Promise.withResolvers<number>();
+
+      const engine = toolEngine([{ reply: [delay(60_000), text("late")] }], {
+        latency: "real",
+        onRequest: ({ status }) => {
+          recorded.resolve(status);
+        },
+      });
+
+      const leaving = new AbortController();
+
+      const client = await connect(version, async (input, init) => {
+        const request = new Request(input, init);
+        const sent = await request.clone().text();
+        const isCall = sent.includes("tools/call");
+
+        if (isCall) {
+          setTimeout(() => {
+            leaving.abort();
+          }, 50);
+        }
+
+        return await engine.handle(isCall ? new Request(request, leaving) : request);
+      });
+
+      const call = client.callTool({ arguments: {}, name: "act" });
+      const left = assert.rejects(call);
+      assert.equal(await recorded.promise, 500);
+      await client.close();
+      await left;
+    });
+  });
+}
+
+describe("an engine with limits", () => {
+  it("runs matching and rendering through the guard, and caps placeholders", async () => {
+    let guarded = 0;
+
+    const engine = engineFor(
+      {
+        ...definition,
+        tools: { act: { scenarios: [{ reply: text("{{input.id}}") }] } },
+      },
+      {
+        guard: (run) => {
+          guarded += 1;
+
+          return run();
+        },
+        maxPlaceholderChars: 10,
+      },
+    );
+
+    const client = await connectCurrent(engine.fetch);
+    await client.callTool({ arguments: { id: "short" }, name: "act" });
+    assert.equal(guarded, 3);
+    await client.readResource({ uri: "orders://7" });
+    assert.equal(guarded, 5);
+    await client.getPrompt({ arguments: { ticket: "7" }, name: "triage" });
+    assert.equal(guarded, 6);
+    const long = "x".repeat(11);
+    const tooLong = /grow it past 10/u;
+    await assert.rejects(client.callTool({ arguments: { id: long }, name: "act" }), tooLong);
+    await assert.rejects(client.readResource({ uri: `orders://${long}` }), tooLong);
+
+    await assert.rejects(
+      client.getPrompt({ arguments: { ticket: long }, name: "triage" }),
+      tooLong,
+    );
+
+    await client.close();
+  });
+});
+
+describe("watchMcp", () => {
+  it("tells clients that listen, until they stop", async () => {
+    const changes = new Set<() => void>();
+
+    const engine = engineFor(definition, {
+      watchMcp: (changed) => {
+        changes.add(changed);
+
+        return () => {
+          changes.delete(changed);
+        };
+      },
+    });
+
+    const client = await connectCurrent(engine.fetch);
+    const heard = Promise.withResolvers<string>();
+
+    client.setNotificationHandler("notifications/tools/list_changed", () => {
+      heard.resolve("changed");
+    });
+
+    const subscription = await client.listen({ toolsListChanged: true });
+    assert.equal(changes.size, 1);
+
+    for (const changed of changes) {
+      changed();
+    }
+
+    await heard.promise;
+    await subscription.close();
+    assert.equal(changes.size, 0);
+    await client.close();
+  });
+
+  it("is what makes the server offer it", async () => {
+    const client = await connectCurrent(engineFor(definition).fetch);
+    assert.deepEqual(client.getServerCapabilities()?.tools, { listChanged: false });
+    const { honoredFilter } = await client.listen({ toolsListChanged: true });
+    assert.deepEqual(honoredFilter, {});
+    await client.close();
   });
 });
 

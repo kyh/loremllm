@@ -114,11 +114,10 @@ export const findConfig = async (cwd: string, configPath: string | undefined) =>
 };
 
 /**
- * The config and every mock it serves. For one slug, a mock in the config wins over a JSON one, and
- * either wins over recordings. `recordedSlugs` names the mocks that come from recordings.
+ * Every mock of the project. For one slug, a mock in the config wins over a JSON one, and either
+ * wins over recordings.
  */
-export const loadProject = async (cwd: string, configPath: string | undefined) => {
-  const config = await findConfig(cwd, configPath);
+export const listMocks = async (cwd: string, config: LoremLLMConfig) => {
   const recorded = await loadRecordedMocks(recordingsDirOf(cwd, config));
   const saved = await loadJsonMocks(mocksDirOf(cwd, config));
 
@@ -126,34 +125,40 @@ export const loadProject = async (cwd: string, configPath: string | undefined) =
     [...recorded, ...saved, ...config.mocks].map((mock) => [mock.slug, mock]),
   );
 
-  if (mocks.size === 0) {
+  return [...mocks.values()];
+};
+
+/** The config and every mock it serves. */
+export const loadProject = async (cwd: string, configPath: string | undefined) => {
+  const config = await findConfig(cwd, configPath);
+  const mocks = await listMocks(cwd, config);
+
+  if (mocks.length === 0) {
     throw new CliError(
       `No mocks found in ${DEFAULT_CONFIG}, ${DEFAULT_MOCKS_DIR} or ${DEFAULT_RECORDINGS_DIR}. Run \`loremllm init\` to start with one.`,
     );
   }
 
-  const recordedSlugs = new Set(
-    recorded.filter((mock) => mocks.get(mock.slug) === mock).map((mock) => mock.slug),
-  );
+  return { config, mocks };
+};
 
-  return { config, mocks: [...mocks.values()], recordedSlugs };
+/** The slugs of the mocks someone wrote, in the config or as JSON, whatever else `loadProject` finds. */
+export const writtenSlugs = async (cwd: string, config: LoremLLMConfig) => {
+  const saved = await loadJsonMocks(mocksDirOf(cwd, config));
+
+  return new Set([...saved, ...config.mocks].map((mock) => mock.slug));
 };
 
 export const findMock = (mocks: Mock[], slug: string) => {
   const mock = mocks.find((candidate) => candidate.slug === slug);
 
   if (mock === undefined) {
+    const names = mocks.map((candidate) => candidate.slug).join(", ");
+
     throw new CliError(
-      `There's no mock named "${slug}". This project has ${mocks.map((candidate) => candidate.slug).join(", ")}.`,
+      `There's no mock named "${slug}". This project has ${names === "" ? "none" : names}.`,
     );
   }
 
   return mock;
-};
-
-/** One mock of the project in the current folder, from its config or its JSON files. */
-export const loadMock = async (slug: string, options: { config?: string; cwd?: string } = {}) => {
-  const { mocks } = await loadProject(options.cwd ?? process.cwd(), options.config);
-
-  return findMock(mocks, slug);
 };

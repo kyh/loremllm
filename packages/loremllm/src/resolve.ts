@@ -12,6 +12,7 @@ import type {
   ErrorPart,
   FaultPart,
   FinishPart,
+  Guard,
   JsonObject,
   JsonPart,
   JsonValue,
@@ -48,6 +49,9 @@ export interface ResolveInput {
   /** The name of the result to pick wherever a choice has it. */
   pin: string | undefined;
   store: ConversationStore;
+  guard: Guard;
+  /** The most text placeholders can add. */
+  maxPlaceholderChars: number;
 }
 
 const drawChoice = <PART, CONTEXT>(
@@ -198,6 +202,7 @@ export const resolveReply = async (input: ResolveInput) => {
       turn: context.turn,
     },
     context.seed,
+    input.maxPlaceholderChars,
   );
 
   let toolCalls = 0;
@@ -276,7 +281,7 @@ export const resolveReply = async (input: ResolveInput) => {
     pin: input.pin,
     random,
     reply: input.reply,
-    resolvePart,
+    resolvePart: (part, isStatic) => input.guard(() => resolvePart(part, isStatic)),
     scenario: input.scenario,
     store: input.store,
   });

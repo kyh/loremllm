@@ -47,6 +47,7 @@ import {
 type Interaction = RouterOutputs["collection"]["byId"]["interactions"][number];
 
 interface InteractionsTableProps {
+  canEdit: boolean;
   interactions: Interaction[];
 }
 
@@ -134,7 +135,7 @@ const EditInteractionDialog = ({ interaction }: { interaction: Interaction }) =>
   );
 };
 
-export const InteractionsTable = ({ interactions }: InteractionsTableProps) => {
+export const InteractionsTable = ({ canEdit, interactions }: InteractionsTableProps) => {
   const queryClient = useQueryClient();
 
   const deleteInteraction = useMutation({
@@ -176,9 +177,11 @@ export const InteractionsTable = ({ interactions }: InteractionsTableProps) => {
                 <TableHead className="min-w-56">Interaction</TableHead>
                 <TableHead className="min-w-64">Input</TableHead>
                 <TableHead className="min-w-88">Response</TableHead>
-                <TableHead align="end" className="w-[1%]">
-                  Actions
-                </TableHead>
+                {canEdit ? (
+                  <TableHead align="end" className="w-[1%]">
+                    Actions
+                  </TableHead>
+                ) : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -202,21 +205,23 @@ export const InteractionsTable = ({ interactions }: InteractionsTableProps) => {
                       <MessageResponse>{interaction.output}</MessageResponse>
                     </div>
                   </TableCell>
-                  <TableCell align="end" verticalAlign="top">
-                    <div className="flex justify-end gap-1">
-                      <EditInteractionDialog interaction={interaction} />
-                      <Button
-                        variant="destructive-ghost"
-                        size="sm"
-                        onClick={() => {
-                          confirmDelete(interaction);
-                        }}
-                        disabled={deleteInteraction.isPending}
-                      >
-                        Remove
-                      </Button>
-                    </div>
-                  </TableCell>
+                  {canEdit ? (
+                    <TableCell align="end" verticalAlign="top">
+                      <div className="flex justify-end gap-1">
+                        <EditInteractionDialog interaction={interaction} />
+                        <Button
+                          variant="destructive-ghost"
+                          size="sm"
+                          onClick={() => {
+                            confirmDelete(interaction);
+                          }}
+                          disabled={deleteInteraction.isPending}
+                        >
+                          Remove
+                        </Button>
+                      </div>
+                    </TableCell>
+                  ) : null}
                 </TableRow>
               ))}
             </TableBody>

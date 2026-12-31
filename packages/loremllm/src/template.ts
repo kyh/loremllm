@@ -1,5 +1,6 @@
 import { isString } from "./guards.ts";
 import { isJsonObject } from "./json.ts";
+import { MockProblemError } from "./problem.ts";
 import { createRandom } from "./random.ts";
 import type { McpPrompt, McpReply, McpResource } from "./mcp/types.ts";
 import type { JsonObject, JsonValue, Reply } from "./types.ts";
@@ -10,6 +11,21 @@ const PLACEHOLDER = /\{\{\s*(?<path>[\w$.-]+)\s*\}\}/gu;
 const WHOLE = /^\{\{\s*(?<path>[\w$.-]+)\s*\}\}$/u;
 
 const SEEDED_FROM = 2 ** 31;
+
+const createMeter = (max: number) => {
+  let added = 0;
+
+  return (size: number) => {
+    added += size;
+
+    if (added > max) {
+      throw new MockProblemError(
+        "internal",
+        `The reply's placeholders grow it past ${max} characters.`,
+      );
+    }
+  };
+};
 
 const readStep = (value: JsonValue | undefined, segment: string) => {
   if (Array.isArray(value)) {
@@ -72,7 +88,13 @@ const usesFaker = (reply: Templated) => JSON.stringify([reply]).includes("faker.
  * A function that fills `{{path}}` placeholders in a reply's strings from `fields`. A string
  * that is one whole placeholder takes the type of what it names. An unknown path is left as it is.
  */
-export const createTemplater = async (reply: Templated, fields: JsonObject, seed: string) => {
+export const createTemplater = async (
+  reply: Templated,
+  fields: JsonObject,
+  seed: string,
+  maxChars: number,
+) => {
+  const measure = createMeter(maxChars);
   const fake = usesFaker(reply) ? await createFakerReader(seed) : undefined;
 
   const read = (path: string) =>
@@ -88,14 +110,24 @@ export const createTemplater = async (reply: Templated, fields: JsonObject, seed
         return placeholder;
       }
 
-      return isString(found) ? found : JSON.stringify(found);
+      const filled = isString(found) ? found : JSON.stringify(found);
+      measure(filled.length);
+
+      return filled;
     });
 
   const fillValue: (input: JsonValue) => JsonValue = (input) => {
     if (isString(input)) {
       const path = WHOLE.exec(input)?.groups?.path;
 
-      return path === undefined ? fillText(input) : (read(path) ?? input);
+      if (path === undefined) {
+        return fillText(input);
+      }
+
+      const found = read(path) ?? input;
+      measure(isString(found) ? found.length : JSON.stringify(found).length);
+
+      return found;
     }
 
     if (Array.isArray(input)) {

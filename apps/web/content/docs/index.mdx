@@ -8,7 +8,7 @@ LoremLLM stands in for the model behind a chat UI. You decide what it says, and 
 There are three ways to use it:
 
 - **Hosted.** Save questions and answers in a collection. Its endpoint finds the stored question closest in meaning to the one asked, and streams that answer. It speaks the Vercel AI SDK's stream format and the [eve](https://eve.dev) agent protocol.
-- **As a fake model.** Define a [mock](/docs/mocks) and run it on your machine. It answers OpenAI, Anthropic, AI SDK and eve requests, so your own code and tools run for real.
+- **As a fake model.** Define a [mock](/docs/mocks) and run it on your machine, or [host it](/docs/mocks/hosting) with us. It answers OpenAI, Anthropic, AI SDK and eve requests, so your own code and tools run for real.
 - **In your UI.** Install a transport and write the reply as a function. Nothing leaves the browser or your test process, and you need no account.
 
 ```bash
@@ -33,7 +33,7 @@ That streams three sentences of lorem ipsum. It works right now, with no account
     Stream a reply, then make your own collection.
   </Card>
   <Card title="Mocks" href="/docs/mocks">
-    Stand in for OpenAI or Anthropic, on your machine.
+    Stand in for OpenAI or Anthropic, on your machine or hosted.
   </Card>
   <Card title="Collections" href="/docs/collections/managing">
     Store questions and answers, and choose who can ask.
@@ -48,4 +48,4 @@ That streams three sentences of lorem ipsum. It works right now, with no account
 
 ## What LoremLLM is not
 
-It doesn't write answers. It replays what you stored, and uses an embedding model only to compare questions. The OpenAI and Anthropic formats run on your machine only: a hosted collection doesn't speak them.
+It doesn't write answers. It replays what you stored, and uses an embedding model only to compare questions. The OpenAI and Anthropic formats belong to [mocks](/docs/mocks): a collection doesn't speak them.

@@ -43,6 +43,10 @@ export type { Embed, ScenarioTrace } from "./match.ts";
 
 export { parseMock, serializeMock } from "./mock-schema.ts";
 
+export { MockProblemError } from "./problem.ts";
+
+export type { ProblemType } from "./problem.ts";
+
 export { createMemoryStore } from "./store.ts";
 
 export type { ConversationStore } from "./store.ts";

@@ -12,6 +12,7 @@ import type {
   ReadResourceResult,
   ServerCapabilities,
   ServerContext,
+  ServerEventBus,
 } from "@modelcontextprotocol/server";
 
 import type { RequestLog } from "../engine.ts";
@@ -21,7 +22,7 @@ import { isJsonObject, jsonObject, parseJson } from "../json.ts";
 import { asError, MockProblemError, toProblem } from "../problem.ts";
 import type { ConversationStore } from "../store.ts";
 import { createTemplater } from "../template.ts";
-import type { JsonObject, Latency, Mock, MockRequest } from "../types.ts";
+import type { Guard, JsonObject, Latency, Mock, MockRequest } from "../types.ts";
 import { matchTool } from "./match.ts";
 import { toJsonSchema } from "./schema.ts";
 import { inputMismatch, playToolReply, resolveToolReply, toToolResult } from "./tool.ts";
@@ -29,10 +30,15 @@ import type { McpCall, McpDefinition, McpPrompt, McpResource } from "./types.ts"
 
 type Headers = Record<string, string>;
 
+export type WatchMcp = (changed: () => void) => () => void;
+
 /** What an engine shares with its MCP server, so both keep one log, one seed and one memory. */
 export interface McpRuntime {
   mock: Mock;
   store: ConversationStore;
+  guard: Guard;
+  maxPlaceholderChars: number;
+  watch: WatchMcp | undefined;
   latencyOf: (headers: Headers) => Latency;
   pinOf: (headers: Headers, scenario: string) => string | undefined;
   readHeaders: (headers: globalThis.Headers) => Headers;
@@ -132,7 +138,12 @@ const findResource = (resources: McpResource[], uri: string) => {
   throw new ResourceNotFoundError(uri);
 };
 
-const promptMessages = async (prompt: McpPrompt, input: Record<string, string>, seed: string) => {
+const promptMessages = async (
+  { guard, maxPlaceholderChars }: McpRuntime,
+  prompt: McpPrompt,
+  input: Record<string, string>,
+  seed: string,
+) => {
   const missing = prompt.arguments?.find(
     (argument) => argument.required === true && input[argument.name] === undefined,
   );
@@ -148,12 +159,21 @@ const promptMessages = async (prompt: McpPrompt, input: Record<string, string>, 
     return await prompt.messages(input);
   }
 
-  const { fillText } = await createTemplater(prompt.messages, { arguments: input }, seed);
+  const { messages } = prompt;
 
-  return prompt.messages.map(({ content, role }) => ({
-    content: content.type === "text" ? { ...content, text: fillText(content.text) } : content,
-    role,
-  }));
+  const { fillText } = await createTemplater(
+    messages,
+    { arguments: input },
+    seed,
+    maxPlaceholderChars,
+  );
+
+  return guard(() =>
+    messages.map(({ content, role }) => ({
+      content: content.type === "text" ? { ...content, text: fillText(content.text) } : content,
+      role,
+    })),
+  );
 };
 
 const listTools = ({ tools = {} }: McpDefinition) =>
@@ -175,25 +195,29 @@ const listed = ({ description, mimeType, name, title }: McpResource) => ({
 
 /**
  * A server for the mock's `mcp` block. `drop` is how a scripted fault breaks the connection; by
- * default the server closes its transport.
+ * default the server closes its transport. `listChanged` promises notifications when a list changes.
  */
-export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
-  const { mock, store } = runtime;
+export const createMcpServer = (
+  runtime: McpRuntime,
+  { drop, listChanged = false }: { drop?: () => void; listChanged?: boolean } = {},
+) => {
+  const { guard, maxPlaceholderChars, mock, store } = runtime;
   const definition = definitionOf(mock);
   const { prompts, resources, tools } = definition;
 
   const capabilities: ServerCapabilities = {};
+  const lists = { listChanged };
 
   if (prompts !== undefined) {
-    capabilities.prompts = {};
+    capabilities.prompts = lists;
   }
 
   if (resources !== undefined) {
-    capabilities.resources = {};
+    capabilities.resources = lists;
   }
 
   if (tools !== undefined) {
-    capabilities.tools = {};
+    capabilities.tools = lists;
   }
 
   const mcp = new McpServer(
@@ -258,7 +282,7 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
       throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Tool ${name} not found`);
     }
 
-    const mismatch = inputMismatch(input, tool);
+    const mismatch = guard(() => inputMismatch(input, tool));
 
     if (mismatch !== undefined) {
       const message = `Input validation error: Invalid arguments for tool ${name}: ${mismatch}`;
@@ -274,7 +298,7 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
     }
 
     const latency = runtime.latencyOf(headers);
-    const { best, trace } = matchTool(tools ?? {}, name, { headers, input });
+    const { best, trace } = guard(() => matchTool(tools ?? {}, name, { headers, input }));
     log.trace = trace;
 
     if (best === undefined) {
@@ -290,7 +314,9 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
     const { parts, result } = await resolveToolReply({
       context: { headers, input, seed: runtime.seedOf(headers, label, JSON.stringify(input)) },
       conversationId: log.request.conversationId,
+      guard,
       label,
+      maxPlaceholderChars,
       pin: runtime.pinOf(headers, label),
       scenario,
       store,
@@ -366,7 +392,7 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
           { arguments: {}, method: "resources/read", name: uri },
           context,
           async (log, headers) => {
-            const { params, resource } = findResource(resources, uri);
+            const { params, resource } = guard(() => findResource(resources, uri));
             log.scenario = resource.name;
             const { blob, mimeType, text = "" } = resource;
 
@@ -378,13 +404,14 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
               text,
               { params, uri },
               runtime.seedOf(headers, resource.name, uri),
+              maxPlaceholderChars,
             );
 
             return {
               contents: [
                 {
                   mimeType,
-                  text: isString(text) ? fillText(text) : await text({ params, uri }),
+                  text: isString(text) ? guard(() => fillText(text)) : await text({ params, uri }),
                   uri,
                 },
               ],
@@ -422,7 +449,7 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
 
           return {
             description: prompt.description,
-            messages: await promptMessages(prompt, input, seed),
+            messages: await promptMessages(runtime, prompt, input, seed),
           };
         },
       );
@@ -431,6 +458,21 @@ export const createMcpServer = (runtime: McpRuntime, drop?: () => void) => {
 
   return mcp;
 };
+
+const LISTS = ["tools_list_changed", "prompts_list_changed", "resources_list_changed"] as const;
+
+const toEventBus = (watch: WatchMcp) =>
+  ({
+    publish: () => {
+      throw new Error("Only the engine's watchMcp reports changes.");
+    },
+    subscribe: (listener) =>
+      watch(() => {
+        for (const kind of LISTS) {
+          listener({ kind });
+        }
+      }),
+  }) satisfies ServerEventBus;
 
 type Break = Promise<"broken">;
 
@@ -463,10 +505,17 @@ export const answerMcp = async (runtime: McpRuntime, request: Request) => {
   definitionOf(runtime.mock);
   const fault = Promise.withResolvers<"broken">();
 
-  const handler = createMcpHandler(() =>
-    createMcpServer(runtime, () => {
-      fault.resolve("broken");
-    }),
+  const { watch } = runtime;
+
+  const handler = createMcpHandler(
+    ({ era }) =>
+      createMcpServer(runtime, {
+        drop: () => {
+          fault.resolve("broken");
+        },
+        listChanged: watch !== undefined && era === "modern",
+      }),
+    watch === undefined ? {} : { bus: toEventBus(watch) },
   );
 
   const response = await Promise.race([fault.promise, handler.fetch(request)]);

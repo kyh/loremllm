@@ -1,0 +1,27 @@
+---
+title: Projects and teams
+description: Keep mocks in separate projects, and invite people to share them.
+---
+
+A project holds mocks, collections, keys and members. You get one with your account. Make more from the project menu at the top of the dashboard, where you also switch between them.
+
+A project's name is part of each of its mocks' addresses, `/m/<project>/<mock>`, so no two projects share one.
+
+## Invite someone
+
+Open **Settings** and choose **Invite**. They get an email and join the next time they sign in with that address. An invitation works for seven days.
+
+| Role   | Can                                              |
+| ------ | ------------------------------------------------ |
+| Viewer | Call and read mocks, and read their requests     |
+| Editor | Also create, change and delete mocks             |
+| Admin  | Also manage keys, invite people and change roles |
+| Owner  | Also make other owners, and delete the project   |
+
+Collections follow the same roles. A role decides what a person can do in the dashboard. What code can do depends on its [key's scopes](/docs/mocks/hosting#keys).
+
+## When someone leaves
+
+A member you remove loses access at once. A key they copied still works, because it belongs to the project and not to them. Revoke any key they shouldn't have.
+
+An owner can't leave while they are the only one. Make someone else an owner first, or delete the project. Deleting it needs the other members removed first, and takes its mocks, collections and keys with it.

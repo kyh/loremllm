@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -7,6 +7,7 @@ import { describe, it } from "node:test";
 import { defineMock, error, oneOf, sequence, text, toolCall } from "../builders.ts";
 import { parseMock, serializeMock } from "../mock-schema.ts";
 import { runCli } from "./commands.ts";
+import { findKey, saveLogin } from "./credentials.ts";
 
 const supportBot = defineMock("support-bot", {
   scenarios: [
@@ -165,5 +166,36 @@ describe("loremllm", () => {
     assert.equal(await project.run("dev", "--latency", "slow"), 1);
     assert.equal(await project.run("dev", "--prot", "1"), 1);
     assert.equal(await project.run("nope"), 1);
+  });
+});
+
+const contextFor = (cwd: string, env: Record<string, string> = {}) => ({
+  cwd,
+  env: { XDG_CONFIG_HOME: cwd, ...env },
+  signal: new AbortController().signal,
+  write: (line: string) => {
+    assert.fail(line);
+  },
+});
+
+describe("logins", () => {
+  it("keeps a key for each project and address, for this user alone", async () => {
+    await using project = await createProject();
+    const hosted = contextFor(project.cwd);
+    const own = contextFor(project.cwd, { LOREMLLM_API_URL: "http://localhost:3000/" });
+    await saveLogin(hosted, "acme", "lm_live_acme");
+    const file = await saveLogin(hosted, "globex", "lm_live_globex");
+    await saveLogin(own, "acme", "lm_live_own");
+    const { mode } = await stat(file);
+
+    assert.equal(mode % 0o1000, 0o600);
+    assert.equal(await findKey(hosted, "acme"), "lm_live_acme");
+    assert.equal(await findKey(hosted, undefined), "lm_live_globex");
+    assert.equal(await findKey(own, undefined), "lm_live_own");
+    assert.equal(
+      await findKey(contextFor(project.cwd, { LOREMLLM_KEY: "lm_live_ci" }), "acme"),
+      "lm_live_ci",
+    );
+    await assert.rejects(findKey(hosted, "initech"), /not logged in to initech/u);
   });
 });

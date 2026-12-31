@@ -99,11 +99,11 @@ export const proxy = (request: NextRequest) => {
 export const config = {
   matcher: [
     { source: "/dashboard/:path*" },
-    { source: "/((?!api/|_next/|_vercel/|favicon/|profile/).*\\.md)" },
+    { source: "/((?!api/|m/|_next/|_vercel/|favicon/|profile/).*\\.md)" },
     {
       has: [{ key: "accept", type: "header", value: ".*[Mm][Aa][Rr][Kk][Dd][Oo][Ww][Nn].*" }],
       source:
-        "/((?!api/|_next/|_vercel/|favicon/|profile/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|openapi\\.json$|og\\.jpg$).*)",
+        "/((?!api/|m/|_next/|_vercel/|favicon/|profile/|robots\\.txt$|sitemap\\.xml$|llms\\.txt$|openapi\\.json$|og\\.jpg$).*)",
     },
   ],
 };

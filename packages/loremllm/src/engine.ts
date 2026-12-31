@@ -17,7 +17,7 @@ import { embedLocally } from "./local-embed.ts";
 import type { McpServer } from "@modelcontextprotocol/server";
 import type { Embed, ScenarioTrace } from "./match.ts";
 import { createSimilarity, matchScenario, scenarioLabel, toolResultsByName } from "./match.ts";
-import type { McpRuntime } from "./mcp/server.ts";
+import type { McpRuntime, WatchMcp } from "./mcp/server.ts";
 import type { McpCall } from "./mcp/types.ts";
 import { asError, MockProblemError, toProblem } from "./problem.ts";
 import { createRandom, hashText } from "./random.ts";
@@ -30,6 +30,7 @@ import { createMemoryStore } from "./store.ts";
 import type {
   ErrorPart,
   FinishReason,
+  Guard,
   JsonValue,
   Latency,
   Mock,
@@ -91,6 +92,16 @@ export interface MockEngineOptions {
   onRequest?: (log: RequestLog) => void;
   /** How many requests to remember. 1,000 by default. */
   maxRequests?: number;
+  /** Runs matching, rendering and chunking. By default nothing limits them. */
+  guard?: Guard;
+  /** The most characters `{{placeholders}}` can add to a reply. No limit by default. */
+  maxPlaceholderChars?: number;
+  /**
+   * Called when an MCP client starts to listen for changes. Call `changed` each time the mock's
+   * tools, resources or prompts may have changed, until the returned function is called. Without
+   * it, clients can't listen.
+   */
+  watchMcp?: WatchMcp;
 }
 
 export interface MockEngine {
@@ -259,6 +270,8 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
   const similarity = createSimilarity(options.embed ?? embedLocally);
   const requests: RequestLog[] = [];
   const maxRequests = options.maxRequests ?? 1000;
+  const guard = options.guard ?? ((run) => run());
+  const maxPlaceholderChars = options.maxPlaceholderChars ?? Infinity;
 
   const record = (log: RequestLog) => {
     requests.push(log);
@@ -274,7 +287,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     const forced = request.headers["loremllm-scenario"];
 
     if (forced === undefined) {
-      return await matchScenario(mock, request, similarity, options.onMatch);
+      return await matchScenario(mock, request, similarity, guard, options.onMatch);
     }
 
     const index = mock.scenarios.findIndex(
@@ -376,6 +389,8 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
           toolResults: toolResultsByName(request.toolResults),
           turn: request.turn,
         },
+        guard,
+        maxPlaceholderChars,
         pin: pinOf(request.headers, label),
         reply: scenario.reply,
         request,
@@ -477,7 +492,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     const fault = parts.find((part) => part.type === "fault");
 
     if (request.stream) {
-      const frames = timeFrames(wire.frames(reply), settings, latency, random);
+      const frames = guard(() => timeFrames(wire.frames(reply), settings, latency, random));
       recordFrames(settled, frames);
       const before = fault === undefined ? parts : parts.slice(0, parts.indexOf(fault));
 
@@ -497,7 +512,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     }
 
     const pauses = parts.reduce((total, part) => total + (part.type === "delay" ? part.ms : 0), 0);
-    const body = JSON.stringify(wire.body(reply));
+    const body = guard(() => JSON.stringify(wire.body(reply)));
 
     const frames = timeFrames(
       [
@@ -618,7 +633,18 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
     return response;
   };
 
-  const mcp: McpRuntime = { latencyOf, mock, pinOf, readHeaders, record, seedOf, store };
+  const mcp: McpRuntime = {
+    guard,
+    latencyOf,
+    maxPlaceholderChars,
+    mock,
+    pinOf,
+    readHeaders,
+    record,
+    seedOf,
+    store,
+    watch: options.watchMcp,
+  };
 
   const route = async (request: Request) => {
     const { pathname } = new URL(request.url);
@@ -667,7 +693,7 @@ export const createMockEngine = (mock: Mock, options: MockEngineOptions = {}) =>
       }
 
       case "/v1/embeddings": {
-        return Response.json(answerEmbeddings(body));
+        return Response.json(guard(() => answerEmbeddings(body)));
       }
 
       case "/v1/messages": {

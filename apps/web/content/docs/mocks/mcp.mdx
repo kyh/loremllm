@@ -42,6 +42,21 @@ Run `npx loremllm dev`, and add it to your MCP client:
 }
 ```
 
+A [hosted mock](/docs/mocks/hosting) is one too, at its address plus `/mcp`. Send a key unless the mock is public:
+
+```json title="mcp.json"
+{
+  "mcpServers": {
+    "support": {
+      "url": "https://www.loremllm.com/m/<project>/<mock>/mcp",
+      "headers": { "Authorization": "Bearer lm_live_..." }
+    }
+  }
+}
+```
+
+In the dashboard, the `mcp` block is under **MCP server** in the mock's **Scenarios** tab.
+
 Put `scenarios` in the same mock and it plays the model too, so you control which tools your agent sees, what it asks them, and what they answer.
 
 For a server your client starts itself over stdio, or one inside a test, use [`@loremllm/mcp`](/docs/packages/mcp).
@@ -129,8 +144,10 @@ prompts: [
 
 The [request headers](/docs/mocks/endpoints#request-headers) work here too. A client sends the same ones with every call, so `loremllm-scenario` applies only to the tool that has a scenario of that name.
 
-Calls show up in the inspector and in `engine.requests`, with the request and result under `mcp`. A scenario is listed with its tool, as `lookupOrder/0`.
+Calls show up in the inspector, in a hosted mock's **Requests**, and in `engine.requests`, with the request and result under `mcp`. A scenario is listed with its tool, as `lookupOrder/0`.
 
 ## Protocol versions
 
 Clients of the `2026-07-28` protocol and of the older ones both work. Older ones are served without a session, so there's no standalone event stream, and `resources/subscribe` isn't supported. Neither are sampling, elicitation and tasks.
+
+A hosted mock tells `2026-07-28` clients when you publish a new version. One that sends `subscriptions/listen` gets `list_changed` for tools, resources and prompts within a few seconds. The stream ends after two minutes, so listen again and refresh your lists then. An address that pins a version never changes, so it doesn't offer this, and neither does a mock on your own machine.

@@ -1,0 +1,55 @@
+---
+title: REST API
+description: Manage hosted mocks, their requests and your keys over HTTP.
+---
+
+The base URL is `https://www.loremllm.com/api/v1`. Every request needs a [project key](/docs/mocks/hosting#keys) with the scope listed:
+
+```bash
+curl https://www.loremllm.com/api/v1/mocks \
+  -H "authorization: Bearer $LOREMLLM_KEY" \
+  -H "content-type: application/json" \
+  -d '{"slug":"support-bot","scenarios":[{"reply":{"type":"lorem","sentences":2}}]}'
+```
+
+## Routes
+
+| Route                                             | Scope           | What it does                                                    |
+| ------------------------------------------------- | --------------- | --------------------------------------------------------------- |
+| `GET /mocks`                                      | any `mocks:`    | Lists the project's mocks                                       |
+| `POST /mocks`                                     | `mocks:write`   | Creates a mock                                                  |
+| `GET /mocks/:mock`                                | any `mocks:`    | Gets a mock and its `definition`                                |
+| `PUT /mocks/:mock`                                | `mocks:write`   | Publishes the next version, or creates the mock                 |
+| `PATCH /mocks/:mock`                              | `mocks:write`   | Replaces the top-level fields you send. `null` removes one      |
+| `DELETE /mocks/:mock`                             | `mocks:write`   | Deletes a mock, with its versions and requests                  |
+| `GET /mocks/:mock/versions`                       | any `mocks:`    | Lists its versions, newest first                                |
+| `POST /mocks/:mock/versions/:version/restore`     | `mocks:write`   | Publishes an earlier version again, as a new one                |
+| `GET /mocks/:mock/requests`                       | `requests:read` | Lists its [requests](#requests), newest first                   |
+| `GET /mocks/:mock/requests/:id`                   | `requests:read` | Gets one, with how each scenario compared, the reply and chunks |
+| `DELETE /mocks/:mock/conversations`               | `mocks:write`   | Forgets every conversation, so each `sequence` starts over      |
+| `DELETE /mocks/:mock/conversations/:conversation` | `mocks:write`   | Forgets one conversation                                        |
+| `GET /keys`                                       | `keys:write`    | Lists keys, without their secrets                               |
+| `POST /keys`                                      | `keys:write`    | Creates a key from `{ name, scopes }`. Only this answer has it  |
+| `DELETE /keys/:id`                                | `keys:write`    | Revokes a key                                                   |
+| `POST /login`                                     | none            | Hands `loremllm login` its key, once you approve it             |
+
+## Mocks
+
+You send a mock [as JSON](/docs/mocks/cli#mocks-as-json), and get it back in `definition`, next to its `version`, `path`, `visibility` and dates. `PUT` takes a `definition` back as it is. Publishing what is already the latest version changes nothing.
+
+A slug can't change. Neither `PUT` nor `PATCH` touches `visibility` unless you send it.
+
+Add `?managedBy=config` when a file in your repository is the source. The dashboard then shows the mock read-only.
+
+## Requests
+
+Filter with `scenario`, `status`, `conversation`, `prompt`, `since` and `unmatched=true`. A page holds 50, or up to 100 with `limit`. When there are more, `next` is what to send as `before`:
+
+```bash
+curl "https://www.loremllm.com/api/v1/mocks/support-bot/requests?unmatched=true&limit=20" \
+  -H "authorization: Bearer $LOREMLLM_KEY"
+```
+
+## Errors
+
+Failures are [problem documents](/docs/reference/errors). The API shares its [rate limit](/docs/reference/limits) with the project's mocks and collections. [/openapi.json](/openapi.json) lists every route.

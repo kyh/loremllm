@@ -25,6 +25,10 @@ Start the [local server](/docs/mocks/cli#loremllm-dev) first, wait for `/healthz
 
 Commit your `loremllm.config.ts` and `loremllm/mocks`, and CI serves the same mocks you do.
 
+## Hosted mocks
+
+Commit what [`loremllm pull`](/docs/mocks/cli#loremllm-pull) saves, and CI needs no key. Or set `LOREMLLM_KEY` as a secret, and tests [load the hosted mock](/docs/mocks/hosting#in-tests) as they start.
+
 ## Recordings
 
 Commit `loremllm/recordings` and [replay them](/docs/mocks/recording). A prompt with no recording fails the build instead of calling a real provider:

@@ -41,7 +41,7 @@ test("refunds a delivered order", async () => {
 });
 ```
 
-Give it a [mock](/docs/mocks) to start from, or the slug of one in your `loremllm.config.ts` or `loremllm/mocks`. Give it nothing, and it answers only what `llm.on` says.
+Give it a [mock](/docs/mocks) to start from, or the slug of one in your `loremllm.config.ts` or `loremllm/mocks`. With [`LOREMLLM_KEY`](/docs/mocks/hosting#in-tests) set, a slug found in neither loads the hosted mock. Give it nothing, and it answers only what `llm.on` says.
 
 `await using` closes it when the test ends. Vitest and TypeScript compile it for you. Plain Node runs it from version 24. Without that, the setup file closes it when the test file ends, or you call `llm.close()`.
 

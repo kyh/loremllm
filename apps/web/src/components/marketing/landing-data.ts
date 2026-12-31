@@ -224,17 +224,17 @@ export const questions: Question[] = [
   },
   {
     answer:
-      "Not to write answers. You only get back what you stored. Collections use an embedding model to compare questions, and the packages use no model at all.",
+      "Not to write answers. You only get back what you stored. Collections, and mocks that match by meaning, use an embedding model to compare questions. Nothing else uses a model.",
     question: "Does it call a real model?",
   },
   {
     answer:
-      "Mocks you run yourself answer the OpenAI and Anthropic SDKs, the Vercel AI SDK and eve. Hosted collections answer useChat, eve and anything that can read a stream over HTTP.",
+      "Mocks answer the OpenAI and Anthropic SDKs, the Vercel AI SDK and eve, hosted or on your own machine. Collections answer useChat, eve and anything that can read a stream over HTTP.",
     question: "Which clients work?",
   },
   {
     answer:
-      "Only to make collections, and that's free. The packages, public collections, and the lorem and Markdown streams need no account.",
+      "Only to make collections or host mocks, and that's free. The packages, public collections, and the lorem and Markdown streams need no account.",
     question: "Do I need an account?",
   },
   {

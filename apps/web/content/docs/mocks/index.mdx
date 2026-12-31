@@ -91,7 +91,7 @@ await engine.reset(); // forgets requests and conversations
 | `onRequest`       | Called with each request's log                                                      |
 | `maxRequests`     | How many requests `engine.requests` keeps. 1,000 by default                         |
 
-`engine.createMcpServer()` resolves an MCP server to connect to a transport of your own. `engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project.
+`engine.createMcpServer()` resolves an MCP server to connect to a transport of your own. `engine.handle` takes a `Request` and returns a `Response`, so you can also mount a mock in a Next.js route handler, Hono or Bun. `startMockServer(mocks, options)` from `loremllm/node` starts the same server `loremllm dev` does, and `loadMock(slug)` reads one mock from your project, or a [hosted one](/docs/mocks/hosting#in-tests).
 
 In tests, [@loremllm/test](/docs/packages/test) does this for you.
 
@@ -135,6 +135,7 @@ Both also take an engine from `createMockEngine`, when you want to set its optio
 | `stream`      | [Stream timing](/docs/mocks/replies#timing)                                                                |
 | `seed`        | Changes every [random draw](/docs/mocks/routing#seeds)                                                     |
 | `pricing`     | `{ inputPerMillion, outputPerMillion }`. Adds a `cost` to [usage](/docs/mocks/replies#reasoning-and-usage) |
+| `visibility`  | `"public"` or `"private"`, the default: who can call it once it's [hosted](/docs/mocks/hosting)            |
 | `description` | A note for people. Nothing reads it                                                                        |
 
-Mocks run on your machine or in your own app. [Collections](/docs/collections/managing) are the hosted way to store answers, and are separate from them.
+Run a mock on your machine, in your own app, or [on our servers](/docs/mocks/hosting). [Collections](/docs/collections/managing) are separate: a simpler way to store questions and answers, without scenarios.

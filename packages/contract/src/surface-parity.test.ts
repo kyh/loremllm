@@ -67,7 +67,7 @@ test("callsIn finds what source code calls, and not the cache keys it builds", (
     useQuery(orpc.collection.list.queryOptions({ input }));
     useMutation(orpc.collection.create.mutationOptions());
     queryClient.invalidateQueries({ queryKey: orpc.collection.delete.key() });
-    await caller.organization.get({ slug });
+    await caller.organization.current();
     await authClient.organization.leave({ organizationId });
     await fetch("/api/account/avatar", { method: "DELETE" });
   `;
@@ -77,6 +77,6 @@ test("callsIn finds what source code calls, and not the cache keys it builds", (
     "collection.create",
     "collection.list",
     "fetch /api/account/avatar",
-    "organization.get",
+    "organization.current",
   ]);
 });

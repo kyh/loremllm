@@ -3,7 +3,7 @@ import { eq } from "@repo/db";
 import { mockCollection } from "@repo/db/drizzle-schema";
 import { ORPCError } from "@orpc/server";
 
-import { os, requireActiveOrganization, requireSession } from "../orpc.ts";
+import { can, os, requireActiveOrganization, requireSession } from "../orpc.ts";
 import { collectionFields, findOwnedCollection } from "./owned.ts";
 
 const scoped = os.collection.use(requireSession).use(requireActiveOrganization);
@@ -42,7 +42,7 @@ export const collectionRouter = {
     };
   }),
 
-  create: scoped.create.handler(async ({ context, input }) => {
+  create: scoped.create.use(can("mocks:write")).handler(async ({ context, input }) => {
     const [collection] = await context.db
       .insert(mockCollection)
       .values({
@@ -65,7 +65,7 @@ export const collectionRouter = {
     return { ...collectionFields(collection), interactionCount: 0 };
   }),
 
-  delete: scoped.delete.handler(async ({ context, input }) => {
+  delete: scoped.delete.use(can("mocks:write")).handler(async ({ context, input }) => {
     const collection = await findOwnedCollection(context, input.collectionId);
 
     await context.db.delete(mockCollection).where(eq(mockCollection.id, collection.id));
@@ -90,7 +90,7 @@ export const collectionRouter = {
     }));
   }),
 
-  update: scoped.update.handler(async ({ context, input }) => {
+  update: scoped.update.use(can("mocks:write")).handler(async ({ context, input }) => {
     const collection = await findOwnedCollection(context, input.collectionId);
 
     // WARNING: write only what was sent (Drizzle skips undefined): the values read above may be stale, and writing isPublic back can undo a "Make private".

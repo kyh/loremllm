@@ -1,4 +1,5 @@
 import { adminClient, emailOTPClient, organizationClient } from "better-auth/client/plugins";
+import { adminAc, defaultRoles, memberAc } from "better-auth/plugins/organization/access";
 import { createAuthClient } from "better-auth/react";
 
 /**
@@ -7,5 +8,11 @@ import { createAuthClient } from "better-auth/react";
  */
 export const authClient = createAuthClient({
   fetchOptions: { throw: true },
-  plugins: [adminClient(), emailOTPClient(), organizationClient()],
+  plugins: [
+    adminClient(),
+    emailOTPClient(),
+    organizationClient({
+      roles: { ...defaultRoles, admin: adminAc, editor: memberAc, viewer: memberAc },
+    }),
+  ],
 });

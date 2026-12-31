@@ -1,6 +1,7 @@
 import { isString } from "./guards.ts";
 import { matchesPartially } from "./json.ts";
 import type {
+  Guard,
   JsonValue,
   Mock,
   MockRequest,
@@ -250,15 +251,23 @@ export const matchScenario = async (
   mock: Mock,
   request: MockRequest,
   similarity: ReturnType<typeof createSimilarity>,
+  guard: Guard,
   onMatch?: (scenario: Scenario) => void,
 ) => {
   const texts = mock.scenarios.flatMap((scenario) => semanticTexts(scenario.when));
   const similarityTo = await similarity(request.lastUserMessage, texts);
+
+  const evaluations = guard(() =>
+    mock.scenarios.map((scenario) => ({
+      evaluation: evaluate(scenario.when ?? {}, request, similarityTo),
+      scenario,
+    })),
+  );
+
   const trace: ScenarioTrace[] = [];
   let best: ScenarioMatch | undefined;
 
-  for (const [index, scenario] of mock.scenarios.entries()) {
-    const evaluation = evaluate(scenario.when ?? {}, request, similarityTo);
+  for (const [index, { evaluation, scenario }] of evaluations.entries()) {
     const label = scenarioLabel(scenario, index);
 
     trace.push({

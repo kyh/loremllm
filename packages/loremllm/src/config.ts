@@ -4,6 +4,8 @@ import type { Latency, Mock } from "./types.ts";
 
 export interface LoremLLMConfig {
   mocks: Mock[];
+  /** The hosted project `push` and `pull` work with, as its addresses name it. */
+  project?: string;
   /** Folder of mocks written as JSON. `loremllm/mocks` by default. */
   mocksDir?: string;
   /** Folder of recordings, one inside it for each mock. `loremllm/recordings` by default. */
