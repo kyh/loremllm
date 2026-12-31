@@ -5,7 +5,7 @@ import type { EditorState } from "./editor-state.ts";
 import { editorReducer, openEditor, writeDefinition } from "./editor-state.ts";
 import type { JsonObject } from "./fields.ts";
 import { readMcpServer } from "./mcp-server.ts";
-import { readScenario } from "./scenario-draft.ts";
+import { newScenario, readScenario } from "./scenario-draft.ts";
 
 const scenarios: JsonObject[] = [
   {
@@ -148,6 +148,24 @@ describe("the scenario editor's draft", () => {
     const shrunk = editorReducer(grown, { id: added.id, type: "remove" });
     assert.deepEqual(names(shrunk), ["b", "c", "a"]);
     assert.equal(shrunk.openId, null);
+  });
+
+  test("adds a scenario above the one that answers everything", () => {
+    const reply = { text: "", type: "text" };
+    const refund = { name: "refund", reply, when: { prompt: "refund" } };
+    const added = newScenario("prompt", { text: "cancel" });
+    const add = { scenario: added, type: "add" } as const;
+
+    const caught = editorReducer(
+      openEditor({ scenarios: [refund, { name: "fallback", reply }] }, 1),
+      add,
+    );
+
+    assert.deepEqual(names(caught), ["refund", "", "fallback"]);
+    assert.equal(caught.openId, added.id);
+
+    const open = editorReducer(openEditor({ scenarios: [refund] }, 1), add);
+    assert.deepEqual(names(open), ["refund", ""]);
   });
 
   test("says which scenario to fix, and how", () => {
