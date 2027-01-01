@@ -93,7 +93,7 @@ const DialogFooter = ({
 const DialogTitle = ({ className, ...props }: DialogPrimitive.Title.Props) => (
   <DialogPrimitive.Title
     data-slot="dialog-title"
-    className={cn("font-heading text-base leading-none font-medium", className)}
+    className={cn("font-heading text-base leading-tight font-medium", className)}
     {...props}
   />
 );

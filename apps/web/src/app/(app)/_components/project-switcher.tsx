@@ -48,7 +48,7 @@ export const ProjectSwitcher = () => {
             <Button
               variant="ghost"
               size="sm"
-              className="max-w-40 sm:max-w-56"
+              className="max-w-24 min-[375px]:max-w-36 sm:max-w-56"
               aria-label={`Project: ${current.data.slug}`}
               loading={switchProject.isPending || switchProject.isSuccess}
             />

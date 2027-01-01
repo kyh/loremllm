@@ -30,12 +30,12 @@ const Layout = (props: LayoutProps<"/">) => (
         </div>
       </div>
     </div>
-    <div className="flex flex-col items-center justify-center p-6 lg:p-8">
+    <main className="flex flex-col items-center justify-center p-6 lg:p-8">
       <Link href="/" className="text-foreground mb-10 text-base font-medium lg:hidden">
         <BrandMark />
       </Link>
       {props.children}
-    </div>
+    </main>
   </div>
 );
 

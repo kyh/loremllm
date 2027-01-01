@@ -181,6 +181,20 @@
   }
 }
 
+/*
+ * A shade on whichever side of a horizontal scroller still hides content, and none once it is
+ * scrolled to that end: the first two layers move with the content and cover the last two.
+ */
+@utility scroll-cue-x {
+  background:
+    linear-gradient(to right, var(--background) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--background) 40%, transparent) right / 2rem 100% no-repeat local,
+    linear-gradient(to right, color-mix(in oklab, var(--foreground) 14%, transparent), transparent)
+      left / 0.75rem 100% no-repeat scroll,
+    linear-gradient(to left, color-mix(in oklab, var(--foreground) 14%, transparent), transparent)
+      right / 0.75rem 100% no-repeat scroll;
+}
+
 /* The side padding of a control, from its own shape: height `--h`, corner radius `--r`, icon size
    `--icon`, label padding `--px` and border width `--edge`. `--pad-icon` leaves an icon as much room
    at the side as above and below it. `--pad-label` adds back the space a label loses to the rounded

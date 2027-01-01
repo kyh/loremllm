@@ -75,7 +75,7 @@ const SectionHeading = ({
 export const LandingNav = () => (
   <header className="bg-background sticky top-0 z-50">
     <div className={wrapperClass}>
-      <nav className="text-foreground flex h-16 items-center justify-between gap-8">
+      <nav className="text-foreground flex h-16 items-center justify-between gap-4 sm:gap-8">
         <Link href="/" className={cn("text-base font-medium", linkClass)}>
           <BrandMark />
         </Link>
@@ -94,7 +94,7 @@ export const LandingNav = () => (
           </Link>
         </div>
         <div className="flex items-center gap-4 text-sm">
-          <Link href="/auth/login" className={linkClass}>
+          <Link href="/auth/login" className={cn("whitespace-nowrap", linkClass)}>
             Sign in
           </Link>
           <Link href="/auth/register" className={cn(buttonVariants.default, "h-8 px-4 text-xs")}>
@@ -127,7 +127,7 @@ export const Hero = () => (
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-6">
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
               <Link
                 href="/auth/register"
                 className={cn(buttonVariants.default, "h-12 px-5 sm:px-8 text-base")}

@@ -1,7 +1,7 @@
 "use client";
 
 import type { Dispatch, DragEvent, KeyboardEvent } from "react";
-import { useState } from "react";
+import { useId, useState } from "react";
 import { Button } from "@repo/ui/components/button";
 import { toast } from "@repo/ui/components/sonner";
 import { Textarea } from "@repo/ui/components/textarea";
@@ -70,7 +70,7 @@ export const ScenarioRow = ({
   const [isTarget, setIsTarget] = useState(false);
   const { conditions, name, reply } = summarize(scenario);
   const title = name === "" ? `Scenario ${index + 1}` : name;
-  const panelId = `${scenario.id}-panel`;
+  const panelId = useId();
 
   const change = (changed: ScenarioDraft) => {
     dispatch({ scenario: changed, type: "change" });
