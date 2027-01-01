@@ -65,7 +65,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-2">
-          <div className="grid gap-1.5">
+          <div className="grid content-start gap-1.5">
             <Label htmlFor="interaction-title">Title</Label>
             <Input
               id="interaction-title"
@@ -74,7 +74,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
               required
             />
           </div>
-          <div className="grid gap-1.5">
+          <div className="grid content-start gap-1.5">
             <Label htmlFor="interaction-description">Description (optional)</Label>
             <Textarea
               id="interaction-description"
@@ -83,7 +83,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
               rows={3}
             />
           </div>
-          <div className="grid gap-1.5 md:col-span-1">
+          <div className="grid content-start gap-1.5 md:col-span-1">
             <Label htmlFor="interaction-input">Input (User Query)</Label>
             <Textarea
               id="interaction-input"
@@ -96,7 +96,7 @@ export const InteractionForm = ({ collectionId }: InteractionFormProps) => {
               The user input matched using semantic search.
             </p>
           </div>
-          <div className="grid gap-1.5 md:col-span-1">
+          <div className="grid content-start gap-1.5 md:col-span-1">
             <Label htmlFor="interaction-output">Output (Response)</Label>
             <Textarea
               id="interaction-output"

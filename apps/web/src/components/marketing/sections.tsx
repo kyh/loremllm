@@ -244,7 +244,7 @@ export const UiTests = () => (
   <section>
     <div className={cn(wrapperClass, "py-24")}>
       <div className="bg-muted grid grid-cols-1 gap-2 rounded-3xl p-2 md:grid-cols-12">
-        <pre className="bg-background text-foreground overflow-x-auto rounded-2xl p-6 font-mono text-xs leading-relaxed md:order-last md:col-span-7">
+        <pre className="bg-background text-foreground overflow-x-auto rounded-[calc(var(--radius-3xl)-(--spacing(2)))] p-6 font-mono text-xs leading-relaxed md:order-last md:col-span-7">
           <code>{uiTestCode}</code>
         </pre>
         <div className="flex flex-col justify-between gap-12 p-6 md:col-span-5">

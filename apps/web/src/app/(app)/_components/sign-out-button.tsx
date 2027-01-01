@@ -23,6 +23,7 @@ export const SignOutButton = () => {
     <Button
       variant="ghost"
       size="sm"
+      className="-mr-[calc(var(--pad-label)+var(--edge))]"
       loading={signOut.isPending || signOut.isSuccess}
       onClick={() => {
         signOut.mutate();

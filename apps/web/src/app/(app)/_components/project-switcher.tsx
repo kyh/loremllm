@@ -55,7 +55,7 @@ export const ProjectSwitcher = () => {
           }
         >
           <span className="truncate">{current.data.slug}</span>
-          <ChevronsUpDownIcon aria-hidden />
+          <ChevronsUpDownIcon aria-hidden data-icon="inline-end" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" className="min-w-52">
           <DropdownMenuRadioGroup

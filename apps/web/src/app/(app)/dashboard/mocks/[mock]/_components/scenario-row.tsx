@@ -180,13 +180,20 @@ export const ScenarioRow = ({
           </fieldset>
           {isReadOnly ? null : (
             <div className="flex items-center justify-between gap-2">
-              <Button type="button" variant="ghost" size="sm" onClick={handleSwitch}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="-ml-[calc(var(--pad-label)+var(--edge))]"
+                onClick={handleSwitch}
+              >
                 {scenario.view === "form" ? "Edit as JSON" : "Edit as a form"}
               </Button>
               <Button
                 type="button"
                 variant="destructive-ghost"
                 size="sm"
+                className="-mr-[calc(var(--pad-label)+var(--edge))]"
                 onClick={() => {
                   dispatch({ id: scenario.id, type: "remove" });
                 }}

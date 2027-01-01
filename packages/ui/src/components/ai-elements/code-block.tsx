@@ -140,7 +140,7 @@ export const CodeBlock = ({
     <CodeBlockContext.Provider value={contextValue}>
       <div
         className={cn(
-          "group bg-background text-foreground relative size-full overflow-hidden",
+          "group bg-background text-foreground relative size-full overflow-hidden rounded-md",
           className,
         )}
         {...props}
