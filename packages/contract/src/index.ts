@@ -1,6 +1,6 @@
 import type {
-  InferContractRouterInputs,
-  InferContractRouterOutputs,
+  InferRouterContractInputs,
+  InferRouterContractOutputs,
   RouterContractClient,
 } from "@orpc/contract";
 
@@ -33,7 +33,7 @@ export type ContractClient = RouterContractClient<Contract>;
  *
  * @public
  **/
-export type RouterInputs = InferContractRouterInputs<Contract>;
+export type RouterInputs = InferRouterContractInputs<Contract>;
 
 /**
  * Inference helpers for output types
@@ -41,4 +41,4 @@ export type RouterInputs = InferContractRouterInputs<Contract>;
  * type CollectionListOutput = RouterOutputs['collection']['list']
  *      ^? CollectionSummary[]
  **/
-export type RouterOutputs = InferContractRouterOutputs<Contract>;
+export type RouterOutputs = InferRouterContractOutputs<Contract>;
