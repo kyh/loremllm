@@ -57,7 +57,7 @@ const publicCopy = new Map([
       REPO,
       "packages/{ai-sdk,anthropic,eve,loremllm,mcp,openai,record,test,transport}/README.md",
     ),
-    ...files(REPO, "packages/service/scripts/interactions/*.md"),
+    ...files(REPO, "scripts/interactions/*.md"),
     ...files(REPO, "apps/web/src/components/marketing/*.tsx"),
   ].map((file) => [file, read(REPO, file)] as const),
   [

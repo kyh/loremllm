@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import path from "node:path";
 
 /** The account `pnpm db:seed` creates, with a personal organization and the Demo collection. */
 export const SEEDED_EMAIL = "dev@loremllm.local";
@@ -15,7 +16,9 @@ export const describeResponse = async (response: Response) => {
 
 /** A fresh sign-in code for `email`, minted straight into the database. */
 export const mintSignInCode = (email: string) =>
-  execFileSync("pnpm", ["--silent", "sign-in-code", email], { encoding: "utf-8" }).trim();
+  execFileSync(process.execPath, [path.join(import.meta.dirname, "sign-in-code.ts"), email], {
+    encoding: "utf-8",
+  }).trim();
 
 /** Signs the seeded user in through the real email-code endpoint and returns the cookie header. */
 export const signIn = async (baseUrl: string) => {

@@ -61,14 +61,14 @@ four values, or delete the lines. Never add them where this guide's own rules fo
 dev@loremllm.local  (no password: sign in with an emailed code)
 ```
 
-Created by `pnpm db:seed` (`packages/service/scripts/seed.ts`) with a personal organization and a public `demo` collection of 11 interactions. It signs in through better-auth's email-code API (`auth.api.signInEmailOTP`), not a raw insert, so the organization is provisioned by the same hook production uses. Idempotent — re-run any time.
+Created by `pnpm db:seed` (`scripts/seed.ts`) with a personal organization and a public `demo` collection of 11 interactions. It signs in through better-auth's email-code API (`auth.api.signInEmailOTP`), not a raw insert, so the organization is provisioned by the same hook production uses. Idempotent — re-run any time.
 
-Sign-in is an emailed six-digit code (better-auth's `emailOTP`, five minutes, three tries); there are no passwords. `pnpm sign-in-code [email]` mints a code straight into the database (`auth.api.createVerificationOTP`), so nothing needs an inbox. Headless auth — exchange one for a session cookie and hand it to curl or a browser agent:
+Sign-in is an emailed six-digit code (better-auth's `emailOTP`, five minutes, three tries); there are no passwords. Nothing needs an inbox: without `RESEND_API_KEY`, the dev server prints the code it would have emailed. `pnpm exec dotenv -e .env -- node scripts/sign-in-code.ts [email]` mints one straight into the database (`auth.api.createVerificationOTP`) without the server's output. Headless auth — exchange one for a session cookie and hand it to curl or a browser agent:
 
 ```sh
 curl -s -i -X POST localhost:3000/api/auth/sign-in/email-otp \
   -H 'content-type: application/json' \
-  -d "{\"email\":\"dev@loremllm.local\",\"otp\":\"$(pnpm sign-in-code)\"}" | grep -i set-cookie
+  -d "{\"email\":\"dev@loremllm.local\",\"otp\":\"$(pnpm exec dotenv -e .env -- node scripts/sign-in-code.ts)\"}" | grep -i set-cookie
 ```
 
 `/api/auth/*` is rate-limited (`packages/service/src/auth/auth.ts` sets `window: 60, max: 10`), but better-auth applies a stricter built-in rule to the sign-in paths: **3 requests per 10s per IP** on any `/sign-in*`, `/sign-up*`, `/change-password*` or `/change-email*`, which overrides the configured value. A loop that signs in repeatedly gets 429s almost immediately — sign in once and reuse the cookie.
@@ -81,7 +81,7 @@ Static gate (mirrors `.github/workflows/ci.yml`, which also runs `pnpm build` �
 pnpm verify     # typecheck · lint · format · knip · test
 ```
 
-CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `pnpm sign-in-code` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`, and that docs search (`/api/search`, fumadocs' `createFromSource`) finds a page. It creates a key and a hosted mock, calls it, and runs the built `loremllm` command against it.
+CI's `smoke` job is the runtime gate: it runs `pnpm db:push` on a fresh database file, proves a second push would change nothing (`push:check`), runs `pnpm db:seed`, builds, starts `next start` and runs `pnpm smoke` against it, so it signs in with a code `scripts/sign-in-code.ts` mints in that database and needs no secret. The smoke also asserts the security headers on `/` and `/dashboard`, and that docs search (`/api/search`, fumadocs' `createFromSource`) finds a page. It creates a key and a hosted mock, calls it, and runs the built `loremllm` command against it.
 
 `pnpm test` runs Node's built-in test runner (plain `node --test` in every workspace) over `packages/loremllm`, `packages/record`, `packages/test`, `packages/openai`, `packages/anthropic`, `packages/ai-sdk`, `packages/eve`, `packages/mcp`, `packages/contract`'s query-retry rule and surface parity helper, `packages/ui`'s OTP input state machine, `apps/web`'s `lib` helpers (`authFailureOf` included), the sign-in flow and dashboard form reducers and parsers, `/api/orpc` Origin check, `/api/chat` CORS, error types, payload parsing, markdown stream, `/api/eve` markdown parts and error codes, and query client, and `packages/service`: the env schema, the auth URL and client-IP options, auth schema, session cookie, `sendEmail`'s modes and `slugify`, plus the database suites (which middleware runs before input validation, the active-organization fallback, projects (invitations, what each role may do, leaving and deleting), command line logins, tenant scoping (every collection and interaction procedure refuses another organization's rows), who may query a private collection, the query rate limit, the vector search, the eve session store). Nothing else has tests. A green `verify` says nothing about the rest of `apps/web` or `packages/service` behaviour; exercise those at runtime.
 
@@ -213,6 +213,7 @@ The OpenAI, Anthropic and MCP formats are served by `loremllm`, on the user's ma
 - **Follow the upstream guide, and record it.** A convention here follows a tool's own documented practice. The `practices-*` skills (`.agents/skills/`, one per area: tooling, drizzle, better-auth, orpc, nextjs, ui, testing, development) say how this repo does each thing and link the public page it follows; they load when you work in that area. Read the linked page before building, since the link is the source of truth. Adding or changing a convention means adding or changing its row in the same commit. No row without a link.
 - **No `any`, no non-null `!`, no `as`.** Lint bans type assertions outright (`as const` and `satisfies` remain). Kebab-case filenames. Make illegal states unrepresentable.
 - **Package walls are lint-enforced.** `apps/web` and `packages/ui` never import `@repo/db`; `packages/ui` never imports `@repo/service`. Database access from the web app goes through an oRPC procedure or a `@repo/service` export (`@repo/service/eve/eve-session-store`).
+- **Scripts live in the root `scripts/`.** One stays in its workspace only when it is a step of that workspace's own command, or runs on its code and packages.
 - **Node runs the TypeScript.** Every script and test runs on plain `node` (`node file.ts`, `node --test`): no tsx, no loader, no build step. Type stripping resolves nothing for you, so an import names the file: relative and `#/` imports carry `.ts`/`.tsx` in every workspace (`import/extensions` enforces it; `tsrs` too in the `NodeNext` workspaces), and in the workspaces Node runs syntax must be erasable (no enums, no parameter properties; `apps/web` sets `erasableSyntaxOnly` too). A package with no `exports` map needs its file path where Node loads a value from it: `NextRequest` from `next/server.js` in `api/orpc/[[...rest]]/route.test.ts`; a type-only import is erased, so it stays `next/server`.
 - **`#/` subpath imports, never tsconfig `paths`.** An alias is `"#/*": "./src/*"` in the workspace's `package.json` `imports` (`apps/web`, `packages/ui`); code imports `#/lib/foo.ts`, `#/components/x.tsx`. Node, TypeScript, Turbopack, knip and the shadcn CLI all read that one map. Code in another workspace goes through that package's `exports` (`@repo/ui/components/button`, `@loremllm/eve`). The published packages export `dist`, so `apps/web`'s `dev` depends on `^build` and `turbo watch` rebuilds them on change. `#/` needs Node 24.14 / 25.4+ and TypeScript 6.0+ ([Node: subpath imports](https://nodejs.org/api/packages.html#subpath-imports), [shadcn: package imports](https://ui.shadcn.com/docs/package-imports)).
 - **JSX stays out of Node-run paths.** Node runs no `.tsx`. A test imports only `.ts` modules, so logic a component needs lives in a `.ts` beside it (`apps/web/src/orpc/browser.ts` holds the RPC link; `react.tsx` only the provider). Nothing renders a component under test, so no app test needs vitest; add it, beside `node:test`, only for a test that must. `packages/test` has vitest and jest to prove its matchers load in both.
@@ -250,7 +251,6 @@ pnpm test             # node:test in every workspace; the database suites run on
                       # packages/db/local.test.db (or TEST_TURSO_DATABASE_URL)
 pnpm db:push          # Push DB schema locally
 pnpm db:seed          # Seed local DB -> dev@loremllm.local (sign-in is an emailed code)
-pnpm sign-in-code     # Print a fresh sign-in code for dev@loremllm.local (or the email given)
 pnpm db:push-remote   # Print the plan for production, apply after a typed yes (denied to agents)
 ```
 
@@ -272,7 +272,7 @@ pnpm -F @repo/db push:test    # Push the schema to TEST_TURSO_DATABASE_URL (the 
 - `apps/web/src/app/m/` — hosted mocks: `answerMockRequest` (`packages/service/src/mock/mock-host.ts`) · `apps/web/src/app/api/v1/` — the REST API · `packages/service/src/{mock,api-key,access}/` — the definition store and versions, the request log, keys, permissions
 - `packages/contract/src` — the API contract: inputs, output types, procedure bases · `packages/service/src/orpc.ts` — its implementer, session and org-resolution middleware
 - `packages/db/src/drizzle-schema.ts` — app tables (collections, interactions, vectors, mocks with their versions, requests and conversations, API keys) · `drizzle-relations.ts` — the `db.query` graph over the app and auth schemas
-- `packages/service/scripts/seed.ts` — the seed · `packages/service/scripts/interactions/` — its markdown fixtures
+- `scripts/seed.ts` — the seed · `scripts/interactions/` — its markdown fixtures
 - `apps/web/scripts/og-video.ts` — records the home page's og:video from `scripts/og-video/scene.html` (the ASCII wordmark scrambling into place: a built scene, not the running app) into `apps/web/public/og/`; run by hand with `pnpm -F @repo/web og:video`, never by `verify` or the build
 - `packages/service/src/test-support/` — the database-suite gate and reset, and the Drizzle fixtures
 - `docs/` — design notes · `.github/workflows/ci.yml` — the gate `pnpm verify` mirrors, plus `pnpm build`

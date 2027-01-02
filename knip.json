@@ -4,6 +4,9 @@
   "treatConfigHintsAsErrors": true,
   "ignoreBinaries": ["ffmpeg"],
   "workspaces": {
+    ".": {
+      "entry": ["scripts/sign-in-code.ts"]
+    },
     "apps/web": {
       "ignoreDependencies": ["tailwindcss"]
     },
