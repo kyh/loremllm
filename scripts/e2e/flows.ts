@@ -5,6 +5,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { Page } from "playwright-core";
+import { z } from "zod";
 
 import { mintSignInCode, SEEDED_EMAIL } from "../app-session.ts";
 import { inheritedEnv } from "../env.ts";
@@ -51,14 +52,35 @@ const AUTH_FORM = "apps/web/src/app/(auth)/_components/auth-form.tsx";
 
 const CODE_INPUT = "input[autocomplete='one-time-code']";
 
-const signInThroughForm = async (page: Page, email: string) => {
-  await page.getByRole("textbox", { name: "Email" }).fill(email);
-  await page.getByRole("button", { name: "Continue with email" }).click();
+const enterCode = async (page: Page, email: string) => {
   const sent = await see(page, "We sent a");
   await page.locator(CODE_INPUT).fill(mintSignInCode(email));
   await page.waitForURL(/\/dashboard/u, { timeout: SEEN_WITHIN_MS });
 
   return sent;
+};
+
+const signInThroughForm = async (page: Page, email: string) => {
+  await page.getByRole("textbox", { name: "Email" }).fill(email);
+  await page.getByRole("button", { name: "Continue with email" }).click();
+
+  return await enterCode(page, email);
+};
+
+const switchProjectInAnotherTab = async (page: Page, baseUrl: string, project: string) => {
+  const headers = { origin: baseUrl };
+  const list = await page.request.get(`${baseUrl}/api/auth/organization/list`, { headers });
+  const projects = z.array(z.object({ id: z.string(), slug: z.string() })).parse(await list.json());
+  const organizationId = projects.find(({ slug }) => slug !== project)?.id;
+
+  const switched = await page.request.post(`${baseUrl}/api/auth/organization/set-active`, {
+    data: { organizationId },
+    headers,
+  });
+
+  if (organizationId === undefined || !switched.ok()) {
+    throw new Error(`could not switch away from ${project}: HTTP ${switched.status()}`);
+  }
 };
 
 const enterCodeWithinRateLimit = async (page: Page, code: string) => {
@@ -330,6 +352,8 @@ export const FLOWS = {
         .getByRole("button", { name: `Project: ${project}` })
         .waitFor({ timeout: SEEN_WITHIN_MS });
       await openHydrated(page, `${baseUrl}/dashboard/settings`);
+      await page.getByRole("button", { name: "Invite" }).waitFor({ timeout: SEEN_WITHIN_MS });
+      await switchProjectInAnotherTab(page, baseUrl, project);
       await page.getByRole("button", { name: "Invite" }).click();
       await page.getByRole("textbox", { name: "Email" }).fill(guest);
       await page.getByRole("combobox", { name: "Role" }).click();
@@ -350,7 +374,8 @@ export const FLOWS = {
       return [invited, received, await see(page, "An editor of this project can add one")];
     },
     signsInItself: true,
-    summary: "Create a project, invite a viewer, and join it as them",
+    summary:
+      "Create a project, invite a viewer with another project open elsewhere, and join it as them",
   },
   "cli-login": {
     files: [
@@ -518,15 +543,24 @@ export const FLOWS = {
     route: "/auth/login",
     run: async ({ baseUrl, page }) => {
       await openHydrated(page, `${baseUrl}/auth/login`);
-      const sent = await signInThroughForm(page, SEEDED_EMAIL);
+      const email = page.getByRole("textbox", { name: "Email" });
+
+      await email.fill("nope");
+      await email.blur();
+      const refused = await see(page, "Invalid email address");
+      await email.fill(SEEDED_EMAIL);
+      await email.press("Enter");
+      const sent = await enterCode(page, SEEDED_EMAIL);
       const demo = "Demo";
 
+      await openHydrated(page, `${baseUrl}/dashboard/collections`);
       await collectionInSidebar(page, demo).waitFor({ timeout: SEEN_WITHIN_MS });
 
-      return [sent, demo, await see(page, SEEDED_EMAIL)];
+      return [refused, sent, demo, await see(page, SEEDED_EMAIL)];
     },
     signsInItself: true,
-    summary: "Sign in with an emailed code and land on the seeded Demo collection",
+    summary:
+      "Correct a bad address, sign in with an emailed code and land on the seeded Demo collection",
   },
   "sign-in-mistyped": {
     files: [
@@ -551,6 +585,7 @@ export const FLOWS = {
       await page.locator(`${CODE_INPUT}[value='']`).waitFor({ timeout: SEEN_WITHIN_MS });
       await enterCodeWithinRateLimit(page, minted);
       await page.waitForURL(/\/dashboard/u, { timeout: SEEN_WITHIN_MS });
+      await openHydrated(page, `${baseUrl}/dashboard/collections`);
       const landed = await see(page, "Demo");
 
       await page.getByRole("button", { name: "Sign out" }).click();

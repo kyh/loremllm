@@ -45,6 +45,7 @@ const sendCode = async (email: string) => {
 
 const EmailStep = ({ onSent }: { onSent: (email: string) => void }) => {
   const form = useForm({
+    canSubmitWhenInvalid: true,
     defaultValues: {
       email: "",
     },
