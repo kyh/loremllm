@@ -54,13 +54,20 @@ const rolesFor = (isOwner: boolean) =>
 
 const roleOf = (stored: string) => PROJECT_ROLES.find((role) => role === stored) ?? "editor";
 
-const InviteForm = ({ isOwner, onSent }: { isOwner: boolean; onSent: () => void }) => {
+interface InviteFormProps {
+  isOwner: boolean;
+  organizationId: string;
+  onSent: () => void;
+}
+
+const InviteForm = ({ isOwner, onSent, organizationId }: InviteFormProps) => {
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
   const [role, setRole] = useState<ProjectRole>("editor");
 
   const invite = useMutation({
-    mutationFn: async () => await authClient.organization.inviteMember({ email, role }),
+    mutationFn: async () =>
+      await authClient.organization.inviteMember({ email, organizationId, role }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
@@ -106,7 +113,10 @@ const InviteForm = ({ isOwner, onSent }: { isOwner: boolean; onSent: () => void 
   );
 };
 
-const InviteDialog = ({ isOwner }: { isOwner: boolean }) => {
+const InviteDialog = ({
+  isOwner,
+  organizationId,
+}: Pick<InviteFormProps, "isOwner" | "organizationId">) => {
   const [open, setOpen] = useState(false);
 
   return (
@@ -121,6 +131,7 @@ const InviteDialog = ({ isOwner }: { isOwner: boolean }) => {
         </DialogHeader>
         <InviteForm
           isOwner={isOwner}
+          organizationId={organizationId}
           onSent={() => {
             setOpen(false);
           }}
@@ -132,11 +143,12 @@ const InviteDialog = ({ isOwner }: { isOwner: boolean }) => {
 
 interface MemberRowProps {
   member: Member;
+  organizationId: string;
   canManage: boolean;
   isOwner: boolean;
 }
 
-const MemberRow = ({ canManage, isOwner, member }: MemberRowProps) => {
+const MemberRow = ({ canManage, isOwner, member, organizationId }: MemberRowProps) => {
   const queryClient = useQueryClient();
   const role = roleOf(member.role);
   const isEditable = canManage && !member.isYou && (isOwner || role !== "owner");
@@ -147,7 +159,11 @@ const MemberRow = ({ canManage, isOwner, member }: MemberRowProps) => {
 
   const setRole = useMutation({
     mutationFn: async (next: ProjectRole) =>
-      await authClient.organization.updateMemberRole({ memberId: member.id, role: next }),
+      await authClient.organization.updateMemberRole({
+        memberId: member.id,
+        organizationId,
+        role: next,
+      }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
@@ -160,7 +176,10 @@ const MemberRow = ({ canManage, isOwner, member }: MemberRowProps) => {
 
   const remove = useMutation({
     mutationFn: async () =>
-      await authClient.organization.removeMember({ memberIdOrEmail: member.id }),
+      await authClient.organization.removeMember({
+        memberIdOrEmail: member.id,
+        organizationId,
+      }),
     networkMode: "always",
     onError: (error) => {
       toast.error(authFailureOf(error).message);
@@ -261,10 +280,11 @@ const InvitationRow = ({ invitation }: { invitation: Invitation }) => {
 
 export const Members = () => {
   const people = useQuery(orpc.organization.members.queryOptions());
+  const project = useQuery(orpc.organization.current.queryOptions());
   const canManage = useCan("members:write");
   const isOwner = useCan("project:delete");
 
-  if (people.isPending) {
+  if (people.isPending || project.isPending) {
     return <Loading />;
   }
 
@@ -280,15 +300,35 @@ export const Members = () => {
     );
   }
 
+  if (project.isError) {
+    return (
+      <LoadFailed
+        title="Failed to load members"
+        message={project.error.message}
+        onRetry={() => {
+          void project.refetch();
+        }}
+      />
+    );
+  }
+
+  const organizationId = project.data.id;
+
   return (
     <section className="grid gap-3">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-sm font-medium">Members</h2>
-        {canManage ? <InviteDialog isOwner={isOwner} /> : null}
+        {canManage ? <InviteDialog isOwner={isOwner} organizationId={organizationId} /> : null}
       </div>
       <ul className="border-border divide-border divide-y rounded-lg border">
         {people.data.members.map((member) => (
-          <MemberRow key={member.id} member={member} canManage={canManage} isOwner={isOwner} />
+          <MemberRow
+            key={member.id}
+            member={member}
+            organizationId={organizationId}
+            canManage={canManage}
+            isOwner={isOwner}
+          />
         ))}
         {people.data.invitations.map((invitation) => (
           <InvitationRow key={invitation.id} invitation={invitation} />

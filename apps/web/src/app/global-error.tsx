@@ -4,11 +4,11 @@ import { useEffect } from "react";
 
 interface GlobalErrorProps {
   error: Error & { digest?: string };
-  reset: () => void;
+  retry: () => void;
 }
 
 // WARNING: keep dependency-free; the root layout's providers and fonts may be what failed.
-const GlobalError = ({ error, reset }: GlobalErrorProps) => {
+const GlobalError = ({ error, retry }: GlobalErrorProps) => {
   useEffect(() => {
     console.error(error);
   }, [error]);
@@ -24,7 +24,9 @@ const GlobalError = ({ error, reset }: GlobalErrorProps) => {
           {/* oxlint-disable-next-line outtrue/no-rebuilt-primitives -- the root layout's providers may be what failed */}
           <button
             type="button"
-            onClick={reset}
+            onClick={() => {
+              retry();
+            }}
             className="bg-primary text-primary-foreground hover:bg-primary/80 inline-flex h-9 items-center rounded-md px-4 text-sm font-medium transition-colors"
           >
             Try again
