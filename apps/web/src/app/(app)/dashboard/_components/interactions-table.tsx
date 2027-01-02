@@ -171,61 +171,63 @@ export const InteractionsTable = ({ canEdit, interactions }: InteractionsTablePr
       </CardHeader>
       <CardContent className="space-y-4">
         {interactions.length ? (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="min-w-56">Interaction</TableHead>
-                <TableHead className="min-w-64">Input</TableHead>
-                <TableHead className="min-w-88">Response</TableHead>
-                {canEdit ? (
-                  <TableHead align="end" className="w-[1%]">
-                    Actions
-                  </TableHead>
-                ) : null}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {interactions.map((interaction) => (
-                <TableRow key={interaction.id}>
-                  <TableCell verticalAlign="top" className="whitespace-normal">
-                    <div className="leading-6 font-medium">{interaction.title}</div>
-                    {interaction.description !== null && interaction.description !== "" ? (
-                      <p className="text-muted-foreground mt-1 text-xs leading-5">
-                        {interaction.description}
-                      </p>
-                    ) : null}
-                  </TableCell>
-                  <TableCell verticalAlign="top">
-                    <p className="text-muted-foreground text-xs leading-5 whitespace-pre-wrap">
-                      {interaction.input}
-                    </p>
-                  </TableCell>
-                  <TableCell verticalAlign="top" className="whitespace-normal">
-                    <div className="prose prose-sm max-h-64 max-w-none overflow-y-auto text-sm">
-                      <MessageResponse>{interaction.output}</MessageResponse>
-                    </div>
-                  </TableCell>
+          <div className="-mx-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead className="min-w-56">Interaction</TableHead>
+                  <TableHead className="min-w-64">Input</TableHead>
+                  <TableHead className="min-w-88">Response</TableHead>
                   {canEdit ? (
-                    <TableCell align="end" verticalAlign="top">
-                      <div className="flex justify-end gap-1">
-                        <EditInteractionDialog interaction={interaction} />
-                        <Button
-                          variant="destructive-ghost"
-                          size="sm"
-                          onClick={() => {
-                            confirmDelete(interaction);
-                          }}
-                          disabled={deleteInteraction.isPending}
-                        >
-                          Remove
-                        </Button>
-                      </div>
-                    </TableCell>
+                    <TableHead align="end" className="w-[1%]">
+                      Actions
+                    </TableHead>
                   ) : null}
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {interactions.map((interaction) => (
+                  <TableRow key={interaction.id}>
+                    <TableCell verticalAlign="top" className="whitespace-normal">
+                      <div className="leading-6 font-medium">{interaction.title}</div>
+                      {interaction.description !== null && interaction.description !== "" ? (
+                        <p className="text-muted-foreground mt-1 text-xs leading-5">
+                          {interaction.description}
+                        </p>
+                      ) : null}
+                    </TableCell>
+                    <TableCell verticalAlign="top">
+                      <p className="text-muted-foreground text-xs leading-6 whitespace-pre-wrap">
+                        {interaction.input}
+                      </p>
+                    </TableCell>
+                    <TableCell verticalAlign="top" className="whitespace-normal">
+                      <div className="prose prose-sm max-h-64 max-w-none overflow-y-auto text-sm/6">
+                        <MessageResponse>{interaction.output}</MessageResponse>
+                      </div>
+                    </TableCell>
+                    {canEdit ? (
+                      <TableCell align="end" verticalAlign="top">
+                        <div className="-my-1 flex justify-end gap-1">
+                          <EditInteractionDialog interaction={interaction} />
+                          <Button
+                            variant="destructive-ghost"
+                            size="sm"
+                            onClick={() => {
+                              confirmDelete(interaction);
+                            }}
+                            disabled={deleteInteraction.isPending}
+                          >
+                            Remove
+                          </Button>
+                        </div>
+                      </TableCell>
+                    ) : null}
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
         ) : (
           <div className="text-muted-foreground py-10 text-center text-sm">
             No interactions yet. Create one to start streaming mocked responses.

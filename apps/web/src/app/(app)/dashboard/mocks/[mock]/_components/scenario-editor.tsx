@@ -153,7 +153,7 @@ export const ScenarioEditor = ({ dispatch, editor, isReadOnly, mock }: ScenarioE
               dispatch({ scenario: newScenario("prompt", {}), type: "add" });
             }}
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             Add scenario
           </Button>
         )}

@@ -140,7 +140,7 @@ export const CodeBlock = ({
     <CodeBlockContext.Provider value={contextValue}>
       <div
         className={cn(
-          "group bg-background text-foreground relative size-full overflow-hidden",
+          "group bg-background text-foreground relative size-full overflow-hidden rounded-md",
           className,
         )}
         {...props}
@@ -213,6 +213,7 @@ export const CodeBlockCopyButton = ({
 
   return (
     <Button
+      aria-label={isCopied ? "Copied" : "Copy code"}
       className={cn("shrink-0", className)}
       onClick={() => {
         void copyToClipboard();

@@ -6,7 +6,7 @@ import type { VariantProps } from "class-variance-authority";
 import { cn } from "cn";
 
 const badgeVariants = cva(
-  "group/badge inline-flex h-5 w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-4xl border border-transparent px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-[border-color,box-shadow,background-color,color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-3",
+  "group/badge control-pad inline-flex h-(--h) w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-(--r) border border-transparent px-(--pad-label) text-xs font-medium whitespace-nowrap transition-[border-color,box-shadow,background-color,color] focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 has-data-[icon=inline-end]:pr-(--pad-icon) has-data-[icon=inline-start]:pl-(--pad-icon) aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&>svg]:pointer-events-none [&>svg]:size-(--icon) [--edge:1px] [--h:--spacing(5)] [--icon:--spacing(3)] [--px:--spacing(1.5)] [--r:calc(var(--h)/2)]",
   {
     defaultVariants: {
       variant: "default",

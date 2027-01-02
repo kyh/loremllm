@@ -68,7 +68,7 @@ interface AddMenuProps<NAME extends string> {
 const AddMenu = <NAME extends string>({ items, label, onAdd }: AddMenuProps<NAME>) => (
   <DropdownMenu>
     <DropdownMenuTrigger render={<Button variant="outline" size="xs" className="w-fit" />}>
-      <PlusIcon />
+      <PlusIcon data-icon="inline-start" />
       {label}
     </DropdownMenuTrigger>
     <DropdownMenuContent align="start" className="w-56">
@@ -87,7 +87,14 @@ const AddMenu = <NAME extends string>({ items, label, onAdd }: AddMenuProps<NAME
 );
 
 const RemoveButton = ({ label, onClick }: { label: string; onClick: () => void }) => (
-  <Button type="button" variant="ghost" size="icon-xs" aria-label={label} onClick={onClick}>
+  <Button
+    type="button"
+    variant="ghost"
+    size="icon-xs"
+    className="-mr-[calc(var(--pad-icon)+var(--edge))]"
+    aria-label={label}
+    onClick={onClick}
+  >
     <XIcon />
   </Button>
 );
@@ -200,7 +207,7 @@ const Conditions = ({ form, onChange }: ScenarioFormProps) => {
 
   return (
     <div className="grid content-start gap-3">
-      <h4 className="text-sm font-medium">When</h4>
+      <h4 className="text-sm font-medium md:leading-9">When</h4>
       {form.conditions.length === 0 ? (
         <p className="text-muted-foreground text-sm">Any request.</p>
       ) : null}
@@ -321,7 +328,7 @@ const Replies = ({ form, onChange }: ScenarioFormProps) => {
               onChange({ ...form, results: [...form.results, newResult()] });
             }}
           >
-            <PlusIcon />
+            <PlusIcon data-icon="inline-start" />
             Add reply
           </Button>
           {form.mode === "sequence" ? (

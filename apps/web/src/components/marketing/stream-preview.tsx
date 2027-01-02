@@ -31,7 +31,7 @@ export const StreamPreview = ({ className }: { className?: string }) => {
   return (
     <div
       className={cn(
-        "bg-background flex flex-col gap-3 overflow-hidden rounded-2xl p-6 font-mono text-xs",
+        "bg-background flex flex-col gap-3 overflow-hidden rounded-[calc(var(--radius-3xl)-(--spacing(2)))] p-6 font-mono text-xs",
         className,
       )}
     >

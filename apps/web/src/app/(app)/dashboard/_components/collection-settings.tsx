@@ -124,7 +124,7 @@ export const CollectionSettings = ({ canEdit, collection, onDeleted }: Collectio
           ) : null}
           <div className="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
             <span>Collection ID:</span>
-            <span className="bg-muted rounded px-2 py-1 font-mono">{collection.publicId}</span>
+            <span className="bg-background rounded px-2 py-1 font-mono">{collection.publicId}</span>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -147,7 +147,7 @@ export const CollectionSettings = ({ canEdit, collection, onDeleted }: Collectio
       {canEdit ? (
         <CardContent className="space-y-4">
           <form onSubmit={handleUpdate} className="grid gap-3 sm:grid-cols-2">
-            <div className="grid gap-1.5">
+            <div className="grid content-start gap-1.5">
               <Label htmlFor="collection-name">Collection name</Label>
               <Input
                 id="collection-name"
@@ -156,7 +156,7 @@ export const CollectionSettings = ({ canEdit, collection, onDeleted }: Collectio
                 required
               />
             </div>
-            <div className="grid gap-1.5">
+            <div className="grid content-start gap-1.5">
               <Label htmlFor="collection-min-similarity">Match threshold (%)</Label>
               <Input
                 id="collection-min-similarity"
@@ -170,7 +170,7 @@ export const CollectionSettings = ({ canEdit, collection, onDeleted }: Collectio
                 Queries below this similarity return a 404 instead of the best match. 0 disables.
               </p>
             </div>
-            <div className="grid gap-1.5 sm:col-span-2">
+            <div className="grid content-start gap-1.5 sm:col-span-2">
               <Label htmlFor="collection-description">Description (optional)</Label>
               <Textarea
                 id="collection-description"
@@ -185,7 +185,7 @@ export const CollectionSettings = ({ canEdit, collection, onDeleted }: Collectio
               </Button>
             </div>
           </form>
-          <div className="border-border/60 flex flex-col gap-2 rounded-md border border-dashed p-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 pt-2 sm:flex-row sm:items-center sm:justify-between">
             <div className="space-y-0.5">
               <p className="text-sm font-medium">
                 {collection.isPublic ? "Publicly accessible" : "Private collection"}

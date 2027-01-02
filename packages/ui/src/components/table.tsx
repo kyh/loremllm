@@ -12,7 +12,10 @@ import type { RowData, Table as UseReactTable } from "@tanstack/react-table";
 import { cn } from "cn";
 
 const Table = ({ className, ...props }: React.ComponentProps<"table">) => (
-  <div data-slot="table-container" className="relative w-full overflow-x-auto">
+  <div
+    data-slot="table-container"
+    className="scroll-cue-x relative w-full overflow-x-auto rounded-[inherit]"
+  >
     <table
       data-slot="table"
       className={cn("w-full caption-bottom text-sm", className)}
