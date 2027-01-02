@@ -11,6 +11,9 @@ export const appUrl = () =>
 /** The database this process was pointed at, or undefined when unset or blank. */
 export const databaseUrl = () => text(process.env.TURSO_DATABASE_URL);
 
+/** What embeds the seeded interactions, or undefined when unset or blank. */
+export const aiGatewayKey = () => text(process.env.AI_GATEWAY_API_KEY);
+
 /** A Chromium for `pnpm e2e` other than the one playwright-core installed, such as a system one. */
 export const chromiumPath = () => text(process.env.E2E_CHROMIUM);
 

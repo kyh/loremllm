@@ -1,3 +1,4 @@
+import "./workspace-folder.ts";
 import * as fs from "node:fs/promises";
 import path from "node:path";
 import { randomUUID } from "node:crypto";
@@ -5,9 +6,10 @@ import { db } from "@repo/db/drizzle-client";
 
 import { createRouterClient } from "@orpc/server";
 
-import { signInWithCode } from "../src/auth/sign-in-code.ts";
-import { env } from "../src/env.ts";
-import { appRouter } from "../src/root-router.ts";
+import { appRouter } from "@repo/service";
+import { signInWithCode } from "@repo/service/auth/sign-in-code";
+
+import { aiGatewayKey } from "./env.ts";
 
 const scriptDir = import.meta.dirname;
 
@@ -102,7 +104,7 @@ const ensureUser = async () => {
   const { user } = await signInWithCode(USER_EMAIL, USER_NAME);
 
   console.log(`   ✅ User ready: ${USER_EMAIL}`);
-  console.log("   🔑 Sign in with a code: pnpm sign-in-code");
+  console.log("   🔑 Sign in with the code the dev server prints");
   console.log(`   ℹ️  Personal organization provisioned by the session hook`);
 
   return user.id;
@@ -215,7 +217,7 @@ const main = async () => {
       console.log(`   Name: ${collection.name}\n`);
     }
 
-    if (env.AI_GATEWAY_API_KEY === undefined) {
+    if (aiGatewayKey() === undefined) {
       console.log("⚠️  AI_GATEWAY_API_KEY is not set — skipping interactions.");
       console.log("   Creating an interaction embeds its input via the AI Gateway.");
       console.log("   Set the key in .env and re-run `pnpm db:seed` to populate them.\n");
@@ -290,7 +292,7 @@ const main = async () => {
       }
     }
 
-    console.log(`\n👤 Login: ${USER_EMAIL} (code from pnpm sign-in-code)`);
+    console.log(`\n👤 Login: ${USER_EMAIL} (the dev server prints the code)`);
     console.log(`📦 Collection ID: ${collection.id}`);
     console.log(`🔗 Public ID: ${collection.publicId}`);
     console.log("\n🎉 Demo collection seed complete!");

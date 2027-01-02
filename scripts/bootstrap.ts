@@ -90,7 +90,7 @@ const main = () => {
   exec("pnpm db:push");
   ok("schema pushed");
   exec("pnpm db:seed");
-  ok("seeded dev@loremllm.local (sign in with a code: pnpm sign-in-code)");
+  ok("seeded dev@loremllm.local (the dev server prints its sign-in code)");
 
   console.log(`\n  ${styleText("green", "Ready.")} pnpm dev:web, then pnpm smoke\n`);
 };

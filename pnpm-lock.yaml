@@ -266,12 +266,21 @@ importers:
       '@orpc/client':
         specifier: 'catalog:'
         version: 2.0.1
+      '@orpc/server':
+        specifier: 'catalog:'
+        version: 2.0.1(crossws@0.4.17(srvx@1.0.8))
       '@oxlint/plugins':
         specifier: ^1.99.0
         version: 1.99.0
       '@repo/contract':
         specifier: workspace:*
         version: link:packages/contract
+      '@repo/db':
+        specifier: workspace:*
+        version: link:packages/db
+      '@repo/service':
+        specifier: workspace:*
+        version: link:packages/service
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
